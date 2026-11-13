@@ -4,6 +4,7 @@
   "description": "Art discovery system",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#191512",
   "theme_color": "#191512",
   "icons": [

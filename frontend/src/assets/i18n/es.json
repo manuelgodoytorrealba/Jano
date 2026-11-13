@@ -872,6 +872,8 @@
   "search.reason.relation_text": "Aparece por el contexto de sus relaciones.",
   "search.reason.related": "Resultado relacionado según el buscador.",
   "discovery.showResults": "Ver resultados",
+  "mobile.portraitTitle": "Vuelve a vertical",
+  "mobile.portraitHint": "Gira tu móvil para seguir explorando JANO.",
   "discovery.layers": "Capas",
   "discovery.clear": "Restablecer",
   "discovery.error": "No se pudieron cargar las capas.",

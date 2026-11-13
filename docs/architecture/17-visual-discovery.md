@@ -112,3 +112,9 @@ El orden por afinidad usa muestreo ponderado determinista por semilla: una nueva
 ### Capas en móvil (13 de noviembre)
 
 Explorer, listas y resultados comparten `DiscoveryPanelComponent`: hasta 720 px las capas se abren en un diálogo modal inferior, con fondo atenuado, cierre visible, un único contenido desplazable y botón persistente «Ver resultados». Los cambios se aplican inmediatamente; el botón cierra el panel. Escape y pulsar fuera también cierran. El diálogo nativo contiene el foco y la página recupera su desplazamiento al cerrar. En desktop el contenedor no añade una caja ni cambia la barra lateral existente. Las opciones táctiles miden al menos 44 px de alto y los inputs de búsqueda 16 px para evitar el zoom automático del teclado móvil. No se modifican criterios, recomendaciones ni persistencia.
+
+### iPhone: foco de búsqueda y orientación (13 de noviembre)
+
+Se corrige la regla móvil de 14 px que seguía prevaleciendo en el buscador de las capas: ahora su tamaño calculado es 16 px. El buscador global móvil también garantiza al menos 16 px. Se conserva el zoom manual y no se añaden restricciones de escala al viewport.
+
+El manifest declara preferencia `portrait`; esto no garantiza un bloqueo físico en Safari. `PortraitGuardComponent` presenta un diálogo que pide volver a vertical exclusivamente en teléfonos táctiles cuya pantalla está físicamente horizontal. La orientación se obtiene de Screen Orientation o del ángulo legado de Safari, nunca de la proporción del viewport reducido por el teclado. Desktop y tablets conservan ambas orientaciones. Volver a vertical cierra el aviso sin navegar ni borrar los criterios activos.

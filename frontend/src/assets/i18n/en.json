@@ -872,6 +872,8 @@
   "search.reason.relation_text": "Found through its relationship context.",
   "search.reason.related": "Related result returned by the search engine.",
   "discovery.showResults": "View results",
+  "mobile.portraitTitle": "Back to portrait",
+  "mobile.portraitHint": "Turn your phone upright to keep exploring JANO.",
   "discovery.layers": "Layers",
   "discovery.clear": "Reset",
   "discovery.error": "Could not load layers.",
