@@ -1,4 +1,10 @@
 {
+  "archive.homeSelectionHint": "Los tipos que elijas aquí también aparecerán en Inicio. Entra en cada tarjeta para explorar su catálogo.",
+  "archive.restoreAll": "Restablecer todos",
+  "archive.allRestored": "Todos los tipos están activados.",
+  "home.noTypesTitle": "Elige qué quieres descubrir",
+  "home.noTypesHint": "Has desactivado todos los tipos. Añade alguno en Archivo para volver a explorar Inicio.",
+  "home.chooseTypes": "Elegir tipos en Archivo",
   "home.feedRenew": "Renovar selección",
   "home.feedRenewing": "Renovando…",
   "home.feedError": "No se pudo renovar la selección. Puedes volver a intentarlo.",

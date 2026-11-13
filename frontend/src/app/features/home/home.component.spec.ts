@@ -59,6 +59,16 @@ describe('Archive categories', () => {
     return fixture;
   }
 
+  it('starts with every type enabled and can restore all after an explicit selection', async () => {
+    const fixture = create();
+    expect(fixture.componentInstance.featuredItems()).toHaveLength(10);
+    await fixture.componentInstance.removeType('CUSTOM_0');
+    expect(fixture.componentInstance.featuredItems()).toHaveLength(9);
+    fixture.componentInstance.resetTypes();
+    expect(fixture.componentInstance.featuredItems()).toHaveLength(10);
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
+  });
+
   it('offers the edit action only to an administrator', () => {
     const auth = TestBed.inject(AuthService);
     Object.defineProperty(auth, 'currentUser', { configurable: true, value: { role: 'ADMIN' } });
@@ -110,6 +120,10 @@ describe('Archive categories', () => {
   });
 
   it('adds several types at the front without closing or scrolling, then reveals them on Done', async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(customCards.slice(0, 8).map((c) => c.type.key)),
+    );
     const fixture = create();
     const element = fixture.nativeElement as HTMLElement;
     const component = fixture.componentInstance;
@@ -159,6 +173,10 @@ describe('Archive categories', () => {
   });
 
   it('removes a card in place, prevents double removal and focuses a neighbor without scrolling', async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(customCards.slice(0, 8).map((c) => c.type.key)),
+    );
     const fixture = create();
     const c = fixture.componentInstance;
     const page = fixture.nativeElement.querySelector('.archive-page') as HTMLElement;
@@ -198,6 +216,10 @@ describe('Archive categories', () => {
   });
 
   it('clears feedback for a new selection session and respects reduced motion on close', () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(customCards.slice(0, 8).map((c) => c.type.key)),
+    );
     const fixture = create();
     const c = fixture.componentInstance;
     c.toggleTypes();
@@ -250,10 +272,10 @@ describe('Archive categories', () => {
   });
 
   it.each(['broken-json', '{}', '["CUSTOM_0",4]'])(
-    'falls back to eight for invalid saved data: %s',
+    'enables every type for invalid saved data: %s',
     (value) => {
       window.localStorage.setItem(storageKey, value);
-      expect(create().componentInstance.featuredItems()).toHaveLength(8);
+      expect(create().componentInstance.featuredItems()).toHaveLength(10);
     },
   );
 
@@ -266,9 +288,9 @@ describe('Archive categories', () => {
     });
     const component = create().componentInstance;
     await component.removeType('CUSTOM_0');
-    expect(component.featuredItems()).toHaveLength(7);
-    component.addType('CUSTOM_9');
-    expect(component.featuredItems()).toHaveLength(8);
+    expect(component.featuredItems()).toHaveLength(9);
+    component.addType('CUSTOM_0');
+    expect(component.featuredItems()).toHaveLength(10);
   });
 });
 

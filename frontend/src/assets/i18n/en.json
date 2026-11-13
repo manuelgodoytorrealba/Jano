@@ -1,4 +1,10 @@
 {
+  "archive.homeSelectionHint": "The types you choose here also appear in Home. Open any card to explore its catalogue.",
+  "archive.restoreAll": "Restore all",
+  "archive.allRestored": "All types are enabled.",
+  "home.noTypesTitle": "Choose what to discover",
+  "home.noTypesHint": "You have disabled every type. Add one in Archive to explore Home again.",
+  "home.chooseTypes": "Choose types in Archive",
   "home.feedRenew": "Refresh selection",
   "home.feedRenewing": "Refreshing…",
   "home.feedError": "Could not refresh the selection. Please try again.",

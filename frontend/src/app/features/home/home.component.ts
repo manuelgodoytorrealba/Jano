@@ -24,7 +24,7 @@ import { SeoService } from '../../core/seo/seo.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { resolveEntityMediaItem } from '../../shared/media/media.utils';
 
-const ARCHIVE_SELECTION_KEY = 'jano.archive.types';
+import { ArchiveSelectionService } from '../../core/archive-selection.service';
 
 type HomeLoadState = 'loading' | 'ready' | 'empty' | 'error';
 
@@ -78,7 +78,8 @@ export class HomeComponent {
       });
   }
 
-  private readonly selectedKeys = signal<string[] | null>(this.readSelection());
+  readonly selection = inject(ArchiveSelectionService);
+  private readonly selectedKeys = this.selection.selected;
   readonly announcement = signal('');
   readonly editing = signal<PublicHomeEntityTypeCard | null>(null);
   readonly editorImage = computed(
@@ -125,9 +126,7 @@ export class HomeComponent {
   readonly featuredItems = computed(() => {
     const items = this.deckItems();
     const keys = this.selectedKeys();
-    return keys === null
-      ? items.slice(0, 8)
-      : keys.flatMap((key) => items.filter((item) => item.key === key));
+    return keys === null ? items : keys.flatMap((key) => items.filter((item) => item.key === key));
   });
   readonly otherItems = computed(() => {
     const selected = new Set(this.featuredItems().map((item) => item.key));
@@ -263,27 +262,13 @@ export class HomeComponent {
     );
   }
 
-  private readSelection(): string[] | null {
-    if (!isPlatformBrowser(this.platformId)) return null;
-    try {
-      const stored = window.localStorage.getItem(ARCHIVE_SELECTION_KEY);
-      if (stored === null) return null;
-      const keys: unknown = JSON.parse(stored);
-      return Array.isArray(keys) && keys.every((key) => typeof key === 'string')
-        ? [...new Set(keys)]
-        : null;
-    } catch {
-      return null;
-    }
+  private saveSelection(keys: string[]): void {
+    this.selection.set(keys);
   }
 
-  private saveSelection(keys: string[]): void {
-    this.selectedKeys.set(keys);
-    try {
-      window.localStorage.setItem(ARCHIVE_SELECTION_KEY, JSON.stringify(keys));
-    } catch {
-      // Storage may be unavailable; the selection still works for this visit.
-    }
+  resetTypes(): void {
+    this.selection.set(null);
+    this.announcement.set(this.i18n.t('archive.allRestored'));
   }
 
   backgroundImage(): string | null {

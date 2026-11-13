@@ -15,6 +15,7 @@ export type EntitiesListParams = {
   layers?: string;
   view?: 'card' | 'options';
   seed?: string;
+  types?: string;
   type?: string;
   kind?: PublicKnowledgeEntityKind;
   q?: string;

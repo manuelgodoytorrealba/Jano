@@ -24,6 +24,7 @@ enum AccountStatus {
 
 enum UserDiscoverySignalKind {
   SEARCH_SUBMITTED
+  ENTITY_VIEWED
 }
 
 enum EntityType {
@@ -319,6 +320,7 @@ model Entity {
   concept          ConceptDetails?
   period           PeriodDetails?
   researchEntities ResearchEntity[]
+  discoverySignals UserDiscoverySignal[]
   typeDefinition   EntityTypeDefinition @relation(fields: [type], references: [key], onDelete: Restrict)
 }
 
@@ -1737,12 +1739,15 @@ model UserDiscoverySignal {
   id        String                  @id @default(cuid())
   userId    String
   kind      UserDiscoverySignalKind
-  query     String
+  query     String                  @default("")
+  entityId  String?
   createdAt DateTime                @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entity Entity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
 
   @@index([userId, kind, createdAt])
+  @@index([entityId])
 }
 
 model AppSetting {

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SearchApi } from '../../core/api/search.api';
 import { EntitiesApi } from '../../core/api/entities.api';
 import { PublicEntity } from '../../core/api/entities.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,6 +24,7 @@ describe('entity route visit memory', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     TestBed.configureTestingModule({
       providers: [
+        { provide: SearchApi, useValue: { recordView: () => of({}) } },
         { provide: EntitiesApi, useValue: { get } },
         { provide: AuthService, useValue: {} },
         { provide: SeoService, useValue: { setPageMeta: vi.fn() } },

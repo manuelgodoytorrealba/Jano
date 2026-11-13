@@ -25,6 +25,8 @@ describe('SearchService', () => {
     },
     userDiscoverySignal: {
       create: jest.fn(),
+      findFirst: jest.fn(),
+      deleteMany: jest.fn(),
       findMany: jest.fn(),
     },
     homeDeck: {

@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { canonicalRelationTypeFilter } from '../relation-types/relation-type.utils';
 import { ListEntitiesQuery } from './dto/list-entities.query';
 import { feedOrder } from './entity-feed-order';
+import { DiscoveryPersonalizationService } from '../search/discovery-personalization.service';
 import { localizedInclude, resolveLocalizedEntity } from './entity.presenter';
 import { normalizeLocale, translationStatusSummary } from './entity-translation.resolver';
 
@@ -14,6 +15,7 @@ export class EntityCatalogService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly discovery?: DiscoveryService,
+    @Optional() private readonly personalization?: DiscoveryPersonalizationService,
   ) {}
 
   // System types retain the established editorial order; custom active types follow them.
@@ -30,8 +32,8 @@ export class EntityCatalogService {
     'ORGANIZATION',
   ];
 
-  async list(query: ListEntitiesQuery) {
-    const result = await this.listForVisibility(query, { publicOnly: true });
+  async list(query: ListEntitiesQuery, userId?: string) {
+    const result = await this.listForVisibility(query, { publicOnly: true, userId });
     if (query.view === 'options') {
       return {
         ...result,
@@ -71,7 +73,10 @@ export class EntityCatalogService {
     return this.listForVisibility(query, { publicOnly: false });
   }
 
-  private async listForVisibility(query: ListEntitiesQuery, options: { publicOnly: boolean }) {
+  private async listForVisibility(
+    query: ListEntitiesQuery,
+    options: { publicOnly: boolean; userId?: string },
+  ) {
     const page = Number(query.page ?? 1);
     const limit = Number(query.limit ?? 24);
 
@@ -108,6 +113,7 @@ export class EntityCatalogService {
 
     const where: Prisma.EntityWhereInput = {};
     const and: Prisma.EntityWhereInput[] = [];
+    if (query.types !== undefined) and.push({ type: { in: query.types } });
 
     let deckEntityOrder: string[] = [];
 
@@ -281,14 +287,21 @@ export class EntityCatalogService {
 
     if (!useRelevance) {
       // shortcut: rank matching IDs in memory; use database ranking above 50,000 entities.
-      const feedIds = seed
-        ? feedOrder(
-            (await this.prisma.entity.findMany({ where, select: { id: true } })).map(
-              ({ id }) => id,
-            ),
-            seed,
-          ).slice(skip, skip + safeLimit)
-        : null;
+      let feedIds: string[] | null = null;
+      if (seed) {
+        const candidates = await this.prisma.entity.findMany({
+          where,
+          select: { id: true, type: true },
+        });
+        const ordered =
+          this.personalization && options.publicOnly
+            ? await this.personalization.order(candidates, seed, options.userId, locale)
+            : feedOrder(
+                candidates.map(({ id }) => id),
+                seed,
+              );
+        feedIds = ordered.slice(skip, skip + safeLimit);
+      }
       const items = await this.prisma.entity.findMany({
         where: feedIds ? { AND: [where, { id: { in: feedIds } }] } : where,
         skip: useCuratedOrder || feedIds ? undefined : skip,

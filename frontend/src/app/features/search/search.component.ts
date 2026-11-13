@@ -162,6 +162,7 @@ export class SearchComponent {
       return this.api
         .search({
           q,
+          recordInterest: q.length >= 2 && Number(params.get('page') ?? 1) === 1,
           limit: 40,
           page: Number(params.get('page') ?? 1),
           image,

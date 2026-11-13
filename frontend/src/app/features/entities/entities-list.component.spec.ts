@@ -3,6 +3,7 @@ import { afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, firstValueFrom, map, of } from 'rxjs';
+import { ArchiveSelectionService } from '../../core/archive-selection.service';
 import { EntitiesApi, EntitiesListParams } from '../../core/api/entities.api';
 import { EntityRouteArtworkTransitionService } from '../../core/entity-route-artwork-transition.service';
 import { HomeDecksApi } from '../../core/api/home-decks.api';
@@ -194,10 +195,12 @@ describe('EntitiesListComponent filters', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     window.localStorage.removeItem('jano.home.view');
+    window.localStorage.removeItem('jano.archive.types');
   });
 
   beforeEach(async () => {
     window.localStorage.removeItem('jano.home.view');
+    window.localStorage.removeItem('jano.archive.types');
     routeStub.snapshot.data = {};
     i18nStub.locale.set('en');
     authStub.user$.next(null);
@@ -236,6 +239,38 @@ describe('EntitiesListComponent filters', () => {
         set: { template: '' },
       })
       .compileComponents();
+  });
+
+  it('limits Home to selected active custom types, preserves an empty selection and restores all types', async () => {
+    routeStub.snapshot.data = { discoveryFeed: true };
+    paramMap$.next(convertToParamMap({}));
+    queryParamMap$.next(convertToParamMap({}));
+    const selection = TestBed.inject(ArchiveSelectionService);
+    selection.set(['MEME', 'CONCEPT', 'REMOVED_TYPE']);
+    const fixture = TestBed.createComponent(EntitiesListComponent);
+    let latest: EntitiesListPageVm | null = null;
+    const subscription = fixture.componentInstance.pageVm$.subscribe((vm) => (latest = vm));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(listCalls.filter((x) => x.view === 'card').at(-1)?.types).toBe('MEME,CONCEPT');
+    const count = listCalls.length;
+    selection.set([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(listCalls.length).toBe(count);
+    expect(latest!.noSelectedTypes).toBe(true);
+    expect(latest!.results.items).toEqual([]);
+    selection.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      listCalls
+        .filter((x) => x.view === 'card')
+        .at(-1)
+        ?.types?.split(','),
+    ).toContain('MEME');
+    subscription.unsubscribe();
+    fixture.destroy();
   });
 
   it('starts an empty-query feed immediately and sends only the latest debounced search', async () => {

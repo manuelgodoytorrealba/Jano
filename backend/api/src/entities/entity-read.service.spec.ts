@@ -241,7 +241,7 @@ describe('EntityReadService.list filters', () => {
     });
     const candidates = prisma.entity.findMany.mock.calls[0][0];
     const selection = prisma.entity.findMany.mock.calls[1][0];
-    expect(candidates.select).toEqual({ id: true });
+    expect(candidates.select).toEqual({ id: true, type: true });
     expect(candidates.where).toMatchObject({ type: 'ARTWORK', status: 'PUBLISHED' });
     expect(JSON.stringify(candidates.where)).toContain('painting');
     expect(selection.where).toEqual({

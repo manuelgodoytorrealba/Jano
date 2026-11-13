@@ -14,6 +14,7 @@ import { AsyncPipe, DOCUMENT } from '@angular/common';
 import { distinctUntilChanged, map, of, shareReplay, startWith, switchMap, tap } from 'rxjs';
 import { NavigationMemoryService } from '../../core/navigation-memory.service';
 import { pageScrollRoot } from '../../core/page-scroll-root';
+import { SearchApi } from '../../core/api/search.api';
 import { EntitiesApi } from '../../core/api/entities.api';
 import { PublicEntity } from '../../core/api/entities.models';
 import { EntityRouteArtworkTransitionService } from '../../core/entity-route-artwork-transition.service';
@@ -40,6 +41,8 @@ export class EntityComponent implements OnDestroy {
   private readonly navigation = inject(NavigationMemoryService);
   private readonly document = inject(DOCUMENT);
   private api = inject(EntitiesApi);
+  private readonly search = inject(SearchApi);
+  private viewTimer?: ReturnType<typeof setTimeout>;
   private readonly seo = inject(SeoService);
   private readonly chromeRail = inject(AppChromeRailService);
   private readonly artworkTransition = inject(EntityRouteArtworkTransitionService);
@@ -73,7 +76,23 @@ export class EntityComponent implements OnDestroy {
   });
 
   ngOnDestroy(): void {
+    clearTimeout(this.viewTimer);
     this.chromeRail.clearContextualRail();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    this.queueView(this.currentEntity());
+  }
+
+  private queueView(entity: PublicEntity | null): void {
+    clearTimeout(this.viewTimer);
+    if (!entity || typeof window === 'undefined' || this.document.visibilityState !== 'visible')
+      return;
+    this.viewTimer = setTimeout(() => {
+      if (this.auth.isLoggedIn && this.currentEntity()?.id === entity.id)
+        this.search.recordView(entity.id).subscribe({ error: () => undefined });
+    }, 8000);
   }
 
   shareEntity(entity: PublicEntity | null) {
@@ -223,6 +242,7 @@ export class EntityComponent implements OnDestroy {
         pageScrollRoot(this.document).scrollTop = 0;
       }
 
+      clearTimeout(this.viewTimer);
       this.currentEntity.set(null);
       this.saved.reset();
     }),
@@ -270,6 +290,7 @@ export class EntityComponent implements OnDestroy {
       }
 
       this.currentEntity.set(entity);
+      this.queueView(entity);
       this.seo.setPageMeta({
         title: `${entity.title} | JANO`,
         description: entity.summary ?? `Explore ${entity.title} in JANO.`,

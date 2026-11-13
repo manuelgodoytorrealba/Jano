@@ -1,5 +1,8 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
+import { DiscoveryViewDto } from './dto/discovery-view.dto';
+import { DiscoveryPersonalizationService } from './discovery-personalization.service';
 import { imageOwner } from '../discovery/visual-search.controller';
-import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import type {
   AuthenticatedRequest,
@@ -14,7 +17,17 @@ import { Public } from '../auth/public.decorator';
 
 @Controller('search')
 export class SearchController {
-  constructor(private service: SearchService) {}
+  constructor(
+    private service: SearchService,
+    private personalization: DiscoveryPersonalizationService,
+  ) {}
+
+  @UseGuards(JwtAuthGuard, ThrottlerGuard)
+  @Post('signals/view')
+  async view(@Body() dto: DiscoveryViewDto, @Req() req: AuthenticatedRequest) {
+    await this.personalization.recordView(req.user.userId, dto.entityId);
+    return { recorded: true };
+  }
 
   @UseGuards(JwtAuthGuard)
   @Get('recommendations/archive')

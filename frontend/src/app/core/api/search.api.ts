@@ -135,6 +135,10 @@ export class SearchApi {
     return this.http.get<SearchResponse>(apiUrl('/search'), { params: httpParams });
   }
 
+  recordView(entityId: string) {
+    return this.http.post(apiUrl('/search/signals/view'), { entityId });
+  }
+
   archiveRecommendations(params: { type?: string; limit?: number; page?: number } = {}) {
     return this.http.get<
       PublicEntityListResponse<ArchiveRecommendation> & { personalized: boolean }

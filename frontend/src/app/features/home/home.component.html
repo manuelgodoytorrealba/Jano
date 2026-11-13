@@ -67,6 +67,14 @@
           </div>
         }
       </div>
+      <div class="archive-page__preferences">
+        <p>{{ i18n.t('archive.homeSelectionHint') }}</p>
+        @if (selection.selected() !== null) {
+          <button type="button" class="ds-btn" (click)="resetTypes()">
+            {{ i18n.t('archive.restoreAll') }}
+          </button>
+        }
+      </div>
       <div class="archive-page__grid">
         @for (item of featuredItems(); track item.id) {
           <article

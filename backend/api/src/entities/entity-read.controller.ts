@@ -1,4 +1,7 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import type { OptionalAuthenticatedRequest } from '../auth/authenticated-user.type';
+import { OptionalJwtAuthGuard } from '../search/optional-jwt-auth.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -15,9 +18,15 @@ export class EntityReadController {
   ) {}
 
   @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  list(@Query() query: ListEntitiesQuery) {
-    return this.catalog.list(query);
+  list(
+    @Query() query: ListEntitiesQuery,
+    @Req() req: OptionalAuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.catalog.list(query, req.user?.userId);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

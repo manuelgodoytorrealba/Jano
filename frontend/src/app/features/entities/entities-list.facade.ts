@@ -29,6 +29,7 @@ import {
 } from '../../core/entity-route-artwork-transition.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { SeoService } from '../../core/seo/seo.service';
+import { ArchiveSelectionService } from '../../core/archive-selection.service';
 import { SearchApi } from '../../core/api/search.api';
 import { Tag, TagsApi } from '../../core/api/tags.api';
 import { AuthService } from '../../core/auth/auth.service';
@@ -59,6 +60,7 @@ type FilterSupport = {
 };
 type EntitiesListFilterOptionVm = { slug: string; label: string };
 type EntitiesListQueryState = {
+  types: string[] | null;
   layers: string;
   seed: string;
   title: string;
@@ -118,6 +120,8 @@ export type EntitiesListPageVm = {
   type: string;
   query: string;
   recommendationsActive: boolean;
+  noSelectedTypes: boolean;
+  homeTypesLabel: string;
   results: EntityListVm;
   filterRail: EntitiesListFilterRailVm;
 };
@@ -272,13 +276,16 @@ export class EntitiesListFacade {
 
   readonly typeDefinitions$ = this.api.types().pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
+  private readonly selection = inject(ArchiveSelectionService);
+
   readonly queryState$ = combineLatest([
     this.route.paramMap,
     this.route.queryParamMap,
     this.typeDefinitions$,
     this.locale$,
+    this.selection.changes$,
   ]).pipe(
-    map(([paramMap, queryParamMap, typeDefinitions]) => {
+    map(([paramMap, queryParamMap, typeDefinitions, _locale, selectedTypes]) => {
       const routeTypeSlug = (paramMap.get('type') ?? '').toLowerCase();
       const queryTypeSlug = (queryParamMap.get('type') ?? '').toLowerCase();
       const typesBySlug = new Map(
@@ -294,6 +301,11 @@ export class EntitiesListFacade {
           : '';
 
       return {
+        types: this.isDiscoveryFeed
+          ? (selectedTypes ?? typeDefinitions.map((type) => type.key)).filter((key) =>
+              typeDefinitions.some((type) => type.key === key),
+            )
+          : null,
         seed: this.isDiscoveryFeed
           ? /^[a-zA-Z0-9-]{1,64}$/.test(queryParamMap.get('seed') ?? '')
             ? queryParamMap.get('seed')!
@@ -359,6 +371,13 @@ export class EntitiesListFacade {
       for (const page of this.explorerPages.keys()) {
         if (Math.abs(page - state.page) > 1) this.explorerPages.delete(page);
       }
+      if (
+        this.isDiscoveryFeed &&
+        this.explorerQuery &&
+        JSON.stringify({ ...this.explorerQuery.state, seed: '', page: 0 }) !==
+          JSON.stringify({ ...state, seed: '', page: 0 })
+      )
+        this.lastFeedResults = null;
       this.explorerQuery = {
         state,
         query: debouncedQuery,
@@ -615,6 +634,14 @@ export class EntitiesListFacade {
           title: state.title,
           type: state.type,
           query: state.q,
+          noSelectedTypes: state.types?.length === 0,
+          homeTypesLabel:
+            !this.isDiscoveryFeed || this.selection.selected() === null
+              ? ''
+              : state.typeOptions
+                  .filter((option) => state.types!.includes(option.slug.toUpperCase()))
+                  .map((option) => option.title)
+                  .join(' · '),
           recommendationsActive: Boolean((results as { personalized?: boolean }).personalized),
           results,
           filterRail,
@@ -625,7 +652,16 @@ export class EntitiesListFacade {
   );
 
   constructor() {
-    if (this.isDiscoveryFeed) this.navigation.write('feed-seed', this.initialFeedSeed);
+    if (this.isDiscoveryFeed) {
+      this.navigation.write('feed-seed', this.initialFeedSeed);
+      this.selection.changes$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((keys) => {
+        const scope = JSON.stringify(keys);
+        const previous = this.navigation.read<string>('feed-types');
+        this.navigation.write('feed-types', scope);
+        if (previous != null && previous !== scope)
+          void this.navigateQuery({ seed: crypto.randomUUID(), page: 1 });
+      });
+    }
     combineLatest([this.queryState$, this.route.queryParamMap])
       .pipe(
         map(([state, queryParamMap]) => this.obsoleteQueryParamsForType(state.type, queryParamMap)),
@@ -722,6 +758,9 @@ export class EntitiesListFacade {
     const state = { ...context.state, page };
     const query = context.query;
     const personalized = context.personalized;
+    if (this.isDiscoveryFeed && state.types?.length === 0) {
+      return of({ items: [], total: 0, page: 1, limit: this.limit, totalPages: 1 });
+    }
     const request = personalized
       ? this.searchApi.archiveRecommendations({
           ...(state.type ? { type: state.type } : {}),
@@ -730,6 +769,7 @@ export class EntitiesListFacade {
         })
       : this.api.list({
           view: 'card',
+          types: state.types?.join(','),
           ...(this.isDiscoveryFeed && state.sort === 'recent' ? { seed: state.seed } : {}),
           type: state.type || undefined,
           kind: state.kind || undefined,
@@ -867,6 +907,10 @@ export class EntitiesListFacade {
     return this.router.navigate(['/entity', request.slug], {
       state: { artworkTransition: payload },
     });
+  }
+
+  navigateArchive(): Promise<boolean> {
+    return this.router.navigate(['/entities']);
   }
 
   navigateHome(): Promise<boolean> {

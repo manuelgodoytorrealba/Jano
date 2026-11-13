@@ -498,12 +498,21 @@ export class SearchService {
   }
 
   private async recordSearch(userId: string, query: string) {
-    await this.prisma.userDiscoverySignal.create({
-      data: {
+    const value = query.trim().slice(0, 240);
+    const recent = await this.prisma.userDiscoverySignal.findFirst({
+      where: {
         userId,
         kind: UserDiscoverySignalKind.SEARCH_SUBMITTED,
-        query: query.slice(0, 240),
+        query: { equals: value, mode: 'insensitive' },
+        createdAt: { gte: new Date(Date.now() - 10 * 60000) },
       },
+    });
+    if (!recent)
+      await this.prisma.userDiscoverySignal.create({
+        data: { userId, kind: UserDiscoverySignalKind.SEARCH_SUBMITTED, query: value },
+      });
+    await this.prisma.userDiscoverySignal.deleteMany({
+      where: { userId, createdAt: { lt: new Date(Date.now() - 90 * 86400000) } },
     });
   }
 

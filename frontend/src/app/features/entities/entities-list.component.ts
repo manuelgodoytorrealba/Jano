@@ -493,7 +493,11 @@ export class EntitiesListComponent {
     void this.facade.clearSearch();
   }
 
-  returnToDiscovery() {
+  returnToDiscovery(noTypesSelected = false) {
+    if (noTypesSelected) {
+      void this.facade.navigateArchive();
+      return;
+    }
     void this.facade.navigateHome();
   }
 

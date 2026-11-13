@@ -25,6 +25,9 @@
       <nav class="entities-breadcrumbs ds-panel" [attr.aria-label]="i18n.t('common.breadcrumb')">
         <a class="entities-breadcrumbs__link" routerLink="/">{{ i18n.t('nav.discover') }}</a>
         @if (pageVm$ | async; as pageVm) {
+          @if (isDiscoveryFeed && pageVm.homeTypesLabel) {
+            <span class="entities-breadcrumbs__current"> · {{ pageVm.homeTypesLabel }}</span>
+          }
           @if (!isDiscoveryFeed) {
             <span class="entities-breadcrumbs__sep" aria-hidden="true">/</span>
             <a class="entities-breadcrumbs__link" [routerLink]="breadcrumbSectionRoute(pageVm)">{{
@@ -187,7 +190,8 @@
         } @else {
           <div class="entities-stage-shell entities-stage-shell--empty">
             <app-entities-list-empty-state
-              (returnToDiscovery)="returnToDiscovery()"
+              [noTypesSelected]="isDiscoveryFeed && pageVm.noSelectedTypes"
+              (returnToDiscovery)="returnToDiscovery(isDiscoveryFeed && pageVm.noSelectedTypes)"
             ></app-entities-list-empty-state>
           </div>
         }
@@ -235,7 +239,8 @@
             </app-entities-list-pager>
           } @else {
             <app-entities-list-empty-state
-              (returnToDiscovery)="returnToDiscovery()"
+              [noTypesSelected]="isDiscoveryFeed && pageVm.noSelectedTypes"
+              (returnToDiscovery)="returnToDiscovery(isDiscoveryFeed && pageVm.noSelectedTypes)"
             ></app-entities-list-empty-state>
           }
         </div>
