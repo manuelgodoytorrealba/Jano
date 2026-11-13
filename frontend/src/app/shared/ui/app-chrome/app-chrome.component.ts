@@ -46,7 +46,11 @@ type UtilityItem = {
   selector: 'app-app-chrome',
   imports: [RouterLink, GlobalSearchComponent],
   templateUrl: './app-chrome.component.html',
-  styleUrls: ['./app-chrome.component.scss', './app-chrome-orientation-lock.scss'],
+  styleUrls: [
+    './app-chrome.component.scss',
+    './app-chrome-orientation-lock.scss',
+    './app-chrome-mobile-menu.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppChromeComponent {
@@ -150,6 +154,9 @@ export class AppChromeComponent {
           if (event.key === 'Escape') {
             if (this.accountMenuOpen()) {
               this.accountMenuOpen.set(false);
+              this.document
+                .querySelector<HTMLButtonElement>('.app-chrome__account-trigger')
+                ?.focus();
             } else if (this.isDetailRoute()) {
               this.revealDetailHeader();
             }
@@ -345,6 +352,7 @@ export class AppChromeComponent {
 
   closeAccountMenu(): void {
     this.accountMenuOpen.set(false);
+    this.collapseHeader();
   }
 
   logout(): void {
@@ -508,6 +516,7 @@ export class AppChromeComponent {
     }
 
     this.pendingUrl.set(this.targetRoute(item));
+    this.collapseHeader();
   }
 
   utilityAriaLabel(item: UtilityItem): string {
