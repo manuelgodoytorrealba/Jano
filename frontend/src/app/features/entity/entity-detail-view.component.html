@@ -508,9 +508,62 @@
                   (open)="openMobileWorkspace('graph')"
                 />
               }
-              <div class="relations-group">
-                <h3 class="title-section entity-subtitle">{{ i18n.t('entity.connectsWith') }}</h3>
-                @if ((entity.outgoing?.length ?? 0) === 0) {
+              @if (relationTypeOptions(entity).length > 0) {
+                <div class="relation-type-filter">
+                  <p class="text-muted">{{ i18n.t('entity.filterRelationsByType') }}</p>
+                  <div
+                    class="entity-information__tabs relation-type-filter__buttons"
+                    role="group"
+                    [attr.aria-label]="i18n.t('entity.filterRelationsByType')"
+                  >
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="relationTypeFilter === ''"
+                      (click)="selectRelationType('')"
+                    >
+                      <span class="entity-information__tab-label"
+                        >{{ i18n.t('entity.allRelations') }} ·
+                        {{ (entity.outgoing?.length ?? 0) + (entity.incoming?.length ?? 0) }}</span
+                      >
+                    </button>
+                    @for (option of relationTypeOptions(entity); track option.type) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="relationTypeFilter === option.type"
+                        (click)="selectRelationType(option.type)"
+                      >
+                        <span class="entity-information__tab-label"
+                          >{{ relationTypeFilterLabel(option.type) }} · {{ option.count }}</span
+                        >
+                      </button>
+                    }
+                  </div>
+                  <p class="text-muted" aria-live="polite">
+                    {{
+                      i18n
+                        .t('entity.filteredRelationsCount')
+                        .replace(
+                          '{count}',
+                          '' +
+                            (filteredOutgoingRelations(entity).length +
+                              filteredIncomingRelations(entity).length)
+                        )
+                    }}
+                  </p>
+                </div>
+              }
+              <div
+                class="relations-group"
+                [hidden]="!!relationTypeFilter && filteredOutgoingRelations(entity).length === 0"
+              >
+                <h3 class="title-section entity-subtitle">
+                  {{
+                    relationTypeFilter
+                      ? relationTypeFilterLabel(relationTypeFilter)
+                      : i18n.t('entity.connectsWith')
+                  }}
+                </h3>
+                @if (filteredOutgoingRelations(entity).length === 0) {
                   <p class="text-muted">{{ i18n.t('entity.noOutgoing') }}</p>
                 } @else {
                   <ul class="relations-list">
@@ -542,7 +595,7 @@
                       </li>
                     }
                   </ul>
-                  @if ((entity.outgoing?.length ?? 0) > 3) {
+                  @if (filteredOutgoingRelations(entity).length > 3) {
                     <button
                       type="button"
                       class="relations-reveal"
@@ -550,7 +603,9 @@
                       (click)="toggleOutgoingRelations(entity)"
                     >
                       @if (hiddenOutgoingRelations(entity) > 0) {
-                        {{ i18n.t('entity.viewAllRelations') }} ({{ entity.outgoing?.length }})
+                        {{ i18n.t('entity.viewAllRelations') }} ({{
+                          filteredOutgoingRelations(entity).length
+                        }})
                       } @else {
                         {{ i18n.t('common.showLess') }}
                       }
@@ -559,9 +614,18 @@
                 }
               </div>
 
-              <div class="relations-group">
-                <h3 class="title-section entity-subtitle">{{ i18n.t('entity.alsoAppearsIn') }}</h3>
-                @if ((entity.incoming?.length ?? 0) === 0) {
+              <div
+                class="relations-group"
+                [hidden]="!!relationTypeFilter && filteredIncomingRelations(entity).length === 0"
+              >
+                <h3 class="title-section entity-subtitle">
+                  {{
+                    relationTypeFilter
+                      ? relationTypeFilterLabel(relationTypeFilter)
+                      : i18n.t('entity.alsoAppearsIn')
+                  }}
+                </h3>
+                @if (filteredIncomingRelations(entity).length === 0) {
                   <p class="text-muted">{{ i18n.t('entity.noIncoming') }}</p>
                 } @else {
                   <ul class="relations-list">
@@ -594,7 +658,7 @@
                       </li>
                     }
                   </ul>
-                  @if ((entity.incoming?.length ?? 0) > 3) {
+                  @if (filteredIncomingRelations(entity).length > 3) {
                     <button
                       type="button"
                       class="relations-reveal"
@@ -602,7 +666,9 @@
                       (click)="toggleIncomingRelations(entity)"
                     >
                       @if (hiddenIncomingRelations(entity) > 0) {
-                        {{ i18n.t('entity.viewAllRelations') }} ({{ entity.incoming?.length }})
+                        {{ i18n.t('entity.viewAllRelations') }} ({{
+                          filteredIncomingRelations(entity).length
+                        }})
                       } @else {
                         {{ i18n.t('common.showLess') }}
                       }
@@ -709,7 +775,6 @@
           [entity]="entity"
           [image]="visualUrl(entity)"
           (openMap)="openMobileWorkspace('graph')"
-          (readRelations)="showMobileRelations()"
         />
       }
     </div>

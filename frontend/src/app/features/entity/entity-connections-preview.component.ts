@@ -59,7 +59,6 @@ export class EntityConnectionsPreviewComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) entity!: PublicEntity;
   @Input() image: string | null = null;
   @Output() openMap = new EventEmitter<void>();
-  @Output() readRelations = new EventEmitter<void>();
   readonly i18n = inject(I18nService);
   readonly symbol = entitySymbol;
   readonly connectionCounts = entityConnectionCounts;

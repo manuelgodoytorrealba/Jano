@@ -185,6 +185,7 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
     },
   ];
   informationTab = 'context';
+  relationTypeFilter = '';
   workspaceMode: DetailWorkspaceMode = 'split';
   workspaceFocused = false;
   workspaceTransitioning = false;
@@ -272,6 +273,7 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
       (changes['preferredWorkspaceMode'] && !changes['preferredWorkspaceMode'].firstChange)
     ) {
       this.informationTab = 'context';
+      this.relationTypeFilter = '';
       this.workspaceMode = 'split';
       this.workspaceFocused = false;
       this.workspaceTransitioning = false;
@@ -372,11 +374,6 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
   }
 
   readonly connectionCounts = entityConnectionCounts;
-
-  showMobileRelations(): void {
-    this.informationTab = 'relations';
-    this.document.getElementById('entity-tab-relations')?.focus();
-  }
 
   openMobileWorkspace(mode: 'image' | 'graph'): void {
     this.setWorkspaceMode(mode);
@@ -583,33 +580,78 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
     return incomingByType(entity, type);
   }
 
+  relationTypeOptions(entity: PublicEntity | null): Array<{ type: string; count: number }> {
+    const counts = new Map<string, number>();
+    const endpoints = [
+      ...(entity?.outgoing ?? []).map((relation) => relation.to),
+      ...(entity?.incoming ?? []).map((relation) => relation.from),
+    ];
+    for (const endpoint of endpoints) {
+      counts.set(endpoint.type, (counts.get(endpoint.type) ?? 0) + 1);
+    }
+    return [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
+  }
+
+  relationTypeFilterLabel(type: string): string {
+    const pluralTypes = [
+      'ARTWORK',
+      'ARTICLE',
+      'ARTIST',
+      'MOVEMENT',
+      'PERIOD',
+      'CONCEPT',
+      'PLACE',
+      'TEXT',
+    ];
+    return pluralTypes.includes(type)
+      ? this.i18n.t(`entities.type.${type.toLowerCase()}`)
+      : this.entityTypeLabel(type);
+  }
+
+  selectRelationType(type: string): void {
+    this.relationTypeFilter = type;
+    this.resetRelationLimits();
+  }
+
+  filteredOutgoingRelations(entity: PublicEntity | null): PublicEntityRelation[] {
+    return (entity?.outgoing ?? []).filter(
+      (relation) => !this.relationTypeFilter || relation.to.type === this.relationTypeFilter,
+    );
+  }
+
+  filteredIncomingRelations(entity: PublicEntity | null): PublicEntityRelation[] {
+    return (entity?.incoming ?? []).filter(
+      (relation) => !this.relationTypeFilter || relation.from.type === this.relationTypeFilter,
+    );
+  }
+
   visibleOutgoingRelations(entity: PublicEntity | null): PublicEntityRelation[] {
-    return (entity?.outgoing ?? []).slice(0, this.outgoingRelationLimit);
+    return this.filteredOutgoingRelations(entity).slice(0, this.outgoingRelationLimit);
   }
 
   visibleIncomingRelations(entity: PublicEntity | null): PublicEntityRelation[] {
-    return (entity?.incoming ?? []).slice(0, this.incomingRelationLimit);
+    return this.filteredIncomingRelations(entity).slice(0, this.incomingRelationLimit);
   }
 
   hiddenOutgoingRelations(entity: PublicEntity | null): number {
-    return Math.max(0, (entity?.outgoing?.length ?? 0) - this.outgoingRelationLimit);
+    return Math.max(0, this.filteredOutgoingRelations(entity).length - this.outgoingRelationLimit);
   }
 
   hiddenIncomingRelations(entity: PublicEntity | null): number {
-    return Math.max(0, (entity?.incoming?.length ?? 0) - this.incomingRelationLimit);
+    return Math.max(0, this.filteredIncomingRelations(entity).length - this.incomingRelationLimit);
   }
 
   toggleOutgoingRelations(entity: PublicEntity | null): void {
     this.outgoingRelationLimit =
       this.hiddenOutgoingRelations(entity) > 0
-        ? (entity?.outgoing?.length ?? 0)
+        ? this.filteredOutgoingRelations(entity).length
         : EntityDetailViewComponent.INITIAL_RELATION_LIMIT;
   }
 
   toggleIncomingRelations(entity: PublicEntity | null): void {
     this.incomingRelationLimit =
       this.hiddenIncomingRelations(entity) > 0
-        ? (entity?.incoming?.length ?? 0)
+        ? this.filteredIncomingRelations(entity).length
         : EntityDetailViewComponent.INITIAL_RELATION_LIMIT;
   }
 

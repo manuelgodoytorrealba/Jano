@@ -11,7 +11,6 @@
   "entity.viewAllRelations": "Ver todas las relaciones",
   "common.showLess": "Mostrar menos",
   "detail.mobileMapDescription": "Explora visualmente cómo se conecta esta entidad con otras. El mapa se abre en una vista dedicada.",
-  "detail.mobileRelationList": "Leer las relaciones",
   "detail.mobileCredits": "Créditos",
   "detail.mobileOpenMap": "Explorar conexiones",
   "entity.imageCredit": "Crédito de la imagen",
@@ -963,5 +962,8 @@
   "discovery.connections": "Conexiones",
   "discovery.searchByImage": "Buscar · imagen",
   "discovery.searchByColor": "Buscar · color",
-  "discovery.searchByImageColor": "Buscar · imagen y color"
+  "discovery.searchByImageColor": "Buscar · imagen y color",
+  "entity.filterRelationsByType": "Filtrar relaciones por tipo",
+  "entity.allRelations": "Todas",
+  "entity.filteredRelationsCount": "Relaciones mostradas: {count}"
 }

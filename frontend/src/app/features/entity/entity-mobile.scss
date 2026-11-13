@@ -128,7 +128,8 @@
     background: none;
     text-align: center;
   }
-  .entity-information__tabs button[aria-selected='true'] {
+  .entity-information__tabs button[aria-selected='true'],
+  .entity-information__tabs button[aria-pressed='true'] {
     background: var(--research-control);
     color: var(--research-text);
     border-color: var(--research-border);

@@ -106,19 +106,6 @@ h2 {
 a.connections__node {
   grid-column: 3;
 }
-.connections__read {
-  min-height: 44px;
-  margin-top: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  background: var(--color-surface-solid);
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-}
 .connections__status {
   color: var(--color-text-muted);
   font-size: 16px;
@@ -129,9 +116,4 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
-}
-
-.connections__read:active {
-  transform: translateY(1px);
-  box-shadow: none;
 }

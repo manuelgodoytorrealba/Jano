@@ -39,7 +39,8 @@
 .entity-information__tabs button:hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
-.entity-information__tabs button[aria-selected='true'] {
+.entity-information__tabs button[aria-selected='true'],
+.entity-information__tabs button[aria-pressed='true'] {
   border-color: var(--research-border);
   background: var(--research-control);
   box-shadow: inset 0 -2px var(--research-accent);
@@ -141,4 +142,24 @@
 }
 .entity-context-gallery summary {
   cursor: pointer;
+}
+
+.relation-type-filter {
+  margin: 18px 0 16px;
+}
+.relation-type-filter > p {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  margin: 12px 0;
+}
+.entity-information__tabs.relation-type-filter__buttons button {
+  min-height: 48px;
+  padding: 10px 12px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.relations-group[hidden] {
+  display: none;
 }

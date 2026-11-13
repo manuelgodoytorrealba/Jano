@@ -24,10 +24,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <rect x="9" y="2" width="6" height="6" rx="1" />
-      <path d="M12 8v5M5 17v-4h14v4" />
-      <rect x="2" y="17" width="6" height="5" rx="1" />
-      <rect x="16" y="17" width="6" height="5" rx="1" />
+      <path
+        d="M14 3.2a9 9 0 0 1 6.8 6.8M20.8 14a9 9 0 0 1-6.8 6.8M10 20.8A9 9 0 0 1 3.2 14M3.2 10A9 9 0 0 1 10 3.2M12 5v4.5M19 12h-4.5M12 19v-4.5M5 12h4.5"
+      />
+      <circle cx="12" cy="12" r="2.5" />
+      <circle cx="12" cy="3" r="2" />
+      <circle cx="21" cy="12" r="2" />
+      <circle cx="12" cy="21" r="2" />
+      <circle cx="3" cy="12" r="2" />
     </svg>
   </button>`,
   styleUrls: ['./knowledge-discovery-surfaces.scss'],

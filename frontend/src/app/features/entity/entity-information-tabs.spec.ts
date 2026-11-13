@@ -83,14 +83,3 @@ describe('mobile entity workspace', () => {
     expect(state.toggleWorkspaceFocus).toHaveBeenCalledTimes(1);
   });
 });
-
-it('opens the readable relationship list and focuses its tab', () => {
-  const tab = document.createElement('button');
-  tab.id = 'entity-tab-relations';
-  document.body.append(tab);
-  const state = { informationTab: 'context', document } as unknown as EntityDetailViewComponent;
-  EntityDetailViewComponent.prototype.showMobileRelations.call(state);
-  expect(state.informationTab).toBe('relations');
-  expect(document.activeElement).toBe(tab);
-  tab.remove();
-});
