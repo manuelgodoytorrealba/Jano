@@ -40,6 +40,9 @@ import { I18nService } from '../../core/i18n/i18n.service';
     .content {
       display: contents;
     }
+    dialog:not([open]) {
+      display: none;
+    }
     header,
     footer {
       display: none;
