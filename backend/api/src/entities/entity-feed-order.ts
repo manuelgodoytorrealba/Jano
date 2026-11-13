@@ -23,9 +23,15 @@ export function discoveryOrder(
   const explore: string[] = [];
   for (let index = 0; explore.length < shuffled.length; index++)
     for (const bucket of buckets.values()) if (bucket[index]) explore.push(bucket[index]);
-  const relevant = shuffled
-    .filter((id) => (scores.get(id) ?? 0) > 0)
-    .sort((a, b) => scores.get(b)! - scores.get(a)!);
+  // Weighted sampling varies each shuffle without losing the affinity signal.
+  const relevant = (scores.size ? shuffled : [])
+    .map((id) => {
+      const hash = createHash('sha256').update(`${seed}:affinity:${id}`).digest('hex');
+      const uniform = (parseInt(hash.slice(0, 12), 16) + 1) / (0xffffffffffff + 2);
+      return { id, rank: -Math.log(uniform) / (1 + (scores.get(id) ?? 0)) };
+    })
+    .sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id))
+    .map(({ id }) => id);
   const seen = new Set<string>(),
     result: string[] = [];
   let r = 0,

@@ -104,6 +104,8 @@ export class DiscoveryPersonalizationService {
         for (const tag of tagged) add(tag.entityId, 0.75);
       }
     }
+    // Saved items teach affinity; discovery should lead beyond the saved drawer.
+    favorites.forEach((favorite) => scores.delete(favorite.entityId));
     return { scores, expires: Date.now() + 30 * 60000 };
   }
 

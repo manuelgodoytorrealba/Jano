@@ -25,7 +25,12 @@ describe('discovery feed ordering', () => {
     const items = ids.map((id, i) => ({ id, type: i % 2 ? 'CONCEPT' : 'FASHION_PIECE' }));
     const scores = new Map(ids.slice(0, 12).map((id, i) => [id, 12 - i]));
     const ordered = discoveryOrder(items, 'visit', scores);
-    expect(ordered.slice(0, 4)).toEqual(ids.slice(0, 4));
+    const starts = Array.from(
+      { length: 30 },
+      (_, i) => discoveryOrder(items, `shuffle-${i}`, scores)[0],
+    );
+    expect(new Set(starts).size).toBeGreaterThan(5);
+    expect(starts.filter((id) => scores.has(id)).length).toBeGreaterThan(15);
     expect(ordered).toHaveLength(ids.length);
     expect(new Set(ordered).size).toBe(ids.length);
     expect([...ordered].sort()).toEqual([...ids].sort());

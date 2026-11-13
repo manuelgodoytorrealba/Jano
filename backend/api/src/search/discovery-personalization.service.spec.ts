@@ -31,9 +31,12 @@ describe('home personalization', () => {
     );
   });
 
-  it('prioritizes favorites and their published connections without dropping the rest', async () => {
+  it('uses favorites to discover connections without dropping saved items or the rest', async () => {
     const ordered = await service.order(items, 'first', 'user-a');
-    expect(ordered.slice(0, 2)).toEqual(['item-30', 'item-31']);
+    const profile = await (service as any).profile('user-a', 'first', 'es');
+    expect(profile.scores.has('item-30')).toBe(false);
+    expect(profile.scores.get('item-31')).toBeGreaterThan(0);
+    expect(ordered).toContain('item-30');
     expect(new Set(ordered).size).toBe(40);
     expect(prisma.savedEntity.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: 'user-a', entity: { status: 'PUBLISHED' } } }),
@@ -50,8 +53,9 @@ describe('home personalization', () => {
     prisma.savedEntity.findMany.mockResolvedValue([{ entityId: 'item-10' }]);
     prisma.entity.findMany.mockResolvedValue([{ id: 'item-10', tags: [] }]);
     expect(await service.order(items, 'visit', 'user-a')).toEqual(first);
-    expect((await service.order(items, 'new-visit', 'user-a'))[0]).toBe('item-10');
-    expect((await service.order(items, 'visit', 'user-b'))[0]).toBe('item-10');
+    expect(await service.order(items, 'new-visit', 'user-a')).not.toEqual(first);
+    await service.order(items, 'visit', 'user-b');
+    expect(prisma.savedEntity.findMany).toHaveBeenCalledTimes(3);
   });
 
   it('uses recent searches and weaker visits with the existing public search engine', async () => {
@@ -65,7 +69,9 @@ describe('home personalization', () => {
       { id: 'item-20', tags: [] },
     ]);
     const ordered = await service.order(items, 'signals', 'user-a');
-    expect(ordered.slice(0, 2)).toEqual(['item-10', 'item-20']);
+    const profile = await (service as any).profile('user-a', 'signals', 'es');
+    expect(profile.scores.get('item-10')).toBeGreaterThan(profile.scores.get('item-20'));
+    expect(ordered).toHaveLength(items.length);
     expect(queries.search).toHaveBeenCalledWith(
       'architecture',
       expect.objectContaining({ includeDrafts: false }),

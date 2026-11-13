@@ -21,3 +21,7 @@ Verificación:
 Disponible para revisión en `http://localhost:4300`. Producción permanece en la versión anterior; no se ha desplegado esta implementación ni aplicado allí su migración. Antes de desplegar debe conservarse una instantánea conjunta de PostgreSQL y uploads y utilizar el procedimiento oficial `infra/scripts/prod.sh`.
 
 Los pesos iniciales son reglas explícitas, no una medida validada de satisfacción. El siguiente paso es probar afinidad y variedad con uso real y ajustar esos pesos sin cambiar la selección explícita de tipos.
+
+### Ajuste local del shuffle tras uso real (13 de noviembre)
+
+El orden por afinidad usa muestreo ponderado determinista por semilla: una nueva semilla cambia también las posiciones con afinidad, conservando estabilidad al paginar. Los favoritos transmiten su peso a relaciones y etiquetas, pero no reciben prioridad directa por estar guardados; siguen accesibles en el catálogo completo. Se conservan las posiciones de exploración y el equilibrio de tipos para cuentas sin señales. No se garantiza que dos shuffles consecutivos nunca coincidan. Diez pruebas específicas pasan, incluida variedad en treinta semillas, cobertura y aislamiento. Este ajuste aún no está desplegado. La selección de Archivo sigue siendo local al navegador; no se ha cambiado su vínculo con Inicio.
