@@ -838,3 +838,46 @@
     right: 86px;
   }
 }
+
+@media (max-width: 620px) {
+  :host(.search-open) .app-chrome__search,
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search {
+    padding-left: 0;
+  }
+  :host(.search-open) .app-chrome__search-control {
+    margin-left: 52px;
+  }
+  :host(.search-open) .app-chrome__search-back,
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search-back {
+    top: 6px;
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-text) 4%, transparent);
+    border: 1px solid var(--color-border);
+  }
+  :host(.search-open) .app-chrome__search-suggestions {
+    max-height: none;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :host(.search-open) .app-chrome__search-suggestions::before {
+    display: none;
+  }
+  .app-chrome__mobile-search-filters button,
+  .app-chrome__mobile-search-links button {
+    color: var(--color-text);
+    border-color: var(--color-border);
+  }
+  .app-chrome__mobile-search-filters button.is-active {
+    color: var(--color-text);
+    border-color: var(--color-border);
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  }
+  .app-chrome__mobile-search-links svg,
+  .app-chrome__mobile-search-links b {
+    color: var(--color-text-muted);
+  }
+}

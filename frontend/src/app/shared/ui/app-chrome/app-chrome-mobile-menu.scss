@@ -40,6 +40,9 @@
 }
 
 @media (max-width: 620px) {
+  .app-chrome__header {
+    --app-mobile-menu-background: color-mix(in srgb, var(--color-surface-strong) 94%, transparent);
+  }
   .app-chrome__header:not(:has(app-global-search.search-open)) {
     inset: 0;
     width: 100%;
@@ -54,7 +57,7 @@
     padding: max(22px, var(--app-safe-top)) 22px max(22px, var(--app-safe-bottom));
     border: 0;
     border-radius: 0;
-    background: color-mix(in srgb, var(--color-surface-strong) 94%, transparent);
+    background: var(--app-mobile-menu-background);
     backdrop-filter: blur(28px);
     -webkit-backdrop-filter: blur(28px);
     overflow-y: auto;
@@ -244,5 +247,27 @@
 @media (max-width: 620px) {
   .app-chrome__header .app-chrome__nav-link:not(.is-active) {
     color: var(--color-text);
+  }
+}
+
+@media (max-width: 620px) {
+  .app-chrome__header:has(app-global-search.search-open) {
+    inset: 0;
+    inset-inline: 0;
+    width: 100%;
+    height: var(--app-visual-viewport-height, 100dvh);
+    max-height: 100dvh;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: max(22px, var(--app-safe-top)) 22px max(22px, var(--app-safe-bottom));
+    border: 0;
+    border-radius: 0;
+    background: var(--app-mobile-menu-background);
+    box-shadow: none;
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+  }
+  .app-chrome__header:has(app-global-search.search-open)::before {
+    display: none;
   }
 }

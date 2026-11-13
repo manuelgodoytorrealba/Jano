@@ -122,3 +122,7 @@ El manifest declara preferencia `portrait`; esto no garantiza un bloqueo físico
 ### Navegación principal móvil (13 de noviembre)
 
 Hasta 620 px el menú ocupa todo el viewport disponible, con cierre visible. El orden del documento sitúa la cuenta debajo del buscador; en desktop el orden visual original se conserva. Las preferencias se mantienen al final de la navegación, fuera del bloque de cuenta. Las opciones de perfil son una región desplegable con enlaces normales, iconos compartidos y filas de 48 px, integrada en el flujo móvil para evitar recortes. Escape cierra la región y devuelve el foco al botón de cuenta. La vista completa puede desplazarse en teléfonos cortos o con opciones adicionales de administración. Los estilos móviles se mantienen en una hoja propia del componente; no se amplían los presupuestos de estilo.
+
+### Superficie de búsqueda móvil (13 de noviembre)
+
+La búsqueda enfocada comparte la superficie del menú principal mediante `--app-mobile-menu-background`. Se eliminan los márgenes y el marco flotante de la cabecera en este estado: ocupa todo el ancho y el alto del viewport visual disponible, también sobre el teclado. Las sugerencias se integran sin una segunda tarjeta de fondo. El control de volver permanece visible, y solo la fila del input reserva espacio para él; categorías y sugerencias aprovechan el ancho interior completo. No se cambian las búsquedas, sus criterios ni el comportamiento desktop.
