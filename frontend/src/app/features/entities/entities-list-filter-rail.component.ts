@@ -1,3 +1,4 @@
+import { DiscoveryPanelComponent } from '../../shared/discovery/discovery-panel.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { DiscoveryLayersComponent } from '../../shared/discovery/discovery-layers.component';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
@@ -16,7 +17,12 @@ import { EntitiesListActiveFiltersComponent } from './entities-list-active-filte
   standalone: true,
   selector: 'app-entities-list-filter-rail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, EntitiesListActiveFiltersComponent, DiscoveryLayersComponent],
+  imports: [
+    NgTemplateOutlet,
+    EntitiesListActiveFiltersComponent,
+    DiscoveryLayersComponent,
+    DiscoveryPanelComponent,
+  ],
   templateUrl: './entities-list-filter-rail.component.html',
   styleUrls: ['./entities-list-filter-rail.component.scss'],
 })
@@ -28,6 +34,7 @@ export class EntitiesListFilterRailComponent {
   @Input() advancedFiltersOpen = false;
   @Input() showAdvancedFilters = false;
 
+  @Output() closed = new EventEmitter<void>();
   @Output() searchChange = new EventEmitter<string>();
   @Output() clearSearch = new EventEmitter<void>();
   @Output() clearChip = new EventEmitter<EntitiesListActiveFilterKey>();

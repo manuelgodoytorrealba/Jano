@@ -871,6 +871,7 @@
   "search.reason.slug": "The entry address matches your search.",
   "search.reason.relation_text": "Found through its relationship context.",
   "search.reason.related": "Related result returned by the search engine.",
+  "discovery.showResults": "View results",
   "discovery.layers": "Layers",
   "discovery.clear": "Reset",
   "discovery.error": "Could not load layers.",

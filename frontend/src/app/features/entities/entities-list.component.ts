@@ -279,7 +279,7 @@ export class EntitiesListComponent {
       return;
     }
 
-    if (target.closest('.entities-filter-rail, .entities-hud__filters')) {
+    if (target.closest('app-discovery-panel, .entities-hud__filters')) {
       return;
     }
 

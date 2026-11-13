@@ -675,3 +675,16 @@ summary {
     -webkit-line-clamp: 1;
   }
 }
+
+@media (max-width: 720px) {
+  .discovery-sidebar {
+    position: static;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+}

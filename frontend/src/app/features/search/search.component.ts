@@ -1,3 +1,4 @@
+import { DiscoveryPanelComponent } from '../../shared/discovery/discovery-panel.component';
 import { VisualReferenceService } from '../../shared/discovery/visual-reference.service';
 import { DiscoveryImageIconComponent } from '../../shared/discovery/discovery-image-icon.component';
 import { DiscoveryLayersComponent } from '../../shared/discovery/discovery-layers.component';
@@ -42,6 +43,7 @@ type SearchFilter = 'ALL' | SearchResult['resultType'];
     RouterLink,
     AppLoadingComponent,
     DiscoveryLayersComponent,
+    DiscoveryPanelComponent,
   ],
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',

@@ -436,6 +436,30 @@ const keys = [
         color: var(--color-text-muted);
         line-height: 1.5;
       }
+      @media (max-width: 720px) {
+        summary {
+          font-size: 16px;
+        }
+        label {
+          min-height: 44px;
+          font-size: 15px;
+        }
+        input[type='checkbox'] {
+          width: 18px;
+          height: 18px;
+        }
+        input:checked:after {
+          top: 5px;
+          left: 5px;
+        }
+        .refine-search input {
+          font-size: 16px;
+        }
+        .options {
+          max-height: none;
+          overflow: visible;
+        }
+      }
       button:focus-visible,
       input:focus-visible,
       summary:focus-visible {

@@ -124,6 +124,7 @@
     @if (pageVm$ | async; as pageVm) {
       @if (filtersPanelOpen()) {
         <app-entities-list-filter-rail
+          (closed)="filtersPanelOpen.set(false)"
           [vm]="pageVm.filterRail"
           [collapsed]="!filtersPanelOpen()"
           [openFilterMenu]="openFilterMenu()"

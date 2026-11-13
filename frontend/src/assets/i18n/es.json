@@ -871,6 +871,7 @@
   "search.reason.slug": "Coincidencia con la dirección de la ficha.",
   "search.reason.relation_text": "Aparece por el contexto de sus relaciones.",
   "search.reason.related": "Resultado relacionado según el buscador.",
+  "discovery.showResults": "Ver resultados",
   "discovery.layers": "Capas",
   "discovery.clear": "Restablecer",
   "discovery.error": "No se pudieron cargar las capas.",

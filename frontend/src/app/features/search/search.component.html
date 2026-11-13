@@ -96,9 +96,11 @@
     </div>
     <div class="results-layout" [class.has-layers]="filtersOpen()">
       @if (filtersOpen()) {
-        <aside id="search-discovery-layers" class="discovery-sidebar ds-panel">
-          <app-discovery-layers [facets]="vm.facets" [showVisualCriteria]="false" />
-        </aside>
+        <app-discovery-panel (closed)="filtersOpen.set(false)">
+          <aside id="search-discovery-layers" class="discovery-sidebar ds-panel">
+            <app-discovery-layers [facets]="vm.facets" [showVisualCriteria]="false" />
+          </aside>
+        </app-discovery-panel>
       }
       <div
         class="discovery-results"
