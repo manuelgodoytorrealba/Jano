@@ -126,3 +126,5 @@ Hasta 620 px el menú ocupa todo el viewport disponible, con cierre visible. El 
 ### Superficie de búsqueda móvil (13 de noviembre)
 
 La búsqueda enfocada comparte la superficie del menú principal mediante `--app-mobile-menu-background`. Se eliminan los márgenes y el marco flotante de la cabecera en este estado: ocupa todo el ancho y el alto del viewport visual disponible, también sobre el teclado. Las sugerencias se integran sin una segunda tarjeta de fondo. El control de volver permanece visible, y solo la fila del input reserva espacio para él; categorías y sugerencias aprovechan el ancho interior completo. No se cambian las búsquedas, sus criterios ni el comportamiento desktop.
+
+El botón de volver de la búsqueda móvil ocupa ahora una fila propia de 44 px sobre el input, con 18 px de separación. Se elimina la reserva lateral de 52 px: la barra mantiene las mismas coordenadas y el mismo ancho que en el menú principal, incluso con el teclado abierto. Se conserva el área desplazable de opciones y sugerencias.

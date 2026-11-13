@@ -845,11 +845,15 @@
     padding-left: 0;
   }
   :host(.search-open) .app-chrome__search-control {
-    margin-left: 52px;
+    margin-left: 0;
   }
   :host(.search-open) .app-chrome__search-back,
   :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search-back {
-    top: 6px;
+    position: static;
+    top: auto;
+    flex: 0 0 44px;
+    align-self: flex-start;
+    margin-bottom: 18px;
     color: var(--color-text);
     background: color-mix(in srgb, var(--color-text) 4%, transparent);
     border: 1px solid var(--color-border);
