@@ -1,8 +1,11 @@
 :host {
   display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .article-flow {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
 }
 .article-paragraph {
@@ -28,14 +31,23 @@ app-rich-text {
   min-width: 0;
 }
 figure {
+  width: 100%;
+  min-width: 0;
   margin: 0;
   justify-self: center;
   max-width: 100%;
 }
+.image-button {
+  width: 100%;
+}
+.image-button img {
+  // Reserve a touch target until the lazy image loads.
+  min-height: 120px;
+}
 img {
   display: block;
   max-width: 100%;
-  width: auto;
+  width: 100%;
   height: auto;
   max-height: 520px;
   object-fit: contain;
