@@ -40,6 +40,9 @@ import { I18nService } from '../../core/i18n/i18n.service';
                 (click)="viewer.showModal()"
               >
                 <img [src]="block.imageUrl" [alt]="block.caption" loading="lazy" />
+                <span class="image-expand" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
+                ></span>
               </button>
               @if (block.caption) {
                 <figcaption>{{ block.caption }}</figcaption>
@@ -47,6 +50,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
               <dialog
                 tabindex="-1"
                 #viewer
+                class="image-viewer"
                 (keydown.escape)="$event.stopPropagation()"
                 [attr.aria-label]="i18n.t('research.publication.enlargeImage')"
               >
@@ -62,7 +66,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
       }
     </article>
   `,
-  styleUrl: './article-reading.component.scss',
+  styleUrls: ['./article-reading.component.scss', './article-image-viewer.scss'],
 })
 export class ArticleReadingComponent implements OnChanges {
   readonly i18n = inject(I18nService);

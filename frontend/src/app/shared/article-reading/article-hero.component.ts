@@ -1,7 +1,7 @@
 import { Component, Input, inject } from '@angular/core';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { JanoMediaComponent } from '../media/jano-media.component';
-import { MediaLike } from '../media/media.utils';
+import { MediaLike, mediaDisplayUrl } from '../media/media.utils';
 @Component({
   selector: 'app-article-hero',
   standalone: true,
@@ -9,7 +9,32 @@ import { MediaLike } from '../media/media.utils';
   template: `<header>
     @if (media) {
       <figure>
-        <app-jano-media [media]="media" usage="hero" [lazy]="false" priority="high" />
+        <button
+          type="button"
+          class="image-button"
+          [disabled]="!imageUrl(media)"
+          [attr.aria-label]="i18n.t('research.publication.enlargeImage')"
+          (click)="coverViewer.showModal()"
+        >
+          <app-jano-media [media]="media" usage="hero" [lazy]="false" priority="high" />
+          @if (imageUrl(media)) {
+            <span class="image-expand" aria-hidden="true"
+              ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
+            ></span>
+          }
+        </button>
+        <dialog
+          #coverViewer
+          class="image-viewer"
+          [attr.aria-label]="media.alt || title"
+          (keydown.escape)="$event.stopPropagation()"
+        >
+          <form method="dialog">
+            <button type="submit">{{ i18n.t('research.publication.closeImage') }} ×</button>
+          </form>
+          <img [src]="imageUrl(media)" [alt]="media.alt || title" />
+          <p>{{ media.alt }} {{ media.photoBy }} {{ media.license }}</p>
+        </dialog>
         <figcaption>
           {{ media.alt }}
           @if (media.photoBy || media.license) {
@@ -38,6 +63,7 @@ import { MediaLike } from '../media/media.utils';
       <p>{{ summary }}</p>
     }
   </header>`,
+  styleUrls: ['./article-image-viewer.scss'],
   styles: [
     `
       :host {
@@ -48,6 +74,9 @@ import { MediaLike } from '../media/media.utils';
       }
       figure {
         margin: 0 0 24px;
+      }
+      .image-button {
+        width: 100%;
       }
       app-jano-media {
         aspect-ratio: 3 / 2;
@@ -111,6 +140,7 @@ import { MediaLike } from '../media/media.utils';
 })
 export class ArticleHeroComponent {
   readonly i18n = inject(I18nService);
+  readonly imageUrl = mediaDisplayUrl;
   @Input() title = '';
   @Input() media: MediaLike | null = null;
   @Input() summary: string | null | undefined;

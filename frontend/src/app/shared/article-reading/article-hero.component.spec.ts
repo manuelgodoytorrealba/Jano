@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ArticleHeroComponent } from './article-hero.component';
 
@@ -29,5 +29,11 @@ describe('article cover', () => {
       'Fundación Canal',
     );
     expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Dante');
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn();
+    (fixture.nativeElement.querySelector('.image-button') as HTMLButtonElement).click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/uploads/dante.jpg');
+    expect(dialog.textContent).toContain('Fundación Canal');
   });
 });

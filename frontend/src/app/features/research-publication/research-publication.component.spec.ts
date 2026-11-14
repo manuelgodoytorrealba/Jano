@@ -234,6 +234,23 @@ describe('Public research reading', () => {
     }
   });
 
+  it('lets mobile readers expand a chapter opening image', async () => {
+    const illustrated = structuredClone(publication);
+    illustrated.outlineSections[0].imageUrl = '/uploads/chapter.jpg';
+    getPublished.mockReturnValue(of(illustrated));
+    const fixture = create();
+    fixture.componentInstance.isMobile.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector(
+      '.publication__image-button',
+    ) as HTMLButtonElement;
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/uploads/chapter.jpg');
+    expect(button.querySelector('.image-expand')).not.toBeNull();
+    button.click();
+    expect(fixture.nativeElement.querySelector('.publication__image-viewer').open).toBe(true);
+  });
+
   it('renders an interleaved image with its paragraph, credit and enlarge action', async () => {
     const illustrated = structuredClone(publication);
     illustrated.outlineSections[0].drafts[0].currentRevision!.content =

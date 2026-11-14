@@ -1,4 +1,17 @@
 @mixin styles {
+  .publication__image-button {
+    position: relative;
+  }
+  .publication__mobile-figure {
+    margin: 0 0 24px;
+  }
+  .publication__mobile-figure .publication__image-button {
+    width: 100%;
+  }
+  .publication__mobile-figure .publication__section-image {
+    margin: 0;
+  }
+
   @media (min-width: 981px) {
     .publication__section .publication__mobile-heading,
     .publication__section > .publication__mobile-image {
@@ -81,50 +94,13 @@
       max-width: 440px;
     }
 
-    .publication__opening figcaption button,
-    .publication__image-viewer button {
+    .publication__opening figcaption button {
       border: 0;
       background: transparent;
       color: var(--research-text);
       font: inherit;
       padding: 8px 0;
       cursor: pointer;
-    }
-
-    .publication__image-viewer {
-      width: fit-content;
-      max-width: calc(100vw - 64px);
-      max-height: calc(100svh - 48px);
-      padding: 20px;
-      border: 1px solid var(--research-border);
-      border-radius: 18px;
-      background: var(--color-surface-solid);
-      color: var(--research-text);
-    }
-
-    .publication__image-viewer::backdrop {
-      background: rgba(0, 0, 0, 0.82);
-    }
-
-    .publication__image-viewer form {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 12px;
-    }
-
-    .publication__image-viewer img {
-      width: auto;
-      max-width: 100%;
-      height: auto;
-      max-height: 72svh;
-      display: block;
-      object-fit: contain;
-      margin: 0 auto;
-    }
-
-    .publication__image-viewer p {
-      font-size: 14px;
-      margin: 12px 0 0;
     }
 
     .publication__section > app-rich-text {

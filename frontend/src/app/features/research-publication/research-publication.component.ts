@@ -72,7 +72,10 @@ type PublicationView =
     ArticleReadingComponent,
   ],
   templateUrl: './research-publication.component.html',
-  styleUrl: './research-publication.component.scss',
+  styleUrls: [
+    './research-publication.component.scss',
+    '../../shared/article-reading/article-image-viewer.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResearchPublicationComponent implements OnDestroy {

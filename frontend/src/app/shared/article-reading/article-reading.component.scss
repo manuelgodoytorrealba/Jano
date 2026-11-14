@@ -32,14 +32,6 @@ figure {
   justify-self: center;
   max-width: 100%;
 }
-.image-button {
-  display: block;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
-}
 img {
   display: block;
   max-width: 100%;
@@ -54,38 +46,6 @@ figcaption {
   color: var(--color-text-soft);
   font-size: 13px;
   line-height: 1.6;
-}
-dialog {
-  max-width: calc(100vw - 40px);
-  max-height: 90svh;
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
-  padding: 20px;
-  background: var(--color-surface-solid);
-  color: var(--color-text);
-}
-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.8);
-}
-dialog img {
-  max-height: 72svh;
-  margin: auto;
-}
-dialog form {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-}
-dialog button {
-  border: 0;
-  padding: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-dialog p {
-  font-size: 14px;
 }
 @media (max-width: 760px) {
   .article-flow {
