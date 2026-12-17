@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 type ReviewItem = {
@@ -17,16 +17,28 @@ type ReviewArtifact = {
   knowledgeCoreMutated: boolean;
   canonicalRelationsCreated: number;
 };
-const artifact = (name: string) =>
-  JSON.parse(
-    readFileSync(resolve(process.cwd(), '../../artifacts', name), 'utf8'),
-  ) as ReviewArtifact;
+const files = [
+  'human-review-packet',
+  'human-review-decisions',
+  'defer-repair-plan',
+  'promotion-plan',
+];
+const pathFor = (part: string) =>
+  resolve(
+    process.cwd(),
+    '../../artifacts',
+    'controlled-entity-enrichment-batch-02-' + part + '.json',
+  );
+// Never mix a partial private export with the public, anonymized snapshot.
+const privateExport = files.some((part) => existsSync(pathFor(part)));
+const data: Record<string, ReviewArtifact> = privateExport
+  ? Object.fromEntries(files.map((part) => [part, JSON.parse(readFileSync(pathFor(part), 'utf8'))]))
+  : JSON.parse(
+      readFileSync(resolve(process.cwd(), 'test/fixtures/batch-02-redacted.json'), 'utf8'),
+    );
 
-describe('Batch 02 review commit artifacts', () => {
-  const packet = artifact('controlled-entity-enrichment-batch-02-human-review-packet.json');
-  const decisions = artifact('controlled-entity-enrichment-batch-02-human-review-decisions.json');
-  const deferred = artifact('controlled-entity-enrichment-batch-02-defer-repair-plan.json');
-  const promotion = artifact('controlled-entity-enrichment-batch-02-promotion-plan.json');
+describe(privateExport ? 'Batch 02 review commit artifacts' : 'Batch 02 redacted snapshot', () => {
+  const [packet, decisions, deferred, promotion] = files.map((part) => data[part]);
 
   it('reconciles 60 immutable V3 items with 9/18/33 human decisions', () => {
     expect(new Set(packet.items.map((item) => item.reviewItemId)).size).toBe(60);

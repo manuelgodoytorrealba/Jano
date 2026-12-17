@@ -128,7 +128,7 @@ jobs:
           cache: npm
       - run: npm install --global "npm@$NPM_VERSION"
       - run: npm ci
-      - run: npm run prisma:deploy
+      - run: bash infra/scripts/ci-migrations.sh
 
   smoke:
     name: Production smoke test
@@ -149,7 +149,6 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://jano:jano@localhost:5432/jano?schema=public
-      NODE_ENV: production
       JWT_SECRET: ci-only-secret-with-at-least-thirty-two-characters
       FRONTEND_ORIGIN: http://127.0.0.1:4200
       APP_PUBLIC_URL: http://127.0.0.1:4200
@@ -168,9 +167,11 @@ jobs:
           cache: npm
       - run: npm install --global "npm@$NPM_VERSION"
       - run: npm ci
-      - run: npm run prisma:deploy
+      - run: bash infra/scripts/ci-migrations.sh
       - run: npm run backend:build && npm run frontend:build
       - name: Start production services and verify health
+        env:
+          NODE_ENV: production
         shell: bash
         run: |
           PORT=3000 HOST=127.0.0.1 npm --prefix backend/api run start:prod > /tmp/jano-backend.log 2>&1 &
