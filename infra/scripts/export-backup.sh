@@ -17,7 +17,14 @@ trap cleanup EXIT
 printf '%s\n' "$$" >"$LOCK_DIR/pid"
 
 backup="$(<"$STATE_DIR/last-backup")"
-[[ "${backup%/*}" == "$STATE_DIR/backups" ]] || exit 1
+if [[ "${backup%/*}" != "$STATE_DIR/backups" ]]; then
+  # The restricted SSH command must not source the application's secrets.
+  env_file="$ROOT_DIR/infra/.env.production"
+  [[ -f "$env_file" && ! -L "$env_file" && "$(stat -c '%u' "$env_file")" == "$(id -u)" ]]
+  (( (8#$(stat -c '%a' "$env_file") & 8#077) == 0 ))
+  mapfile -t roots < <(sed -n 's/^JANO_BACKUP_DIR=//p' "$env_file")
+  [[ ${#roots[@]} == 1 && "${roots[0]}" == /* && "${backup%/*}" == "${roots[0]}" ]] || exit 1
+fi
 [[ "${backup##*/}" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7,40}$ ]] || exit 1
 [[ "$(realpath -e "$backup")" == "$backup" ]] || exit 1
 

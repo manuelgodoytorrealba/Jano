@@ -56,6 +56,22 @@ class ExportBackupTests(unittest.TestCase):
         (self.state / 'last-backup').write_text('/etc')
         self.assert_rejected()
 
+    def test_external_volume_requires_exact_private_configuration(self):
+        volume = self.root / 'media'
+        volume.mkdir()
+        self.backup = self.backup.rename(volume / self.backup.name)
+        (self.state / 'last-backup').write_text(str(self.backup))
+        self.assert_rejected()
+        config = self.root / 'infra/.env.production'
+        config.write_text(f'JANO_BACKUP_DIR={volume}\nexit 1\n')
+        config.chmod(0o644)
+        self.assert_rejected()
+        config.chmod(0o600)
+        result = self.run_export()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config.write_text(f'JANO_BACKUP_DIR={volume}-other\n')
+        self.assert_rejected()
+
     def test_rejects_symlink(self):
         (self.backup / 'database.dump').unlink()
         (self.backup / 'database.dump').symlink_to('/etc/hosts')

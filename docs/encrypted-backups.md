@@ -23,6 +23,11 @@ creados por el procedimiento oficial de despliegue.
   el gestor de usuario. El PC debe estar encendido y tener acceso a la red del
   servidor. Los fallos quedan en el registro del servicio.
 
+El exportador admite el directorio histórico `.deploy/backups` o la ruta absoluta
+literal de `JANO_BACKUP_DIR` en `infra/.env.production`, sin comillas ni barra
+final. Para una ruta externa el archivo debe pertenecer al usuario del servicio y
+ser privado. El comando SSH lee únicamente esa línea sin ejecutar el archivo.
+
 ## Configuración de esta instalación
 
 Configuración y contraseña de restic: `~/.config/jano-backup/`, accesible solo por
