@@ -1,577 +1,587 @@
-
----
-
 # JANO
 
-Digital curated museum + academic relational exploration platform.
+Full-stack art knowledge platform built with NestJS, Prisma, PostgreSQL and Angular.
 
-JANO is a hybrid platform between:
+## Quick Start
 
-* A manually curated digital museum
-* An academic knowledge tool (Wikipedia × Genius)
-* A relational visualization system inspired by Obsidian Graph View
+Versiones soportadas del repo:
 
-The core idea: **study art through its connections.**
+- Node: `>=22.23.4 <23` (`22.23.4` es la versión fijada para desarrollo y Docker)
+- npm: `>=11.21.2 <12`
 
----
-
-# 🏗 Current Status (Functional MVP)
-
-* PostgreSQL database configured
-* Prisma 7 ORM integrated
-* Migrations working
-* Initial seed implemented
-* NestJS REST API
-* Angular standalone frontend (SSR-ready architecture)
-* Split entity layout (image + information panel)
-* Bidirectional relationships (incoming / outgoing)
-* Basic circular graph visualization (SVG)
-* Graph-driven entity navigation
-
----
-
-# 🧠 Concept
-
-Each node in the system is an **Entity**.
-
-An entity can represent:
-
-* ARTWORK
-* CONCEPT
-* PERSON
-* MOVEMENT
-* etc.
-
-Entities are connected through typed relationships.
-
-Example:
-
-```
-Artwork A -- EXPLORES --> Concept B
-```
-
-The system allows:
-
-* Viewing outgoing relations
-* Viewing incoming relations
-* Graph visualization of connections
-* Navigation between related entities
-
----
-
-# 🏛 Architecture Overview
-
-```
-Jano/
-│
-├── backend/
-│   └── api/          → NestJS + Prisma + PostgreSQL
-│
-├── frontend/         → Angular (standalone + SSR-ready)
-│
-└── infra/            → Docker compose (database + services)
-```
-
----
-
-# 🗄 Database Layer
-
-### Stack
-
-* PostgreSQL
-* Prisma 7
-
-### Core Tables
-
-* `Entity`
-* `Relation`
-
-The data model is relational and connection-driven.
-
-Each relation stores:
-
-* source entity
-* target entity
-* relation type
-* metadata
-
----
-
-# 🚀 Running the Project
-
-You can run it either:
-
-* Locally (Node + local PostgreSQL)
-* Or via Docker (recommended for clean setup)
-
----
-
-# 🐳 — Docker 
-
-From project root:
+Si usas `nvm`, ejecuta:
 
 ```bash
-docker compose -f infra/docker-compose.yml up --build
+nvm install
+nvm use
 ```
 
-Make sure Docker Desktop is running or Docker is runnig on your device.
-
-This will start:
-
-* PostgreSQL
-* Adminer (if configured)
-
----
-
-# 💻  — Local Development
-
-## 1️⃣ Backend
-
-Navigate to:
+Si usas Volta:
 
 ```bash
-cd backend/api
+volta install node@22.23.4 npm@11.21.2
 ```
 
-Install dependencies:
+Node 20 y Node 25 no son compatibles. Prisma 7 requiere Node 22 o superior y el repositorio limita la versión mayor a Node 22.
+
+### Opcion recomendada: hibrido
+
+Base de datos en Docker. Backend y frontend en tu host.
 
 ```bash
-npm install
+cp .env.example .env
+cp backend/api/.env.example backend/api/.env
+nvm use
+npm run setup:local
+npm run db:up
+npm run prisma:migrate
+npm run backend:dev
+npm run frontend:dev
 ```
 
-Make sure your `.env` contains:
+URLs:
 
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/jano?schema=public
-```
+- Frontend: `http://localhost:4200`
+- Backend: `http://localhost:3000`
+- Adminer: `http://localhost:8080`
 
-Run migrations:
+### Opcion full Docker
+
+Todo el stack en contenedores.
 
 ```bash
-npx prisma migrate dev
+cp .env.example .env
+npm run docker:up
 ```
 
-Generate Prisma client (important):
+## Variables de entorno
+
+### `/.env`
+
+Se usa para Docker Compose y controla puertos y variables compartidas del stack.
+
+### `/backend/api/.env`
+
+Se usa solo cuando el backend corre fuera de Docker. Aqui van `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_ORIGIN`, `MEDIA_PUBLIC_BASE_URL`, `PORT` y `HOST`.
+
+### Frontend
+
+El frontend no necesita `.env` propio ahora mismo.
+
+En desarrollo usa `proxy.conf.js` para enviar `/api` y `/uploads` al backend.
+
+## Comandos principales
 
 ```bash
-npx prisma generate
+npm run setup:local
+npm run check
+npm run db:up
+npm run dev
+npm run mobile
+npm run backend:dev
+npm run frontend:dev
+npm run prisma:migrate
+npm run prisma:seed
+npm run docker:up
+npm run docker:down
 ```
 
-Seed database:
+`npm run check` ejecuta lint, typecheck, tests y format check para todo el monorepo.
+
+## Docs adicionales
+
+- [Research Studio architecture North Star](docs/architecture/README.md)
+- [docs/deployment.md](docs/deployment.md)
+- [docs/commands.md](docs/commands.md)
+- [docs/architecture-overview.md](docs/architecture-overview.md)
+- [docs/development-workflow.md](docs/development-workflow.md)
+- [docs/environment.md](docs/environment.md)
+- [docs/home-decks-editorial-admin-plan.md](docs/home-decks-editorial-admin-plan.md)
+
+////DESPPLIEGUE EN PROD
+
+# JANO Production Deployment Guide
+
+> Última actualización: 2026-06-30
+
+Este documento describe el flujo oficial para desplegar JANO en producción.
+
+**No utilizar nunca `infra/docker-compose.yml` para producción.**
+
+Toda la infraestructura de producción utiliza:
+
+- `infra/docker-compose.prod.yml`
+- `infra/scripts/prod.sh`
+
+---
+
+# Arquitectura
+
+Producción utiliza imágenes inmutables etiquetadas por commit.
+
+```
+Git Commit
+      │
+      ▼
+Build Runtime Images
+      │
+      ▼
+Preflight
+      │
+      ▼
+Backup
+      │
+      ▼
+Prisma Migration
+      │
+      ▼
+Backend Runtime
+      │
+      ▼
+Frontend Runtime
+      │
+      ▼
+Healthchecks
+      │
+      ▼
+Smoke Tests
+```
+
+Nunca se monta código del host.
+
+Nunca se ejecuta `start:dev`.
+
+Nunca se ejecutan migraciones al arrancar el backend.
+
+---
+
+# Primer despliegue
+
+## 1. Obtener el último código
 
 ```bash
-npx prisma db seed
+git pull origin develop
 ```
 
-Start NestJS in dev mode:
+Actualiza el repositorio local.
+
+---
+
+## 2. Confirmar que no existen cambios
 
 ```bash
-npm run start:dev
+git status --short --branch
 ```
 
-Backend runs on:
-
-```
-http://localhost:3000
-```
-
-Test:
-
-```
-http://localhost:3000/entities
-```
-
-If database is empty, this endpoint returns:
-
-```
-[]
-```
+Debe devolver un árbol limpio.
 
 ---
 
-## 2️⃣ Frontend
-
-Navigate to:
+## 3. Obtener la release
 
 ```bash
-cd frontend
+RELEASE=$(git rev-parse --short=12 HEAD)
 ```
 
-Install dependencies:
+Ejemplo:
+
+```
+462a25af724
+```
+
+Ese identificador será el nombre de las imágenes y de la release.
+
+---
+
+# Preflight
 
 ```bash
-npm install
+bash infra/scripts/prod.sh preflight "$RELEASE"
 ```
 
-Start Angular:
+## ¿Qué hace?
+
+No modifica absolutamente nada.
+
+Comprueba:
+
+- `.env.production`
+- permisos
+- variables obligatorias
+- Docker
+- imágenes
+- volúmenes
+- DATABASE_URL
+- PostgreSQL
+- credenciales
+- espacio para backups
+- configuración Docker Compose
+
+Si falla, el despliegue no comienza.
+
+---
+
+# Deploy
 
 ```bash
-npm start
+bash infra/scripts/prod.sh deploy "$RELEASE"
 ```
 
-Frontend runs on:
+## ¿Qué hace exactamente?
+
+### 1.
+
+Valida nuevamente el entorno.
+
+---
+
+### 2.
+
+Reutiliza o construye las imágenes de la release.
 
 ```
-http://localhost:4200
+jano-backend:<release>
+
+jano-frontend:<release>
 ```
 
 ---
 
-# 🌐 API Endpoints
+### 3.
+
+Valida el schema Prisma.
+
+---
+
+### 4.
+
+Detiene únicamente los escritores.
+
+- Backend
+- Frontend
+- Adminer
+
+La base de datos permanece activa.
+
+---
+
+### 5.
+
+Verifica las credenciales de producción.
+
+---
+
+### 6.
+
+Crea un backup completo.
+
+Incluye:
+
+- PostgreSQL
+- Uploads
+
+Valida automáticamente:
+
+- checksum
+- pg_restore
+- integridad del tar
+
+---
+
+### 7.
+
+Ejecuta
 
 ```
-GET /entities
-GET /entities/:slug
-GET /entities/:slug/graph
+prisma migrate deploy
+```
+
+mediante el servicio `migrate`.
+
+No utiliza el backend.
+
+---
+
+### 8.
+
+Comprueba:
+
+```
+prisma migrate status
 ```
 
 ---
 
-# 🖥 UI Overview
+### 9.
 
-## Home
+Levanta:
 
-Displays all entities.
-
-## Entity View
-
-Split layout:
-
-LEFT → Artwork image or placeholder
-RIGHT → Metadata + relationships
-
-Includes:
-
-* Outgoing relations
-* Incoming relations
-* Graph visualization toggle
-
-## Graph View
-
-* Central node
-* Circular layout
-* SVG-based rendering
-* Click on node navigates to entity
-* Bidirectional relationship support
+- Backend Runtime
+- Frontend Runtime
 
 ---
 
-# 🧩 Tech Stack
+### 10.
 
-## Backend
+Espera a que ambos estén:
 
-* NestJS
-* Prisma 7
-* PostgreSQL
-* TypeScript
-
-## Frontend
-
-* Angular (Standalone Architecture)
-* Signals
-* Modern Control Flow (`@if`, `@for`)
-* RxJS
-* SVG rendering for graph
-
-## Infra
-
-* Docker
-* Docker Compose
+```
+healthy
+```
 
 ---
 
-# ⚙ Requirements
+### 11.
 
-* Node 18+
-* PostgreSQL (if running locally)
-* Docker (recommended)
-* npm
+Ejecuta smoke tests públicos.
 
----
+Por ejemplo:
 
-# 🔬 Roadmap (Next Iteration)
-
-* Curator Panel (Admin CRUD UI)
-* Authentication system
-* Advanced graph algorithm (force-directed layout)
-* Filtering by entity type
-* Search + autocomplete
-* Pagination
-* Improved visual identity
-* Image storage strategy
-* Production Docker setup
+- API
+- SSR
+- Health endpoints
 
 ---
 
-# 🎯 Vision
+### 12.
 
-JANO is not a list-based catalog.
+Registra:
 
-It is a **relational knowledge system**.
-
-A visual network of cultural thought.
-
-An academic-grade exploration tool built with modern web architecture.
+- release actual
+- release anterior
+- backup generado
 
 ---
 
-# 📌 Notes for Developers
-
-* After changing `schema.prisma`, always run:
+# Estado
 
 ```bash
-npx prisma migrate dev
-npx prisma generate
+bash infra/scripts/prod.sh status "$RELEASE"
 ```
 
-* If Prisma client errors occur, try:
+Muestra:
+
+- Backend
+- Frontend
+- PostgreSQL
+
+Con:
+
+- imagen
+- estado
+- health
+
+---
+
+# Healthcheck
 
 ```bash
-rm -rf node_modules
-npm install
-npx prisma generate
+bash infra/scripts/prod.sh healthcheck "$RELEASE"
 ```
 
-* If `/entities` returns `[]`, database is empty.
+Comprueba:
+
+## Internamente
+
+- backend readiness
+- frontend health
+
+## Externamente
+
+- URL pública
+- API pública
 
 ---
 
----
+# Rollback
 
-
-# 🗄 Database Inspection & Management
-
-During development, you can inspect and manage the database using the following tools.
-
----
-
-## 🥇 Prisma Studio (Recommended)
-
-Prisma Studio provides a visual interface to explore and edit your database.
-
-From the backend folder:
+Solo disponible cuando ya existe una release previa compatible.
 
 ```bash
-cd backend/api
-npx prisma studio
+bash infra/scripts/prod.sh rollback <release> --schema-compatible
 ```
 
-This will open:
+El rollback:
 
-```
-http://localhost:5555
-```
+- cambia backend
+- cambia frontend
 
-With Prisma Studio you can:
+No modifica PostgreSQL.
 
-* View all tables
-* Create, edit, and delete records
-* Filter and search data
-* Inspect relationships
-
-This is especially useful before implementing the Curator Panel UI.
+No restaura backups automáticamente.
 
 ---
 
-## 🥈 Adminer (If using Docker)
+# Backups
 
-If the Docker stack includes Adminer, it is typically available at:
+Todos los despliegues generan automáticamente:
 
 ```
-http://localhost:8080
+database.dump
+
+uploads.tar.gz
 ```
 
-Connection settings:
+Además se generan:
 
-* System: PostgreSQL
-* Server: `db` (if using Docker network) or `localhost`
-* Username: defined in docker-compose
-* Password: defined in docker-compose
-* Database: `jano`
+```
+SHA256
+```
 
-Adminer provides a more traditional SQL-based interface.
+para validar integridad.
+
+Los backups quedan en:
+
+```
+/srv/apps/jano/.deploy/backups
+```
 
 ---
 
-## 🥉 PostgreSQL CLI (Advanced)
+# Archivos importantes
 
-You can also connect directly via terminal.
+```
+infra/docker-compose.prod.yml
+```
 
-If using Docker:
+Infraestructura oficial de producción.
+
+---
+
+```
+infra/scripts/prod.sh
+```
+
+Punto único de entrada para despliegues.
+
+---
+
+```
+infra/.env.production
+```
+
+Variables de producción.
+
+Debe tener permisos:
+
+```
+600
+```
+
+---
+
+# Nunca ejecutar
+
+Nunca utilizar:
 
 ```bash
-docker exec -it <db_container_name> psql -U postgres -d jano
+docker compose -f infra/docker-compose.yml up
 ```
 
-If using local PostgreSQL:
+Ese compose es únicamente para desarrollo.
+
+---
+
+Nunca ejecutar:
 
 ```bash
-psql -U postgres -d jano
+docker compose down -v
 ```
 
-Common commands:
-
-```sql
-\dt
-SELECT * FROM "Entity";
-SELECT * FROM "Relation";
-```
+Eliminaría los volúmenes.
 
 ---
 
-## ⚠ Important Notes
-
-* If `/entities` returns `[]`, the database is empty.
-* After modifying `schema.prisma`, always run:
+Nunca ejecutar:
 
 ```bash
-npx prisma migrate dev
-npx prisma generate
+prisma migrate reset
 ```
 
-* If Prisma Client errors occur, regenerate it:
+---
+
+Nunca ejecutar:
 
 ```bash
-npx prisma generate
+prisma db push
+```
+
+en producción.
+
+---
+
+Nunca ejecutar:
+
+```bash
+docker volume prune
 ```
 
 ---
 
-Perfect 👌 here’s a **clean, professional Data Flow & Architecture Diagram section** you can append to your README.
+Nunca ejecutar:
 
----
-
-# 🔄 Data Flow & Architecture
-
-JANO follows a layered architecture with a clear separation of concerns between frontend, backend, and database.
-
----
-
-## 🧩 High-Level Architecture
-
-```
-Browser (Angular Frontend)
-        │
-        │ HTTP (REST)
-        ▼
-NestJS API (Backend)
-        │
-        │ Prisma ORM
-        ▼
-PostgreSQL Database
+```bash
+docker image prune
 ```
 
----
-
-## 📡 Request Flow Example
-
-### Example: `GET /entities`
-
-1. User navigates to the Home page.
-2. Angular sends an HTTP request:
-
-```
-GET http://localhost:3000/entities
-```
-
-3. NestJS:
-
-   * Receives request in `EntitiesController`
-   * Calls `EntitiesService`
-   * Uses `PrismaService`
-4. Prisma executes a SQL query against PostgreSQL.
-5. Database returns rows.
-6. NestJS serializes the response.
-7. Angular renders the list of entities.
+sin saber exactamente qué imágenes eliminar.
 
 ---
 
-## 🧠 Graph View Data Flow
+# Flujo recomendado para cada release
 
-When visiting:
+```bash
+git pull origin develop
 
-```
-GET /entities/:slug/graph
+git status --short --branch
+
+RELEASE=$(git rev-parse --short=12 HEAD)
+
+bash infra/scripts/prod.sh preflight "$RELEASE"
+
+bash infra/scripts/prod.sh deploy "$RELEASE"
+
+bash infra/scripts/prod.sh status "$RELEASE"
+
+bash infra/scripts/prod.sh healthcheck "$RELEASE"
 ```
 
-The backend:
-
-* Fetches the central entity
-* Retrieves outgoing relations
-* Retrieves incoming relations
-* Returns a structured graph payload
-
-Frontend:
-
-* Parses graph response
-* Renders SVG nodes
-* Calculates circular layout
-* Enables navigation on node click
+Este es el único flujo soportado para desplegar JANO en producción.
 
 ---
 
-## 🗄 Backend Layer Responsibilities
+# Historial de releases
 
-### Controller Layer
+Release actual:
 
-Handles routing and HTTP interface.
+```bash
+cat .deploy/current-release
+```
 
-### Service Layer
+Release anterior:
 
-Contains business logic and orchestration.
+```bash
+cat .deploy/previous-release
+```
 
-### Prisma Layer
+Último backup:
 
-Responsible for database access and query execution.
-
----
-
-## 🎨 Frontend Layer Responsibilities
-
-### UI Layer
-
-* Rendering components
-* Layout logic
-* Graph visualization (SVG)
-
-### Data Layer
-
-* HTTP requests via Angular services
-* State management (Signals / RxJS)
-* Entity navigation
+```bash
+cat .deploy/last-backup
+```
 
 ---
 
-## 📦 Separation of Concerns
+# Buenas prácticas
 
-| Layer      | Responsibility       |
-| ---------- | -------------------- |
-| Angular    | UI & interaction     |
-| NestJS     | API & business logic |
-| Prisma     | Database abstraction |
-| PostgreSQL | Data persistence     |
+✅ Siempre ejecutar `preflight`.
 
----
+✅ Confirmar Git limpio antes de desplegar.
 
-## 🚀 Scalability Considerations
+✅ Mantener backups fuera del servidor (`JANO_BACKUP_MIRROR`).
 
-The architecture allows:
+✅ Desplegar siempre mediante imágenes versionadas.
 
-* Replacing REST with GraphQL (future)
-* Adding authentication layer
-* Deploying backend independently
-* Moving database to managed cloud provider
-* Scaling graph algorithm independently
+✅ Nunca ejecutar el compose de desarrollo en producción.
 
----
-
-## 🔮 Future Architectural Evolution
-
-* Authentication & authorization (curator roles)
-* Caching layer (Redis)
-* Graph algorithm optimization
-* Image storage abstraction (S3 or similar)
-* Docker production orchestration
-
----
-
+✅ Verificar el login y una operación editorial después de cada release.

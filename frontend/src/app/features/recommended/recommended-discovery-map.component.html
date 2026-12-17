@@ -1,0 +1,95 @@
+<section class="recommended-section recommended-section--map recommended-map">
+  <div class="recommended-section__head recommended-map__head">
+    <div>
+      <div class="recommended-section__titleline">
+        <span class="recommended-section__number">2</span>
+        <p class="recommended-section__eyebrow">{{ i18n.t('curated.map.eyebrow') }}</p>
+      </div>
+      <h2>{{ i18n.t('curated.map.title') }}</h2>
+    </div>
+    <div class="recommended-map__actions">
+      <button type="button" class="recommended-button" (click)="toggleSearch()">
+        {{ searchOpen() ? i18n.t('button.close') : i18n.t('curated.map.addEntity') }}
+      </button>
+    </div>
+  </div>
+
+  @if (searchOpen()) {
+    <div class="recommended-map__search ds-panel">
+      <input
+        type="search"
+        class="ds-input"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        [placeholder]="i18n.t('curated.map.searchPlaceholder')"
+      />
+
+      @if (loading()) {
+        <p class="recommended-map__search-note">{{ i18n.t('search.searching') }}</p>
+      } @else if (searchResults().length) {
+        <div class="recommended-map__search-results">
+          @for (entity of searchResults(); track entity.id) {
+            <button type="button" class="recommended-map__result" (click)="chooseResult(entity)">
+              <strong>{{ entity.title }}</strong>
+              <span>{{ typeLabel(entity.type) }}</span>
+            </button>
+          }
+        </div>
+      } @else if (query().trim().length >= 2) {
+        <p class="recommended-map__search-note">{{ i18n.t('curated.map.noMatches') }}</p>
+      }
+    </div>
+  }
+
+  @if (visibleEntities().length) {
+    <div class="recommended-map__active">
+      @for (entity of visibleEntities(); track entity.id) {
+        <div class="recommended-map__chip" [class.is-selected]="entity.id === selectedEntityId()">
+          <button
+            type="button"
+            class="recommended-map__chip-main"
+            (click)="selectEntity.emit(entity.slug)"
+          >
+            <strong>{{ entity.title }}</strong>
+            <span>{{ typeLabel(entity.type) }}</span>
+          </button>
+          <button
+            type="button"
+            class="recommended-map__chip-remove"
+            [disabled]="!canRemove(entity.id)"
+            (click)="removeEntity.emit(entity.id)"
+            [attr.aria-label]="i18n.t('button.remove') + ' ' + entity.title"
+          >
+            ×
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="recommended-map__canvas recommended-map__canvas--graph">
+    @if (graphData(); as graphData) {
+      <app-graph
+        class="recommended-map__graph"
+        [slug]="graphSlug()"
+        [graphData]="graphData"
+        [workspaceMode]="'graph'"
+        [overviewMode]="true"
+        [allowNodeOpen]="false"
+        [showControls]="false"
+        [showInspector]="false"
+        [disableSelectionZoom]="true"
+        [preserveRuntimeOnGraphChange]="true"
+        [showAllOverviewRelations]="true"
+        (nodeSelect)="selectEntity.emit($event)"
+      >
+      </app-graph>
+    } @else {
+      <p class="recommended-map__empty">{{ i18n.t('curated.map.noGraph') }}</p>
+    }
+  </div>
+
+  <p class="recommended-map__legend">
+    {{ i18n.t('curated.map.legend') }}
+  </p>
+</section>

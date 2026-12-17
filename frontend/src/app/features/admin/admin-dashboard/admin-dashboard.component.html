@@ -1,0 +1,514 @@
+<main class="workspace-page">
+  @if (vm$ | async; as vm) {
+    <div
+      class="workspace-shell"
+      [class.workspace-shell--left-collapsed]="!leftSidebarVisible()"
+      [class.workspace-shell--right-collapsed]="!rightSidebarVisible()"
+      [class.workspace-shell--focus-mode]="!leftSidebarVisible() || !rightSidebarVisible()"
+      [class.workspace-shell--graph-mode]="!leftSidebarVisible() && !rightSidebarVisible()"
+    >
+      @if (!leftSidebarVisible()) {
+        <div class="workspace-rail workspace-rail--left">
+          <button
+            type="button"
+            class="workspace-rail__toggle"
+            (click)="toggleLeftSidebar()"
+            [attr.aria-expanded]="leftSidebarVisible()"
+            [attr.aria-label]="i18n.t('admin.dashboard.showArchive')"
+          >
+            <span class="workspace-rail__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </span>
+            <span>{{ i18n.t('admin.dashboard.archive') }}</span>
+          </button>
+        </div>
+      }
+
+      @if (leftSidebarVisible()) {
+        <aside class="workspace-sidebar">
+          <div class="workspace-brand">
+            <div class="workspace-column-head">
+              <p class="workspace-brand__eyebrow">JANO</p>
+              <button
+                type="button"
+                class="workspace-column-toggle"
+                (click)="toggleLeftSidebar()"
+                [attr.aria-label]="i18n.t('admin.dashboard.hideArchive')"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 6 9 12l6 6" />
+                </svg>
+                <span>{{ i18n.t('admin.dashboard.hide') }}</span>
+              </button>
+            </div>
+            <h2>{{ i18n.t('chrome.editorialDesk') }}</h2>
+            <p class="workspace-brand__summary">
+              @if (vm.graph.data; as graphCard) {
+                <strong>{{ graphCard.title }}</strong> {{ graphCard.subtitle }}
+              } @else if (vm.graph.state === 'loading') {
+                {{ i18n.t('admin.dashboard.openingLibrary') }}
+              } @else {
+                {{ i18n.t('admin.dashboard.knowledgeArchive') }}
+              }
+            </p>
+          </div>
+
+          <nav
+            class="workspace-nav"
+            [attr.aria-label]="i18n.t('admin.dashboard.editorialNavigation')"
+          >
+            @for (group of vm.sidebarGroups; track group.label) {
+              <section class="workspace-nav__group">
+                <p class="workspace-nav__label">{{ group.label }}</p>
+                <div class="workspace-nav__items">
+                  @for (item of group.items; track item.label) {
+                    <a
+                      class="workspace-nav__item"
+                      [routerLink]="item.route"
+                      [queryParams]="item.queryParams ?? null"
+                    >
+                      <span class="workspace-nav__item-row">
+                        <span class="workspace-nav__item-label">
+                          @if (item.entityType) {
+                            <span
+                              class="workspace-nav__type-dot"
+                              [style.--type-color]="entityTypeColor(item.entityType)"
+                            ></span>
+                          }
+                          {{ item.label }}
+                        </span>
+                        @if (item.count !== null) {
+                          <strong class="workspace-nav__count">{{ item.count }}</strong>
+                        } @else {
+                          <span class="workspace-nav__count workspace-nav__count--loading"
+                            >···</span
+                          >
+                        }
+                      </span>
+                    </a>
+                  }
+                </div>
+              </section>
+            }
+          </nav>
+        </aside>
+      }
+
+      <section class="workspace-main">
+        <section
+          #graphCard
+          class="workspace-card workspace-card--graph workspace-card--graph-priority"
+          [class.workspace-card--graph-focus]="graphFocusMode()"
+        >
+          <div class="workspace-card__head">
+            <div class="workspace-card__head-main">
+              <button
+                type="button"
+                class="workspace-card__title-toggle"
+                (click)="toggleGraphExpanded()"
+                [attr.aria-expanded]="graphExpanded()"
+                aria-controls="workspace-knowledge-graph"
+              >
+                <span class="workspace-card__title-copy">
+                  <p class="workspace-card__eyebrow">
+                    {{ i18n.t('admin.dashboard.relationsMap') }}
+                  </p>
+                  <h2>{{ i18n.t('admin.dashboard.knowledgeState') }}</h2>
+                </span>
+                <span
+                  class="workspace-card__chevron"
+                  [class.is-collapsed]="!graphExpanded()"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 24 24">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <div class="workspace-card__head-actions">
+              <button
+                type="button"
+                class="workspace-graph-focus"
+                (click)="toggleGraphFocus(graphCard)"
+                [attr.aria-pressed]="graphFocusMode()"
+                [attr.aria-label]="
+                  graphFocusMode()
+                    ? i18n.t('admin.dashboard.exitMapMode')
+                    : i18n.t('admin.dashboard.expandMap')
+                "
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6" />
+                </svg>
+                <span>{{
+                  graphFocusMode()
+                    ? i18n.t('admin.dashboard.exitMap')
+                    : i18n.t('admin.dashboard.expandMap')
+                }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="workspace-knowledge-graph">
+            @if (vm.graph.state === 'loading') {
+              <div class="workspace-state workspace-state--graph" aria-live="polite">
+                <span class="workspace-state__pulse" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ i18n.t('admin.dashboard.buildingMap') }}</strong>
+                  <span>{{ i18n.t('admin.dashboard.loadingGraph') }}</span>
+                </div>
+              </div>
+            } @else if (vm.graph.state === 'error') {
+              <div
+                class="workspace-state workspace-state--graph workspace-state--error"
+                role="alert"
+              >
+                <strong>{{ i18n.t('admin.dashboard.mapUnavailable') }}</strong>
+                <span>{{ i18n.t('admin.dashboard.mapUnavailableHint') }}</span>
+              </div>
+            } @else if (vm.graph.data; as graphCard) {
+              <div
+                class="workspace-graph__canvas workspace-graph__canvas--expanded"
+                [class.is-collapsed]="!graphExpanded()"
+              >
+                <app-admin-global-graph
+                  class="workspace-global-graph"
+                  [graphData]="graphCard.graphData"
+                  (selectionChange)="selectGraphNode($event)"
+                />
+              </div>
+            } @else {
+              <div class="workspace-state workspace-state--graph">
+                <strong>{{ i18n.t('admin.dashboard.noConnections') }}</strong>
+                <span>{{ i18n.t('admin.dashboard.noConnectionsHint') }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="workspace-card workspace-card--work">
+          <div class="workspace-card__head">
+            <div>
+              <p class="workspace-card__eyebrow">Continuidad editorial</p>
+              <h2>{{ i18n.t('admin.dashboard.continueWork') }}</h2>
+            </div>
+            <a
+              class="workspace-card__link"
+              routerLink="/admin/entities"
+              [queryParams]="{ sort: 'updated' }"
+              >Ver archivo</a
+            >
+          </div>
+
+          @if (vm.research.state === 'loading') {
+            <div class="workspace-state" aria-live="polite">
+              <span class="workspace-state__pulse" aria-hidden="true"></span>
+              <span>{{ i18n.t('admin.dashboard.loadingResearch') }}</span>
+            </div>
+          } @else if (vm.research.state === 'error') {
+            <div class="workspace-state workspace-state--error" role="alert">
+              <strong>{{ i18n.t('admin.dashboard.researchLoadError') }}</strong>
+              <span>El trabajo con entidades sigue disponible.</span>
+            </div>
+          } @else if (vm.research.data.length) {
+            <div class="workspace-research-list" role="list" aria-label="Investigaciones recientes">
+              @for (project of vm.research.data; track project.id) {
+                <a
+                  class="workspace-research-row"
+                  role="listitem"
+                  [routerLink]="['/admin/research', project.id]"
+                >
+                  <span class="workspace-research-row__marker" aria-hidden="true">R</span>
+                  <span class="workspace-research-row__identity">
+                    <strong>{{ project.title }}</strong>
+                    <small>{{ researchMeta(project) }}</small>
+                  </span>
+                  <span [class]="statusClass(project.status)">{{
+                    researchStatusLabel(project.status)
+                  }}</span>
+                  <time [attr.datetime]="project.lastActiveAt">
+                    {{ formatDate(project.lastActiveAt) }}
+                  </time>
+                </a>
+              }
+            </div>
+          }
+
+          @if (vm.recent.state === 'loading') {
+            <div class="workspace-state" aria-live="polite">
+              <span class="workspace-state__pulse" aria-hidden="true"></span>
+              <span>{{ i18n.t('admin.dashboard.loadingRecent') }}</span>
+            </div>
+          } @else if (vm.recent.state === 'error') {
+            <div class="workspace-state workspace-state--error" role="alert">
+              <strong>{{ i18n.t('admin.dashboard.recentLoadError') }}</strong>
+              <span>El mapa y las curaciones siguen disponibles.</span>
+            </div>
+          } @else if (vm.recent.data.length) {
+            <div class="workspace-work-list" role="list">
+              @for (entity of vm.recent.data; track entity.id) {
+                <a
+                  class="workspace-work-row"
+                  role="listitem"
+                  [routerLink]="['/admin/entities', entity.id, 'edit']"
+                  [queryParams]="{ returnTo: '/admin' }"
+                  [style.--entity-color]="entityTypeColor(entity.type)"
+                >
+                  <span class="workspace-work-row__visual">
+                    @if (entity.resolvedMedia?.thumbnail) {
+                      <app-jano-media
+                        [entity]="entity"
+                        usage="thumbnail"
+                        [alt]="entity.title"
+                      ></app-jano-media>
+                    } @else {
+                      <span aria-hidden="true">{{ entityTypeIcon(entity.type) }}</span>
+                    }
+                  </span>
+                  <span class="workspace-work-row__identity">
+                    <strong>{{ entity.title }}</strong>
+                    <small>{{ typeLabel(entity.type) }}</small>
+                  </span>
+                  <span class="workspace-work-row__relations">{{
+                    relationLabel(entity.editorialSummary?.relationsCount ?? 0)
+                  }}</span>
+                  <span [class]="statusClass(entity.status)">{{ statusLabel(entity.status) }}</span>
+                  <time [attr.datetime]="entity.updatedAt || entity.createdAt">
+                    {{ formatDate(entity.updatedAt || entity.createdAt) }}
+                  </time>
+                  <span class="workspace-work-row__arrow" aria-hidden="true">›</span>
+                </a>
+              }
+            </div>
+          } @else {
+            <div class="workspace-state">
+              <strong>{{ i18n.t('admin.dashboard.noRecentWork') }}</strong>
+              <span>Las próximas ediciones aparecerán aquí.</span>
+            </div>
+          }
+        </section>
+
+        <section class="workspace-card workspace-card--attention">
+          <div class="workspace-card__head">
+            <div>
+              <p class="workspace-card__eyebrow">En el trabajo reciente</p>
+              <h2>{{ i18n.t('admin.dashboard.needsAttention') }}</h2>
+            </div>
+          </div>
+
+          @if (vm.recent.state === 'loading') {
+            <div class="workspace-state" aria-live="polite">
+              <span class="workspace-state__pulse" aria-hidden="true"></span>
+              <span>{{ i18n.t('admin.dashboard.checkingSignals') }}</span>
+            </div>
+          } @else if (vm.recent.state === 'error') {
+            <div class="workspace-state workspace-state--error">
+              <span>Las señales editoriales no están disponibles.</span>
+            </div>
+          } @else if (vm.attention.length) {
+            <div class="workspace-attention-list">
+              @for (item of vm.attention; track item.entity.id) {
+                <a
+                  class="workspace-attention-row"
+                  [routerLink]="['/admin/entities', item.entity.id, 'edit']"
+                  [queryParams]="{ returnTo: '/admin' }"
+                  [style.--entity-color]="entityTypeColor(item.entity.type)"
+                >
+                  <span class="workspace-attention-row__visual">
+                    @if (item.entity.resolvedMedia?.thumbnail) {
+                      <app-jano-media
+                        [entity]="item.entity"
+                        usage="thumbnail"
+                        [alt]="item.entity.title"
+                      ></app-jano-media>
+                    } @else {
+                      <span aria-hidden="true">{{ entityTypeIcon(item.entity.type) }}</span>
+                    }
+                  </span>
+                  <span class="workspace-attention-row__identity">
+                    <strong>{{ item.entity.title }}</strong>
+                    <small>{{ typeLabel(item.entity.type) }}</small>
+                  </span>
+                  <span class="workspace-attention-row__signals">
+                    @for (signal of item.signals.slice(0, 3); track signal) {
+                      <span>{{ signal }}</span>
+                    }
+                  </span>
+                  <span [class]="statusClass(item.entity.status)">{{
+                    statusLabel(item.entity.status)
+                  }}</span>
+                </a>
+              }
+            </div>
+          } @else {
+            <div class="workspace-state">
+              <strong>{{ i18n.t('admin.dashboard.noPendingSignals') }}</strong>
+              <span>Esta lectura no sustituye una revisión global del archivo.</span>
+            </div>
+          }
+        </section>
+      </section>
+
+      @if (!rightSidebarVisible()) {
+        <div class="workspace-rail workspace-rail--right">
+          <button
+            type="button"
+            class="workspace-rail__toggle workspace-rail__toggle--right"
+            (click)="toggleRightSidebar()"
+            [attr.aria-expanded]="rightSidebarVisible()"
+            [attr.aria-label]="i18n.t('admin.dashboard.showContext')"
+          >
+            <span>{{ i18n.t('admin.dashboard.showContext') }}</span>
+            <span class="workspace-rail__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M15 6 9 12l6 6" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      }
+
+      @if (rightSidebarVisible()) {
+        <aside class="workspace-panel">
+          <div class="workspace-panel-actions" aria-label="Acciones editoriales">
+            <a
+              class="workspace-btn workspace-btn--primary"
+              routerLink="/admin/entities/new"
+              [queryParams]="{ returnTo: '/admin' }"
+              >{{ i18n.t('admin.dashboard.newEntity') }}</a
+            >
+            <a class="workspace-btn" routerLink="/admin/research/new">+ Nueva investigación</a>
+            <a class="workspace-btn" routerLink="/admin/entities">{{
+              i18n.t('admin.dashboard.exploreArchive')
+            }}</a>
+            <a class="workspace-btn" routerLink="/admin/commerce">{{ i18n.t('shop.admin') }}</a>
+            <a class="workspace-btn" routerLink="/admin/research">Research Studio</a>
+          </div>
+          <section class="workspace-card workspace-card--panel workspace-card--relations">
+            <div class="workspace-card__head">
+              <div>
+                <p class="workspace-card__eyebrow">{{ i18n.t('admin.dashboard.selectedNode') }}</p>
+                <h2>{{ selectedGraphNode()?.label ?? 'Relaciones' }}</h2>
+              </div>
+              <button
+                type="button"
+                class="workspace-column-toggle"
+                (click)="toggleRightSidebar()"
+                aria-label="Ocultar contexto"
+              >
+                <span>Ocultar</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+
+            @if (vm.graph.state === 'loading') {
+              <div class="workspace-state workspace-state--tight">
+                <span>Abriendo relaciones.</span>
+              </div>
+            } @else if (vm.graph.data; as graphCard) {
+              @if (selectedGraphNode(); as selected) {
+                @if (selectedGraphRelations(graphCard.graphData); as relations) {
+                  <p class="workspace-relations__summary">
+                    {{ relations.length }}
+                    {{ relations.length === 1 ? 'relación visible' : 'relaciones visibles' }}
+                  </p>
+                  @if (relations.length) {
+                    <div class="workspace-relations">
+                      @for (relation of relations; track relation.edgeId) {
+                        @if (!relation.node.id.startsWith('workspace-')) {
+                          <a
+                            class="workspace-relation"
+                            [routerLink]="['/admin/entities', relation.node.id, 'edit']"
+                            [queryParams]="{ returnTo: '/admin' }"
+                            [style.--relation-color]="relation.relationColor"
+                          >
+                            <span
+                              class="workspace-relation__node"
+                              [style.--node-color]="relation.nodeColor"
+                              aria-hidden="true"
+                              >{{ entityTypeIcon(relation.node.type) }}</span
+                            >
+                            <span class="workspace-relation__copy">
+                              <small>{{ relation.relationLabel }}</small>
+                              <strong>{{ relation.node.label }}</strong>
+                              <span>{{ relation.nodeTypeLabel }}</span>
+                            </span>
+                            <span aria-hidden="true">›</span>
+                          </a>
+                        } @else {
+                          <div
+                            class="workspace-relation"
+                            [style.--relation-color]="relation.relationColor"
+                          >
+                            <span
+                              class="workspace-relation__node"
+                              [style.--node-color]="relation.nodeColor"
+                              aria-hidden="true"
+                              >{{ entityTypeIcon(relation.node.type) }}</span
+                            >
+                            <span class="workspace-relation__copy">
+                              <small>{{ relation.relationLabel }}</small>
+                              <strong>{{ relation.node.label }}</strong>
+                              <span>{{ relation.nodeTypeLabel }}</span>
+                            </span>
+                          </div>
+                        }
+                      }
+                    </div>
+                  } @else {
+                    <div class="workspace-state workspace-state--tight">
+                      <span>{{ i18n.t('admin.dashboard.noVisibleRelations') }}</span>
+                    </div>
+                  }
+                }
+              } @else {
+                <div class="workspace-state workspace-state--tight">
+                  <strong>{{ i18n.t('admin.dashboard.exploreMap') }}</strong>
+                  <span>{{ i18n.t('admin.dashboard.selectNodeHint') }}</span>
+                </div>
+              }
+            } @else {
+              <div class="workspace-state workspace-state--tight workspace-state--error">
+                <span>{{ i18n.t('admin.dashboard.relationsUnavailable') }}</span>
+              </div>
+            }
+          </section>
+
+          <section class="workspace-card workspace-card--panel">
+            <div class="workspace-card__head">
+              <div>
+                <p class="workspace-card__eyebrow">
+                  {{ i18n.t('admin.dashboard.operationalView') }}
+                </p>
+                <h2>En el trabajo reciente</h2>
+              </div>
+            </div>
+
+            @if (vm.recent.state === 'ready') {
+              <div class="workspace-pulse-list">
+                @for (signal of vm.recentSignals; track signal.label) {
+                  <div class="workspace-pulse-row">
+                    <strong>{{ signal.count }}</strong>
+                    <span>
+                      {{ signal.label }}
+                      <small>{{ signal.detail }}</small>
+                    </span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="workspace-state workspace-state--tight">
+                <span>{{ i18n.t('admin.dashboard.recentUnavailable') }}</span>
+              </div>
+            }
+          </section>
+        </aside>
+      }
+    </div>
+  }
+</main>

@@ -1,0 +1,315 @@
+<div class="page">
+  @if (!shell.isEdit) {
+    <section
+      class="draft-launcher"
+      aria-labelledby="draft-launcher-title"
+      [attr.aria-busy]="facade.creatingDraft()"
+    >
+      <header class="draft-launcher__head">
+        <div>
+          <p class="draft-launcher__eyebrow">Nueva pieza</p>
+          <h1 id="draft-launcher-title">¿Qué quieres incorporar a la biblioteca?</h1>
+          <p>
+            Elige una forma de conocimiento. JANO abrirá un borrador para empezar a trabajar
+            inmediatamente.
+          </p>
+        </div>
+        <div class="draft-launcher__head-actions">
+          <a routerLink="/admin/entity-types" class="draft-launcher__back">Gestionar tipos</a
+          ><a class="draft-launcher__back" [attr.href]="shell.returnTo">Volver</a>
+        </div>
+      </header>
+
+      <label class="draft-launcher__identity">
+        <span>Nombre provisional</span>
+        <input
+          type="text"
+          [(ngModel)]="newEntityTitle"
+          (ngModelChange)="newEntitySlug = slugify($event)"
+          placeholder="Ej. Retrato de una época"
+          autocomplete="off"
+        />
+        <small>Podrás completar el resto de la ficha después, sin crear una entidad anónima.</small>
+      </label>
+
+      <div class="draft-types" role="list" aria-label="Tipos de entidad">
+        @for (option of draftTypes; track option.type) {
+          <div class="draft-type-wrap" role="listitem" [style.--entity-color]="option.color">
+            <button
+              type="button"
+              class="draft-type"
+              [disabled]="facade.creatingDraft()"
+              (click)="createDraft(option.type)"
+            >
+              <span class="draft-type__mark" aria-hidden="true">{{ option.icon }}</span>
+              <span class="draft-type__copy"
+                ><strong>{{ option.label }}</strong
+                ><span>{{ option.description }}</span></span
+              >
+              <span class="draft-type__action" aria-hidden="true">Crear borrador&nbsp;›</span>
+            </button>
+            <a
+              routerLink="/admin/entity-types"
+              class="draft-type__manage"
+              [attr.aria-label]="'Gestionar tipo ' + option.label"
+              title="Gestionar tipo"
+              >×</a
+            >
+          </div>
+        }
+        <button
+          type="button"
+          class="draft-type draft-type--new"
+          role="listitem"
+          (click)="creatingType = true"
+        >
+          <span class="draft-type__mark" aria-hidden="true">+</span>
+          <span class="draft-type__copy"
+            ><strong>Nuevo tipo</strong><span>Crear un tipo de entidad personalizado.</span></span
+          >
+          <span class="draft-type__action" aria-hidden="true">Crear tipo&nbsp;›</span>
+        </button>
+      </div>
+      @if (typeError && !creatingType) {
+        <p class="draft-launcher__error" role="alert">{{ typeError }}</p>
+      }
+
+      @if (creatingType) {
+        <section class="draft-type-dialog" aria-label="Crear tipo de entidad">
+          <header>
+            <div>
+              <p class="draft-launcher__eyebrow">Tipo editorial</p>
+              <h2>Nuevo tipo</h2>
+            </div>
+            <button
+              class="draft-launcher__back"
+              type="button"
+              [disabled]="savingType"
+              (click)="creatingType = false"
+            >
+              Cerrar
+            </button>
+          </header>
+          <div class="draft-type-dialog__fields">
+            <label
+              ><span>Nombre</span
+              ><input
+                [(ngModel)]="newType.singularName"
+                (ngModelChange)="newType.key = slugify($event)"
+                placeholder="Meme"
+            /></label>
+            <label
+              ><span>Nombre plural</span
+              ><input [(ngModel)]="newType.pluralName" placeholder="Memes"
+            /></label>
+            <label
+              ><span>Identificador</span><input [(ngModel)]="newType.key" placeholder="meme"
+            /></label>
+            <label
+              ><span>Inicial</span><input [(ngModel)]="newType.icon" maxlength="4" placeholder="M"
+            /></label>
+            <label
+              ><span>Color</span
+              ><select [(ngModel)]="newType.colorToken">
+                @for (color of typeColors; track color[0]) {
+                  <option [value]="color[0]">{{ color[1] }}</option>
+                }
+              </select></label
+            >
+            <label class="full"
+              ><span>Descripción</span
+              ><textarea [(ngModel)]="newType.description" rows="3"></textarea>
+            </label>
+            <label
+              ><span>Naturaleza estructural</span
+              ><select [(ngModel)]="newType.baseKind">
+                @for (kind of typeKinds; track kind[0]) {
+                  <option [value]="kind[0]">{{ kind[1] }}</option>
+                }
+              </select></label
+            >
+            <label
+              ><span>Estado</span
+              ><select [(ngModel)]="newType.status">
+                <option value="DRAFT">Borrador</option>
+                <option value="ACTIVE">Activo</option>
+              </select></label
+            >
+          </div>
+          @if (typeError) {
+            <p class="draft-launcher__error">{{ typeError }}</p>
+          }
+          <button class="btn primary" type="button" [disabled]="savingType" (click)="createType()">
+            {{ savingType ? 'Guardando…' : 'Crear tipo' }}
+          </button>
+        </section>
+      }
+
+      @if (facade.createDraftError()) {
+        <p class="draft-launcher__error" role="alert">{{ facade.createDraftError() }}</p>
+      }
+
+      <p class="draft-launcher__note">
+        La pieza se crea como borrador privado. Nada será público hasta que decidas publicarla.
+      </p>
+    </section>
+  } @else {
+    @if (facade.loadError()) {
+      <div class="error-box">{{ facade.loadError() }}</div>
+    }
+
+    <section class="editor-layout" [class.editor-layout--sidebar-open]="shell.sidebarVisible">
+      <app-admin-entity-sidebar
+        [visible]="shell.sidebarVisible"
+        [title]="form.title"
+        [saveStatusLabel]="entitySaveStatus.label"
+        [saveStatusClass]="entitySaveStatus.className"
+        [cancelHref]="shell.cancelHref(form.type)"
+        [saveLabel]="manualSaveLabel"
+        [saveDisabled]="facade.saving() || facade.loading()"
+        [loading]="facade.loading()"
+        [navItems]="sidebarSections"
+        [discoverabilityScoreLabel]="discoverabilityModel.scoreLabel"
+        [discoverabilityTone]="discoverabilityModel.tone"
+        [discoverabilitySummary]="discoverabilityModel.summary"
+        [discoverabilityItems]="discoverabilityModel.items"
+        [publishWarning]="discoverabilityModel.publishWarning"
+        (toggleSidebar)="toggleAdminSidebar()"
+        (save)="submit()"
+        (selectSection)="scrollToSection($event)"
+        [isEdit]="shell.isEdit"
+      ></app-admin-entity-sidebar>
+
+      <section class="form-wrap">
+        <header class="entity-workspace-head">
+          <div class="entity-workspace-head__identity">
+            <p>{{ entityTypeLabel }} · {{ form.kind || 'Pieza editorial' }}</p>
+            <h1>{{ form.title || 'Nueva pieza' }}</h1>
+            <span [class]="entitySaveStatus.className">{{ entitySaveStatus.label }}</span>
+          </div>
+          <div class="entity-workspace-head__meta">
+            <span>{{ form.status === 'PUBLISHED' ? 'Publicada' : 'Borrador de trabajo' }}</span>
+            @if (form.startYear || form.endYear) {
+              <span>{{ form.startYear || '…' }}–{{ form.endYear || '…' }}</span>
+            }
+          </div>
+        </header>
+        @if (facade.errorMessage()) {
+          <div class="error-box">{{ facade.errorMessage() }}</div>
+        }
+        @if (facade.successMessage()) {
+          <div class="success-box">{{ facade.successMessage() }}</div>
+        }
+
+        <div
+          class="editor-workspace-section"
+          [class.is-active]="shell.activeSection === 'section-content'"
+        >
+          <app-admin-entity-global-data
+            [isEdit]="shell.isEdit"
+            [entityId]="shell.entityId"
+            [form]="form"
+            [translations]="translationForms"
+            [localizedDetails]="localizedDetailForms"
+            [details]="detailsForm"
+            [tags]="entityTags"
+            [classifications]="entityClassifications"
+            [aliases]="entityAliases"
+            [entityTypes]="entityTypeDefinitions"
+            (draftChange)="onGlobalDataDraftChange($event)"
+            (translationSaved)="onTranslationSaved($event)"
+            (detailsSaved)="onDetailsSaved($event)"
+            (detailsStatusChange)="onDetailsStatusChange($event)"
+            (publishRequested)="publishEntity()"
+          ></app-admin-entity-global-data>
+        </div>
+
+        <div
+          class="editor-workspace-section"
+          [class.is-active]="shell.activeSection === 'section-relations'"
+        >
+          <app-admin-entity-relations-editor
+            [entityId]="shell.entityId"
+            (stateChange)="onRelationsStateChange($event)"
+          ></app-admin-entity-relations-editor>
+        </div>
+
+        <div
+          class="editor-workspace-section"
+          [class.is-active]="shell.activeSection === 'section-media'"
+        >
+          <app-admin-entity-media-library
+            [isEdit]="shell.isEdit"
+            [entityTitle]="form.title"
+            [mediaEditors]="mediaEditors"
+            [persistedMediaLinks]="persistedMediaLinks"
+            [resolvedVisualSlots]="resolvedVisualSlots"
+            [additionalMediaItems]="additionalMediaItems"
+            [mediaWarningsDetailed]="mediaWarningsDetailed"
+            [mediaWarningMessages]="mediaWarningMessages"
+            [mediaCoverageSummary]="mediaCoverageSummary"
+            [persistedResolvedMedia]="persistedResolvedMedia"
+            [entityId]="shell.entityId"
+            [initialActiveEditorId]="activeMediaEditorId"
+            [adding]="addingMedia"
+            [uploading]="uploadingMedia"
+            [addResetVersion]="mediaAddResetVersion"
+            [message]="mediaMessage"
+            [error]="mediaError"
+            (stateChange)="onMediaLibraryStateChange($event)"
+          ></app-admin-entity-media-library>
+        </div>
+
+        @if (shell.isEdit) {
+          <div
+            class="editor-workspace-section"
+            [class.is-active]="shell.activeSection === 'section-sources'"
+          >
+            <app-admin-entity-sources-editor
+              [entityId]="shell.entityId"
+              [sourceRefs]="sourceRefs"
+              (stateChange)="onSourcesStateChange($event)"
+            ></app-admin-entity-sources-editor>
+          </div>
+
+          <div
+            class="editor-workspace-section"
+            [class.is-active]="shell.activeSection === 'section-contributors'"
+          >
+            <app-admin-entity-contributors-editor
+              [entityId]="shell.entityId"
+              [contributors]="contributors"
+              (stateChange)="onContributorsStateChange($event)"
+            ></app-admin-entity-contributors-editor>
+          </div>
+        }
+
+        <div
+          class="editor-workspace-section"
+          [class.is-active]="shell.activeSection === 'section-preview'"
+        >
+          <app-admin-entity-preview
+            [ready]="initialEntityHydrated"
+            [stateKey]="previewStateKey()"
+            [entityId]="shell.entityId"
+            [locale]="i18n.locale()"
+            [form]="form"
+            [translations]="translationForms"
+            [details]="detailsForm"
+            [localizedDetails]="localizedDetailForms"
+            [entityTags]="entityTags"
+            [relations]="relations"
+            [incomingRelations]="incomingRelations"
+            [sourceRefs]="sourceRefs"
+            [contributors]="contributors"
+            [mediaEditors]="mediaEditors"
+            [persistedResolvedMedia]="persistedResolvedMedia"
+            [resolvedVisualSlots]="resolvedVisualSlots"
+            [publishing]="facade.saving()"
+            (publish)="publishEntity()"
+          ></app-admin-entity-preview>
+        </div>
+      </section>
+    </section>
+  }
+</div>

@@ -1,0 +1,198 @@
+<section
+  class="research-map"
+  [class.is-focused]="focused"
+  aria-label="Mapa de conocimiento privado"
+>
+  @if (vm$ | async; as vm) {
+    <div class="research-map__bar">
+      <span>Vista: Relacional</span>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="vm.showCandidates"
+          (change)="toggleCandidates($any($event.target).checked)"
+        />
+        Mostrar candidatas
+      </label>
+      @if (vm.graphData) {
+        <small
+          >{{ vm.graphData.nodes.length }} nodos · {{ vm.graphData.edges.length }} relaciones</small
+        >
+      }
+      <button
+        type="button"
+        class="research-map__focus"
+        [attr.aria-pressed]="focused"
+        (click)="toggleFocus()"
+      >
+        {{ focused ? 'Salir del enfoque' : 'Modo enfoque' }}
+      </button>
+    </div>
+
+    @if (vm.error) {
+      <div class="research-map__empty is-error">
+        <h3>No hemos podido abrir el mapa.</h3>
+        <p>{{ vm.error }}</p>
+      </div>
+    } @else if (vm.graphData; as graphData) {
+      @if (graphData.nodes.length) {
+        <div class="research-map__layout">
+          <div class="research-map__canvas">
+            <app-graph
+              slug="research-map"
+              workspaceMode="graph"
+              [graphData]="graphData"
+              [hideImagePane]="true"
+              [allowNodeOpen]="false"
+              [showInspector]="false"
+              [showControls]="true"
+              [overviewMode]="true"
+              [showAllOverviewRelations]="true"
+              [preserveRuntimeOnGraphChange]="true"
+              [workspaceFocused]="focused"
+              [requestedNodeId]="vm.selectedNodeId"
+              (nodeSelect)="selectNode($event)"
+              (nodeOpen)="openNode($event)"
+            />
+          </div>
+
+          <aside class="research-map__context" aria-live="polite">
+            @if (vm.selectedProposal; as proposal) {
+              <p class="research-map__eyebrow">Entidad candidata</p>
+              <h3>{{ proposal.title }}</h3>
+              <span class="research-map__kind"
+                >{{ proposal.entityKind ?? 'Entidad' }} · Pendiente</span
+              >
+              @if (proposal.summary) {
+                <p>{{ proposal.summary }}</p>
+              }
+              <section>
+                <h4>Evidencia</h4>
+                <p>{{ proposal.evidence.length }} evidencias vinculadas</p>
+              </section>
+              <button type="button" class="research-map__primary" (click)="review(proposal)">
+                Revisar candidata
+              </button>
+            } @else if (vm.selectedEntity; as entity) {
+              <p class="research-map__eyebrow">Entidad seleccionada</p>
+              <h3>{{ entity.title }}</h3>
+              <span class="research-map__kind"
+                >{{ entity.kind }} · Privada ·
+                {{
+                  entity.reviewState === 'REVIEWED'
+                    ? 'Incluida en publicación'
+                    : 'Pendiente de publicación'
+                }}</span
+              >
+              @if (entity.canonicalEntityId) {
+                <button
+                  type="button"
+                  class="research-map__open"
+                  (click)="entityOpen.emit(entity.id)"
+                >
+                  Editar entidad y relaciones ↗
+                </button>
+              } @else {
+                <div class="research-map__promotion">
+                  <small>Entidad privada sin vínculo al Knowledge Core.</small>
+                  <label>
+                    Tipo editorial
+                    <select #canonicalType>
+                      @for (type of canonicalTypesFor(entity.kind); track type.value) {
+                        <option [value]="type.value">{{ type.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    [disabled]="promotionBusy || !canonicalTypesFor(entity.kind).length"
+                    (click)="requestPromotion(entity.id, entity.kind, canonicalType.value)"
+                  >
+                    {{ promotionBusy ? 'Promoviendo…' : 'Promover al Knowledge Core' }}
+                  </button>
+                </div>
+              }
+              <div class="research-map__entity-actions">
+                @if (entity.reviewState === 'REVIEWED') {
+                  <button
+                    type="button"
+                    (click)="
+                      entityReviewRequested.emit({ entityId: entity.id, reviewState: 'PENDING' })
+                    "
+                  >
+                    Volver a pendiente
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="is-primary"
+                    (click)="
+                      entityReviewRequested.emit({ entityId: entity.id, reviewState: 'REVIEWED' })
+                    "
+                  >
+                    Revisar entidad
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="is-danger"
+                  (click)="deleteRequested.emit({ entityId: entity.id, title: entity.title })"
+                >
+                  Eliminar entidad
+                </button>
+              </div>
+              @if (entity.summary) {
+                <p>{{ entity.summary }}</p>
+              }
+              <section>
+                <h4>Evidencia</h4>
+                <p>{{ entity.evidence?.length ?? 0 }} evidencias vinculadas</p>
+              </section>
+              <section>
+                <h4>Relaciones principales</h4>
+                @for (
+                  relation of relationsFor(entity.id, vm.knowledge, vm.selectedKnowledge);
+                  track relation.id
+                ) {
+                  <div class="research-map__relation">
+                    <span
+                      >{{ relation.relationType?.label ?? 'Relaciona' }}
+                      @if (relation.origin === 'KNOWLEDGE_CORE') {
+                        <small
+                          >Knowledge Core ·
+                          {{
+                            relation.canonicalStatus === 'PUBLISHED'
+                              ? 'Publicada'
+                              : 'Pendiente de publicar'
+                          }}</small
+                        >
+                      }
+                    </span>
+                    <strong>→ {{ relationTarget(relation, entity.id) }}</strong>
+                  </div>
+                } @empty {
+                  <p>Esta entidad aún no tiene relaciones consolidadas.</p>
+                }
+              </section>
+            } @else {
+              <p class="research-map__eyebrow">Exploración</p>
+              <h3>Selecciona una entidad</h3>
+              <p>Lee su resumen, evidencia y relaciones sin abandonar el mapa.</p>
+              <div class="research-map__legend">
+                <span><i></i> Conocimiento privado</span>
+                <span><i class="is-candidate"></i> Propuesta pendiente</span>
+              </div>
+            }
+          </aside>
+        </div>
+      } @else {
+        <div class="research-map__empty">
+          <h3>Tu mapa todavía está vacío.</h3>
+          <p>Revisa las primeras entidades del corpus para empezar a construirlo.</p>
+        </div>
+      }
+    } @else {
+      <div class="research-map__empty"><p>Cargando mapa privado…</p></div>
+    }
+  }
+</section>

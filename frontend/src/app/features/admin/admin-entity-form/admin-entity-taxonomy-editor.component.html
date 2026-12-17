@@ -1,0 +1,235 @@
+<div class="field full">
+  <span>Clasificaciones canónicas</span>
+  <div class="tag-admin">
+    <div class="tag-admin__current">
+      @if (classifications.length) {
+        @for (classification of classifications; track classificationTermId(classification)) {
+          @if (classificationTermId(classification); as termId) {
+            <button
+              type="button"
+              class="tag-chip tag-chip--classification"
+              (click)="removeClassification(termId)"
+            >
+              {{ classificationLabel(classification) }} <span aria-hidden="true">×</span>
+            </button>
+          }
+        }
+      } @else {
+        <span class="muted">Sin clasificaciones canónicas.</span>
+      }
+    </div>
+
+    <div class="tag-admin__attach">
+      <select
+        [(ngModel)]="selectedTaxonomyKey"
+        (ngModelChange)="selectedTermId = ''"
+        name="selectedTaxonomyKey"
+      >
+        <option value="">Seleccionar taxonomía</option>
+        @for (taxonomy of taxonomies; track taxonomy.id) {
+          <option [value]="taxonomy.key">{{ taxonomy.label }}</option>
+        }
+      </select>
+      <select [(ngModel)]="selectedTermId" name="selectedTermId" [disabled]="!selectedTaxonomyKey">
+        <option value="">Seleccionar término</option>
+        @for (term of availableTerms(); track term.id) {
+          <option [value]="term.id">{{ term.label }}</option>
+        }
+      </select>
+      <button
+        class="btn"
+        type="button"
+        [disabled]="!selectedTermId || classificationsSaving"
+        (click)="addClassification()"
+      >
+        Añadir clasificación
+      </button>
+    </div>
+    <details class="tag-admin__vocabulary">
+      <summary>Ampliar vocabulario</summary>
+      <div class="tag-admin__create">
+        <input
+          [(ngModel)]="newTaxonomyLabel"
+          name="newTaxonomyLabel"
+          placeholder="Nombre de la taxonomía"
+        />
+        <button
+          class="btn"
+          type="button"
+          [disabled]="!newTaxonomyLabel.trim() || taxonomySaving"
+          (click)="createTaxonomy()"
+        >
+          Crear taxonomía
+        </button>
+      </div>
+      @if (selectedTaxonomyKey) {
+        <div class="tag-admin__create">
+          <input
+            [(ngModel)]="newTermLabel"
+            name="newTermLabel"
+            [placeholder]="'Nuevo término en ' + selectedTaxonomyLabel()"
+          />
+          <button
+            class="btn"
+            type="button"
+            [disabled]="!newTermLabel.trim() || taxonomySaving"
+            (click)="createTerm()"
+          >
+            Crear término
+          </button>
+        </div>
+      }
+      @if (taxonomyMessage) {
+        <small class="success-text">{{ taxonomyMessage }}</small>
+      }
+      @if (taxonomyError) {
+        <small class="error-text">{{ taxonomyError }}</small>
+      }
+    </details>
+
+    @if (classificationsMessage) {
+      <small class="success-text">{{ classificationsMessage }}</small>
+    }
+    @if (classificationsError) {
+      <small class="error-text">{{ classificationsError }}</small>
+    }
+  </div>
+</div>
+
+<div class="field full">
+  <span>Tags</span>
+  <div class="tag-admin">
+    <div class="tag-admin__current">
+      @if (tags.length) {
+        @for (entityTag of tags; track entityTag.tagId ?? entityTag.tag?.id) {
+          @if (entityTagId(entityTag); as tagId) {
+            <button type="button" class="tag-chip" (click)="removeTag(tagId)">
+              {{ entityTag.tag?.label ?? entityTag.tagId }} <span aria-hidden="true">×</span>
+            </button>
+          }
+        }
+      } @else {
+        <span class="muted">Sin tags asignados.</span>
+      }
+    </div>
+
+    <div class="tag-admin__attach">
+      <select [(ngModel)]="selectedTagId" name="selectedTagId">
+        <option value="">Seleccionar tag existente</option>
+        @for (tag of availableTagsToAttach(); track tag.id) {
+          <option [value]="tag.id">
+            {{ tag.label }}
+            @if (tag.category) {
+              · {{ tag.category }}
+            }
+          </option>
+        }
+      </select>
+      <button
+        class="btn"
+        type="button"
+        [disabled]="!selectedTagId || tagsSaving"
+        (click)="addSelectedTag()"
+      >
+        Añadir tag
+      </button>
+    </div>
+
+    <details class="tag-admin__quick-create">
+      <summary>Crear un tag nuevo</summary>
+      <div class="tag-admin__create">
+        <input
+          type="text"
+          [(ngModel)]="newTagLabel"
+          name="newTagLabel"
+          placeholder="Nombre del tag"
+        />
+        <select [(ngModel)]="newTagCategory" name="newTagCategory">
+          <option value="">Sin categoría</option>
+          @for (category of tagCategories(); track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+          <option [value]="newTagCategoryOption">Crear nueva categoría…</option>
+        </select>
+        @if (newTagCategory === newTagCategoryOption) {
+          <input
+            type="text"
+            [(ngModel)]="newTagCategoryLabel"
+            name="newTagCategoryLabel"
+            placeholder="Nombre de la categoría"
+          />
+        }
+        <button
+          class="btn"
+          type="button"
+          [disabled]="
+            !newTagLabel.trim() ||
+            (newTagCategory === newTagCategoryOption && !newTagCategoryLabel.trim()) ||
+            tagsSaving
+          "
+          (click)="createTagAndAttach()"
+        >
+          Crear y añadir
+        </button>
+      </div>
+    </details>
+    @if (tagsMessage) {
+      <small class="success-text">{{ tagsMessage }}</small>
+    }
+    @if (tagsError) {
+      <small class="error-text">{{ tagsError }}</small>
+    }
+  </div>
+</div>
+
+<div class="field full">
+  <span>Aliases de búsqueda</span>
+  <div class="tag-admin">
+    <div class="tag-admin__current">
+      @if (aliases.length) {
+        @for (alias of aliases; track alias.id) {
+          <button type="button" class="tag-chip tag-chip--alias" (click)="removeAlias(alias.id)">
+            {{ alias.value }}
+            <small>{{ aliasLocaleLabel(alias.locale) }} · {{ aliasKindLabel(alias.kind) }}</small>
+            <span aria-hidden="true">×</span>
+          </button>
+        }
+      } @else {
+        <span class="muted">Sin aliases definidos.</span>
+      }
+    </div>
+
+    <div class="tag-admin__create tag-admin__create--alias">
+      <input
+        type="text"
+        [(ngModel)]="newAliasValue"
+        name="newAliasValue"
+        placeholder="Ej. caja japonesa secreta"
+      />
+      <select [(ngModel)]="newAliasLocale" name="newAliasLocale">
+        <option value="und">Global</option>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+      <select [(ngModel)]="newAliasKind" name="newAliasKind">
+        @for (kind of aliasKinds; track kind.value) {
+          <option [value]="kind.value">{{ kind.label }}</option>
+        }
+      </select>
+      <button
+        class="btn"
+        type="button"
+        [disabled]="!newAliasValue.trim() || aliasesSaving"
+        (click)="addAlias()"
+      >
+        Añadir alias
+      </button>
+    </div>
+    @if (aliasesMessage) {
+      <small class="success-text">{{ aliasesMessage }}</small>
+    }
+    @if (aliasesError) {
+      <small class="error-text">{{ aliasesError }}</small>
+    }
+  </div>
+</div>

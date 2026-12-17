@@ -1,0 +1,312 @@
+<div
+  class="entities-page page-shell"
+  [class.entities-page--immersive]="viewMode === 'explore'"
+  [class.entities-page--list-shell]="viewMode === 'list'"
+  [class.entities-page--feed]="isDiscoveryFeed"
+>
+  <h1 class="sr-only">
+    @if (pageVm$ | async; as pageVm) {
+      @if (pageVm.query) {
+        {{ i18n.t('explorer.searchResultsFor') }} {{ pageVm.query }}
+      } @else {
+        {{ isDiscoveryFeed ? i18n.t('nav.discover') : pageVm.title }}
+      }
+    }
+  </h1>
+
+  <section
+    class="entities-explorer-layout"
+    [class.is-list]="viewMode === 'list'"
+    [class.is-filters-collapsed]="!filtersPanelOpen()"
+    [class.is-info-collapsed]="!infoPanelOpen()"
+    [class.is-mobile-portrait-totem]="isMobilePortraitTotemActive()"
+  >
+    <header class="entities-hud" [attr.aria-label]="i18n.t('explorer.view.explorer')">
+      <nav class="entities-breadcrumbs ds-panel" [attr.aria-label]="i18n.t('common.breadcrumb')">
+        <a class="entities-breadcrumbs__link" routerLink="/">{{ i18n.t('nav.discover') }}</a>
+        @if (pageVm$ | async; as pageVm) {
+          @if (isDiscoveryFeed && pageVm.homeTypesLabel) {
+            <span class="entities-breadcrumbs__current"> · {{ pageVm.homeTypesLabel }}</span>
+          }
+          @if (!isDiscoveryFeed) {
+            <span class="entities-breadcrumbs__sep" aria-hidden="true">/</span>
+            <a class="entities-breadcrumbs__link" [routerLink]="breadcrumbSectionRoute(pageVm)">{{
+              breadcrumbSectionLabel(pageVm)
+            }}</a>
+            @if (breadcrumbCurrentLabel(pageVm)) {
+              <span class="entities-breadcrumbs__sep" aria-hidden="true">/</span>
+              <span class="entities-breadcrumbs__current">{{
+                breadcrumbCurrentLabel(pageVm)
+              }}</span>
+            }
+          }
+        }
+      </nav>
+      <div class="entities-hud__controls">
+        <button
+          type="button"
+          class="entities-hud__filters ds-panel"
+          [class.is-collapsed]="!filtersPanelOpen()"
+          (click)="toggleFiltersPanel()"
+          [attr.aria-label]="
+            filtersPanelOpen() ? i18n.t('explorer.filters.hide') : i18n.t('explorer.filters.show')
+          "
+          [attr.aria-expanded]="filtersPanelOpen()"
+        >
+          <svg
+            class="entities-hud__filters-icon"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            focusable="false"
+          >
+            <path d="M4 6h16" />
+            <circle cx="9" cy="6" r="1.9" />
+            <path d="M4 12h16" />
+            <circle cx="15" cy="12" r="1.9" />
+            <path d="M4 18h16" />
+            <circle cx="11" cy="18" r="1.9" />
+          </svg>
+        </button>
+
+        <div class="entities-mode-pill ds-panel">
+          <div
+            class="view-toggle"
+            role="tablist"
+            [attr.aria-label]="i18n.t('explorer.view.explorer')"
+          >
+            <button
+              type="button"
+              class="view-toggle__button"
+              [class.is-active]="viewMode === 'explore'"
+              role="tab"
+              [attr.aria-selected]="viewMode === 'explore'"
+              (click)="setView('explore')"
+            >
+              {{ i18n.t('explorer.view.explorer') }}
+            </button>
+
+            <button
+              type="button"
+              class="view-toggle__button"
+              [class.is-active]="viewMode === 'list'"
+              role="tab"
+              [attr.aria-selected]="viewMode === 'list'"
+              (click)="setView('list')"
+            >
+              {{ i18n.t('explorer.view.list') }}
+            </button>
+          </div>
+        </div>
+        @if (isDiscoveryFeed) {
+          <button
+            type="button"
+            class="entities-feed-renew ds-panel"
+            [disabled]="feedLoading()"
+            [attr.aria-label]="i18n.t(feedLoading() ? 'home.feedRenewing' : 'home.feedRenew')"
+            [attr.title]="i18n.t('home.feedRenew')"
+            [attr.aria-busy]="feedLoading()"
+            (click)="renewSelection()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-4-4 4 4-4 4"
+              />
+            </svg>
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (isDiscoveryFeed && feedError()) {
+      <p class="entities-feed-error" role="alert">{{ i18n.t('home.feedError') }}</p>
+    }
+
+    @if (pageVm$ | async; as pageVm) {
+      @if (filtersPanelOpen()) {
+        <app-entities-list-filter-rail
+          (closed)="filtersPanelOpen.set(false)"
+          [vm]="pageVm.filterRail"
+          [collapsed]="!filtersPanelOpen()"
+          [openFilterMenu]="openFilterMenu()"
+          [advancedFiltersOpen]="advancedFiltersOpen()"
+          [showAdvancedFilters]="isAdmin()"
+          (searchChange)="setQ($event)"
+          (clearSearch)="clearSearch()"
+          (clearChip)="clearActiveFilter($event)"
+          (toggleMenu)="toggleFilterMenu($event)"
+          (selectOption)="selectFilterOption($event.key, $event.value)"
+          (sortChange)="toggleSort($event)"
+          (statusChange)="toggleStatus($event)"
+          (contentLevelChange)="toggleContentLevel($event)"
+          (toggleAdvancedFilters)="toggleAdvancedFilters()"
+          (resetFilters)="resetFilters()"
+        >
+        </app-entities-list-filter-rail>
+      }
+
+      @if (viewMode === 'explore') {
+        @if (pageVm.results.items.length) {
+          <div class="entities-explorer-stage">
+            <app-entities-explorer-totem
+              [previousItems]="explorerPreviousItems()"
+              [nextItems]="explorerNextItems()"
+              [pageError]="feedError()"
+              [items]="pageVm.results.items"
+              [activeIndex]="activeIndex()"
+              [hasPreviousPage]="pageVm.results.page > 1"
+              [hasNextPage]="pageVm.results.page < pageVm.results.totalPages"
+              (pageChange)="changeExplorerPage($event, pageVm.results.totalPages)"
+              [infoOpen]="infoPanelOpen()"
+              (activeIndexChange)="activeIndex.set($event)"
+              (openEntity)="go($event)"
+              (requestInfoOpen)="openInfoPanel()"
+              (requestInfoClose)="closeInfoPanel()"
+            >
+            </app-entities-explorer-totem>
+            @if (!isMobilePortraitTotem()) {
+              @defer (on immediate) {
+                <app-entities-explorer-3d
+                  [restoreLayout]="isRestoredVisit()"
+                  [items]="pageVm.results.items"
+                  [activeIndex]="activeIndex()"
+                  [hasPreviousPage]="pageVm.results.page > 1"
+                  [hasNextPage]="pageVm.results.page < pageVm.results.totalPages"
+                  (pageChange)="changeExplorerPage($event, pageVm.results.totalPages)"
+                  [infoOpen]="infoPanelOpen()"
+                  [infoClosable]="true"
+                  [infoModal]="isMobilePortraitTotem()"
+                  (activeIndexChange)="activeIndex.set($event)"
+                  (openEntity)="go($event)"
+                  (requestInfoOpen)="openInfoPanel()"
+                  (requestInfoClose)="closeInfoPanel()"
+                >
+                </app-entities-explorer-3d>
+              } @loading {
+                <app-loading [label]="i18n.t('explorer.loading')" />
+              } @error {
+                <p role="alert">{{ i18n.t('error.tryAgain') }}</p>
+              }
+            }
+          </div>
+        } @else {
+          <div class="entities-stage-shell entities-stage-shell--empty">
+            <app-entities-list-empty-state
+              [noTypesSelected]="isDiscoveryFeed && pageVm.noSelectedTypes"
+              (returnToDiscovery)="returnToDiscovery(isDiscoveryFeed && pageVm.noSelectedTypes)"
+            ></app-entities-list-empty-state>
+          </div>
+        }
+      } @else {
+        <div #listStage class="entities-stage-shell entities-stage-shell--list">
+          @if (pageVm.results.items.length) {
+            <section class="entities-grid">
+              @for (entity of pageVm.results.items; track entity.slug) {
+                <a class="entity-card ds-card" [routerLink]="['/entity', entity.slug]">
+                  <div class="entity-card__thumb">
+                    <app-jano-media
+                      [entity]="entity"
+                      usage="card"
+                      [alt]="entity.title"
+                    ></app-jano-media>
+                  </div>
+
+                  <div class="entity-card__body">
+                    <div class="entity-card__badges">
+                      <span class="ds-badge">{{ typeLabel(entity.kind ?? entity.type) }}</span>
+                    </div>
+
+                    <div
+                      class="entity-card__title"
+                      [innerHTML]="highlight(entity.title, pageVm.query)"
+                    ></div>
+
+                    @if (entity.summary) {
+                      <div
+                        class="entity-card__summary"
+                        [innerHTML]="highlight(cleanWiki(entity.summary || ''), pageVm.query)"
+                      ></div>
+                    }
+                  </div>
+                </a>
+              }
+            </section>
+
+            <app-entities-list-pager
+              [page]="pageVm.results.page"
+              [totalPages]="pageVm.results.totalPages"
+              (previous)="prevPage()"
+              (next)="nextPage(pageVm.results.totalPages)"
+            >
+            </app-entities-list-pager>
+          } @else {
+            <app-entities-list-empty-state
+              [noTypesSelected]="isDiscoveryFeed && pageVm.noSelectedTypes"
+              (returnToDiscovery)="returnToDiscovery(isDiscoveryFeed && pageVm.noSelectedTypes)"
+            ></app-entities-list-empty-state>
+          }
+        </div>
+      }
+    } @else {
+      @if (filtersPanelOpen()) {
+        <aside
+          class="entities-filter-rail ds-panel"
+          [class.is-collapsed]="!filtersPanelOpen()"
+          [attr.aria-hidden]="!filtersPanelOpen()"
+        >
+          <div class="entities-filter-rail__section">
+            <label class="entities-filter-rail__label" for="entities-search-skeleton">{{
+              i18n.t('explorer.search.label')
+            }}</label>
+            <input
+              id="entities-search-skeleton"
+              class="ds-input entities-search entities-filter-rail__search"
+              type="search"
+              [placeholder]="i18n.t('explorer.search.placeholder')"
+              [attr.aria-label]="i18n.t('explorer.search.aria')"
+            />
+          </div>
+
+          @for (_ of filterSkeleton; track $index) {
+            <div
+              class="entities-filter-rail__section entities-filter-rail__section--loading"
+              aria-hidden="true"
+            >
+              <div class="skeleton-box skeleton-box--eyebrow"></div>
+              <div class="skeleton-box skeleton-box--control"></div>
+            </div>
+          }
+        </aside>
+      }
+
+      @if (viewMode === 'explore') {
+        <div class="entities-explorer-stage">
+          <div
+            class="entities-explorer-loading"
+            role="status"
+            [attr.aria-label]="i18n.t('explorer.loadingAria')"
+          >
+            <app-loading [label]="i18n.t('explorer.loading')" />
+          </div>
+        </div>
+      } @else {
+        <div #listStage class="entities-stage-shell entities-stage-shell--list">
+          <section class="entities-grid">
+            @for (_ of skeleton; track $index) {
+              <article class="entity-card entity-card--skeleton ds-card">
+                <div class="entity-card__thumb">
+                  <div class="skeleton-box skeleton-box--media"></div>
+                </div>
+
+                <div class="entity-card__body">
+                  <div class="skeleton-box skeleton-box--line skeleton-box--w1"></div>
+                  <div class="skeleton-box skeleton-box--line skeleton-box--w2"></div>
+                  <div class="skeleton-box skeleton-box--line skeleton-box--w3"></div>
+                </div>
+              </article>
+            }
+          </section>
+        </div>
+      }
+    }
+  </section>
+</div>

@@ -1,0 +1,227 @@
+<section id="section-content" class="admin-dashboard-panel editorial-content">
+  <header class="admin-dashboard-panel__head editorial-content__head">
+    <div>
+      <p class="editorial-eyebrow">Documento editorial</p>
+      <h2>{{ form.title || 'Pieza sin título' }}</h2>
+      <p class="muted">
+        Escribe la pieza como será leída. La configuración técnica permanece disponible en el
+        inspector.
+      </p>
+    </div>
+    <span class="admin-dashboard-panel__pill">{{ form.type }}</span>
+  </header>
+
+  <div class="editorial-stage">
+    <div class="editorial-stage__tabs" role="tablist" aria-label="Áreas de edición">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeWorkspace === 'document'"
+        [class.is-active]="activeWorkspace === 'document'"
+        (click)="selectWorkspace('document')"
+      >
+        Contenido
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeWorkspace === 'piece'"
+        [class.is-active]="activeWorkspace === 'piece'"
+        (click)="selectWorkspace('piece')"
+      >
+        Pieza
+      </button>
+    </div>
+
+    <article
+      class="editorial-document"
+      [class.is-mobile-hidden]="activeWorkspace !== 'document'"
+      aria-label="Contenido editorial de la entidad"
+    >
+      <app-admin-entity-translation-editor
+        [entityId]="entityId"
+        [entityType]="form.type"
+        [translations]="translations"
+        [localizedDetails]="localizedDetails"
+        [details]="details"
+        (draftChange)="onTranslationDraftChange($event)"
+        (saved)="translationSaved.emit($event)"
+      ></app-admin-entity-translation-editor>
+
+      @if (isEdit) {
+        <section class="editorial-context" aria-labelledby="editorial-context-title">
+          <header class="editorial-context__head">
+            <p class="editorial-eyebrow">Ficha contextual</p>
+            <h3 id="editorial-context-title">Datos que sostienen la lectura</h3>
+            <p class="muted">Campos configurados para este tipo editorial.</p>
+          </header>
+          <app-admin-entity-attributes-editor
+            [entityId]="entityId"
+            [entityTypeKey]="form.type"
+          ></app-admin-entity-attributes-editor>
+        </section>
+      }
+    </article>
+
+    <aside
+      class="editorial-inspector"
+      [class.is-mobile-hidden]="activeWorkspace !== 'piece'"
+      aria-label="Inspector editorial de la pieza"
+    >
+      <header class="editorial-inspector__title">
+        <h3>Pieza</h3>
+        <strong>{{ statusLabel(form.status) }}</strong>
+      </header>
+
+      <details class="editorial-inspector__card" open>
+        <summary>
+          <span class="editorial-inspector__card-copy">
+            <strong>Publicación</strong>
+            <small>Estado y nivel editorial</small>
+          </span>
+          <span class="editorial-inspector__card-value">{{ statusLabel(form.status) }}</span>
+        </summary>
+        <div class="editorial-inspector__card-body">
+          <label class="field">
+            <span>Estado</span>
+            <select [ngModel]="form.status" (ngModelChange)="onStatusChange($event)" name="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabel(status) }}</option>
+              }
+            </select>
+            @if (form.status === 'PUBLISHED') {
+              <small class="hint">Los cambios posteriores se guardan manualmente.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Nivel</span>
+            <select
+              [(ngModel)]="form.contentLevel"
+              (ngModelChange)="onFormChange()"
+              name="contentLevel"
+            >
+              <option value="">—</option>
+              @for (level of levels; track level) {
+                <option [value]="level">{{ level }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <details class="editorial-inspector__card" open>
+        <summary>
+          <span class="editorial-inspector__card-copy">
+            <strong>Identidad</strong>
+            <small>Tipo, slug y fechas</small>
+          </span>
+          <span class="editorial-inspector__card-value">{{ form.type }}</span>
+        </summary>
+        <div class="editorial-inspector__card-body">
+          <div class="editorial-inspector__identity-meta">
+            <span>Tipo</span>
+            <strong>{{ form.type }}</strong>
+          </div>
+          <section class="editorial-inspector__taxonomy">
+            <label class="field">
+              <span>Slug</span>
+              <input
+                type="text"
+                [(ngModel)]="form.slug"
+                (ngModelChange)="onSlugChange($event)"
+                name="slug"
+              />
+              <small class="hint">URL única y neutral para todos los idiomas.</small>
+            </label>
+            <div class="editorial-inspector__years">
+              <label class="field">
+                <span>Año inicio</span>
+                <input
+                  type="number"
+                  [(ngModel)]="form.startYear"
+                  (ngModelChange)="onFormChange()"
+                  name="startYear"
+                />
+              </label>
+              <label class="field">
+                <span>Año fin</span>
+                <input
+                  type="number"
+                  [(ngModel)]="form.endYear"
+                  (ngModelChange)="onFormChange()"
+                  name="endYear"
+                />
+              </label>
+            </div>
+            <details class="editorial-inspector__structure">
+              <summary>Cambiar estructura</summary>
+              <p>Modificar el tipo puede cambiar los campos contextuales de esta pieza.</p>
+              <label class="field">
+                <span>Clase estructural</span>
+                <select [(ngModel)]="form.kind" (ngModelChange)="onFormChange()" name="kind">
+                  @for (kind of kinds; track kind) {
+                    <option [value]="kind">{{ kind }}</option>
+                  }
+                </select>
+              </label>
+              <label class="field">
+                <span>Tipo</span>
+                <select [(ngModel)]="form.type" (ngModelChange)="onFormChange()" name="type">
+                  @for (type of entityTypes; track type.key) {
+                    @if (type.status === 'ACTIVE' || type.key === form.type) {
+                      <option [value]="type.key">{{ type.singularName }}</option>
+                    }
+                  }
+                </select>
+              </label>
+            </details>
+          </section>
+        </div>
+      </details>
+
+      @if (isEdit) {
+        <details class="editorial-inspector__card">
+          <summary>
+            <span class="editorial-inspector__card-copy">
+              <strong>Descubrimiento</strong>
+              <small>Clasificaciones, tags y aliases</small>
+            </span>
+            <span class="editorial-inspector__card-value">{{ discoverabilitySummary() }}</span>
+          </summary>
+          <div class="editorial-inspector__card-body">
+            <section class="editorial-inspector__taxonomy" aria-label="Taxonomía editorial">
+              <app-admin-entity-taxonomy-editor
+                [entityId]="entityId"
+                [tags]="tags"
+                [classifications]="classifications"
+                [aliases]="aliases"
+                (stateChange)="onTaxonomyStateChange($event)"
+              ></app-admin-entity-taxonomy-editor>
+            </section>
+          </div>
+        </details>
+
+        <details class="editorial-inspector__card">
+          <summary>
+            <span class="editorial-inspector__card-copy">
+              <strong>Rigor</strong>
+              <small>Atributos, evidencias y procedencia</small>
+            </span>
+          </summary>
+          <div class="editorial-inspector__card-body">
+            <section class="editorial-inspector__taxonomy" aria-label="Rigor y procedencia">
+              <app-admin-entity-attributes-editor
+                [entityId]="entityId"
+                [entityTypeKey]="form.type"
+              ></app-admin-entity-attributes-editor>
+              <app-admin-citations-editor
+                target="entity"
+                [targetId]="entityId"
+              ></app-admin-citations-editor>
+            </section>
+          </div>
+        </details>
+      }
+    </aside>
+  </div>
+</section>

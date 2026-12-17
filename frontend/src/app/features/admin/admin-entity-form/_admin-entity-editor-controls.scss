@@ -1,0 +1,76 @@
+:host {
+  display: contents;
+}
+
+.muted {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+.field span {
+  color: var(--color-text-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--entity-editor-control-border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--entity-editor-control-bg);
+  color: var(--color-text);
+  font: inherit;
+  outline: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--entity-editor-control-border);
+  border-radius: 12px;
+  background: var(--entity-editor-control-bg);
+  color: var(--color-text);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn.primary {
+  border-color: var(--entity-editor-control-border);
+  background: var(--entity-editor-active-bg);
+  color: var(--entity-editor-active-color);
+}
+
+.btn.danger {
+  border-color: rgba(176, 0, 32, 0.18);
+  color: #b00020;
+}
+
+.success-text {
+  color: #2f6f4c;
+}
+
+.error-text {
+  color: #9f2f2f;
+}

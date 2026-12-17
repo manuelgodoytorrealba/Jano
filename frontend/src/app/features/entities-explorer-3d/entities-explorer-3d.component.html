@@ -1,0 +1,152 @@
+<div
+  #root
+  class="explorer3d"
+  [class.is-info-open]="infoOpen"
+  [class.is-info-modal]="infoOpen && infoModal"
+  [style.padding-right]="'var(--entities-explorer-inner-right, clamp(44px, 6vw, 104px))'"
+  role="region"
+  [attr.aria-label]="i18n.t('explorer3d.aria')"
+  (mouseenter)="onMouseEnter()"
+  (mouseleave)="onMouseLeave()"
+>
+  <div #canvasHost class="explorer3d__canvas"></div>
+
+  @if (activeItem; as active) {
+    <a
+      #activeLink
+      class="explorer3d__active-link"
+      draggable="false"
+      [class.is-visible]="!infoOpen && sceneEntryReady()"
+      [attr.tabindex]="!infoOpen && sceneEntryReady() ? 0 : -1"
+      [attr.aria-hidden]="infoOpen || !sceneEntryReady()"
+      [href]="entityHref(active)"
+      (click)="onEntityLinkClick($event)"
+      [attr.aria-label]="i18n.t(active.locked ? 'shop.unlock' : openActionKey) + ' ' + active.title"
+      [attr.aria-haspopup]="active.locked ? 'dialog' : null"
+    >
+      @if (active.locked && !infoOpen) {
+        <app-publication-lock />
+      }
+    </a>
+    @if (!infoOpen) {
+      <nav
+        class="explorer3d__navigation ds-panel"
+        [attr.aria-label]="i18n.t('navigation.entities')"
+      >
+        <button
+          type="button"
+          (click)="prev()"
+          [disabled]="activeIndex === 0 && !hasPreviousPage"
+          [attr.aria-label]="i18n.t('pager.prev')"
+        >
+          ‹
+        </button>
+        <a
+          [attr.aria-haspopup]="active.locked ? 'dialog' : null"
+          [href]="entityHref(active)"
+          (click)="onEntityLinkClick($event)"
+          >{{ active.title }}</a
+        >
+        <button
+          type="button"
+          (click)="next()"
+          [disabled]="activeIndex === items.length - 1 && !hasNextPage"
+          [attr.aria-label]="i18n.t('pager.next')"
+        >
+          ›
+        </button>
+      </nav>
+    }
+    @if (infoClosable) {
+      <button
+        #infoToggle
+        class="explorer3d__info-toggle"
+        [class.is-visible]="!infoOpen"
+        type="button"
+        (pointerenter)="onInfoToggleEnter()"
+        (pointerleave)="onInfoToggleLeave()"
+        (click)="openInfoPanel()"
+        [attr.aria-label]="i18n.t('explorer3d.showInfo') + ' ' + active.title"
+      >
+        <span aria-hidden="true">i</span>
+      </button>
+
+      <button
+        class="explorer3d__info-backdrop"
+        [class.is-hidden]="!infoOpen"
+        type="button"
+        (pointerdown)="closeInfoPanel(); $event.preventDefault(); $event.stopPropagation()"
+        (wheel)="onInfoBackdropWheel($event)"
+        [attr.aria-hidden]="!infoOpen"
+        tabindex="-1"
+      >
+        <span class="sr-only">{{ i18n.t('button.close') }}</span>
+      </button>
+    }
+
+    <aside
+      class="explorer3d__info"
+      [class.is-hidden]="!infoOpen"
+      [attr.aria-hidden]="!infoOpen"
+      (pointerdown)="$event.stopPropagation()"
+      (pointermove)="$event.stopPropagation()"
+      (pointerup)="$event.stopPropagation()"
+      (wheel)="$event.preventDefault(); $event.stopPropagation()"
+    >
+      <div class="explorer3d__info-head">
+        <div class="explorer3d__eyebrow">JANO Explorer</div>
+        @if (infoClosable) {
+          <button
+            class="explorer3d__info-close"
+            type="button"
+            (pointerdown)="closeInfoPanel(); $event.preventDefault(); $event.stopPropagation()"
+            [attr.aria-label]="i18n.t('button.close')"
+          >
+            {{ i18n.t('button.close') }} <span aria-hidden="true">×</span>
+          </button>
+        }
+      </div>
+
+      <h2 class="explorer3d__title">{{ active.title }}</h2>
+
+      <div class="explorer3d__meta">
+        <span>{{ typeLabel(active.type) }}</span>
+      </div>
+
+      @if (active.summary) {
+        <p class="explorer3d__summary">{{ cleanWiki(active.summary) }}</p>
+      }
+
+      @if (active.slug === 'rapto-de-las-sabinas') {
+        <p class="explorer3d__summary">{{ i18n.t('explorer3d.raptoQuestion') }}</p>
+      }
+      @if (showOpenAction) {
+        <a
+          class="ds-btn explorer3d__cta"
+          [attr.aria-haspopup]="active.locked ? 'dialog' : null"
+          [href]="entityHref(active)"
+          (click)="onEntityLinkClick($event)"
+        >
+          {{ i18n.t(active.locked ? 'shop.unlock' : openActionKey) }}
+        </a>
+      }
+
+      @if (tags(active).length || collection(active)) {
+        <dl class="explorer3d__details">
+          @if (tags(active).length) {
+            <div class="explorer3d__detail">
+              <dt>{{ i18n.t('explorer3d.tags') }}</dt>
+              <dd>{{ tags(active).join(', ') }}</dd>
+            </div>
+          }
+          @if (collection(active); as collection) {
+            <div class="explorer3d__detail">
+              <dt>{{ i18n.t('explorer3d.collection') }}</dt>
+              <dd>{{ collection }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </aside>
+  }
+</div>

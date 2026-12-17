@@ -1,0 +1,330 @@
+<section id="section-relations" class="admin-dashboard-panel resource-block relations-box">
+  <header class="resource-block__head">
+    <div>
+      <p class="resource-block__eyebrow">Conocimiento conectado</p>
+      <h2>Relaciones</h2>
+      <p class="muted">Explica cómo continúa la investigación desde esta pieza.</p>
+    </div>
+    <span class="resource-block__count">
+      {{ (relations.length || 0) + (incomingRelations.length || 0) }}
+    </span>
+  </header>
+  @if (errorMessage) {
+    <small class="error-text">{{ errorMessage }}</small>
+  }
+  @if (successMessage) {
+    <small class="success-text">{{ successMessage }}</small>
+  }
+
+  <details class="resource-composer">
+    <summary>
+      <span class="resource-composer__summary-copy">
+        <strong>Crear conexión</strong>
+        <span>Vincula otra pieza y justifica por qué están relacionadas.</span>
+      </span>
+    </summary>
+    <div class="resource-composer__body">
+      <div class="relation-form">
+        <label class="field full">
+          <span>Buscar entidad de destino</span>
+          <input
+            type="text"
+            [(ngModel)]="relationSearch"
+            (input)="searchRelationTargets()"
+            placeholder="Escribe al menos 2 letras: nombre, slug o tema..."
+            autocomplete="off"
+          />
+          <small class="hint">Elige una entidad existente; no necesitas conocer su ID.</small>
+        </label>
+        @if (relationLoading) {
+          <div class="muted">Buscando…</div>
+        }
+        @if (relationResults.length) {
+          <div class="search-results">
+            @for (item of relationResults; track item.id) {
+              <button type="button" class="search-item" (click)="selectRelationTarget(item)">
+                <strong>{{ item.title }}</strong
+                ><span>{{ item.type }} · {{ item.slug }}</span>
+                @if (item.summary) {
+                  <small>{{ item.summary }}</small>
+                }
+              </button>
+            }
+          </div>
+        }
+        @if (!relationLoading && relationSearch.trim().length >= 2 && !relationResults.length) {
+          <small class="search-empty">No encontramos entidades con ese texto.</small>
+        }
+        <label class="field">
+          <span>Tipo de relación</span>
+          <select
+            [ngModel]="newRelation.relationTypeId"
+            (ngModelChange)="onRelationTypeChange($event)"
+            name="newRelationType"
+          >
+            @for (type of relationTypes; track type.id) {
+              <option [value]="type.id">{{ type.label }}</option>
+            }
+          </select>
+        </label>
+        <details class="relation-advanced">
+          <summary>Contexto y datos avanzados</summary>
+          <div class="relation-advanced__body relation-assertion-grid">
+            <label class="field"
+              ><span>Estado</span
+              ><select [(ngModel)]="newRelation.status" name="newRelationStatus">
+                <option value="PUBLISHED">Publicado</option>
+                <option value="DRAFT">Borrador</option>
+                <option value="IN_REVIEW">En revisión</option>
+                <option value="REJECTED">Rechazado</option>
+              </select></label
+            >
+            <label class="field"
+              ><span>Confianza</span
+              ><input
+                type="number"
+                min="0"
+                max="1"
+                step="0.01"
+                [(ngModel)]="newRelation.confidence"
+                name="newRelationConfidence"
+                placeholder="0–1"
+            /></label>
+            <label class="field"
+              ><span>Desde</span
+              ><input
+                type="number"
+                [(ngModel)]="newRelation.validFromYear"
+                name="newRelationValidFromYear"
+                placeholder="Año"
+            /></label>
+            <label class="field"
+              ><span>Hasta</span
+              ><input
+                type="number"
+                [(ngModel)]="newRelation.validToYear"
+                name="newRelationValidToYear"
+                placeholder="Año"
+            /></label>
+          </div>
+        </details>
+        <label class="field full"
+          ><span>Justificación ES</span
+          ><textarea
+            rows="3"
+            [(ngModel)]="newRelation.justificationEs"
+            name="newRelationJustificationEs"
+          ></textarea>
+        </label>
+        <details class="relation-advanced">
+          <summary>Justificación en inglés</summary>
+          <label class="field full relation-advanced__body"
+            ><span>Justification EN</span
+            ><textarea
+              rows="3"
+              [(ngModel)]="newRelation.justificationEn"
+              name="newRelationJustificationEn"
+            ></textarea>
+          </label>
+        </details>
+        <div class="relations-actions">
+          <button
+            class="btn primary"
+            type="button"
+            (click)="addRelation()"
+            [disabled]="relationSaving"
+          >
+            {{ relationSaving ? 'Creando relación…' : 'Añadir relación publicada' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="current-relations resource-collection">
+    <div class="resource-collection__head">
+      <h3>Conexiones salientes</h3>
+      <span>{{ relations.length || 0 }}</span>
+    </div>
+    @if (relationsLoading) {
+      <div class="muted">Cargando relaciones…</div>
+    } @else if (relations.length) {
+      <div class="relations-list">
+        @for (rel of relations; track rel.id) {
+          <article class="relation-card">
+            <div class="relation-main">
+              <div class="relation-type">
+                {{ rel.relationTypeLabel ?? rel.relationType?.label ?? rel.type }}
+              </div>
+              <div class="relation-target">
+                <span class="relation-arrow">→</span>{{ rel.to?.title }}
+                @if (rel.to?.type) {
+                  <span class="relation-meta">· {{ rel.to?.type }}</span>
+                }
+              </div>
+              <div class="relation-status" [class.is-published]="rel.status === 'PUBLISHED'">
+                {{ rel.status === 'PUBLISHED' ? 'Publicada' : 'Pendiente de publicar' }}
+              </div>
+              <details class="relation-advanced">
+                <summary>Contexto y datos avanzados</summary>
+                <div class="relation-advanced__body relation-assertion-grid">
+                  <label class="field"
+                    ><span>Estado</span
+                    ><select [(ngModel)]="rel.status" [name]="'relationStatus-' + rel.id">
+                      <option value="PUBLISHED">Publicado</option>
+                      <option value="DRAFT">Borrador</option>
+                      <option value="IN_REVIEW">En revisión</option>
+                      <option value="REJECTED">Rechazado</option>
+                    </select></label
+                  >
+                  <label class="field"
+                    ><span>Confianza</span
+                    ><input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      [(ngModel)]="rel.confidence"
+                      [name]="'relationConfidence-' + rel.id"
+                      placeholder="0–1"
+                  /></label>
+                  <label class="field"
+                    ><span>Desde</span
+                    ><input
+                      type="number"
+                      [(ngModel)]="rel.validFromYear"
+                      [name]="'relationValidFromYear-' + rel.id"
+                      placeholder="Año"
+                  /></label>
+                  <label class="field"
+                    ><span>Hasta</span
+                    ><input
+                      type="number"
+                      [(ngModel)]="rel.validToYear"
+                      [name]="'relationValidToYear-' + rel.id"
+                      placeholder="Año"
+                  /></label>
+                </div>
+              </details>
+              <label class="field full"
+                ><span>Justificación ES</span
+                ><textarea
+                  rows="2"
+                  [(ngModel)]="rel.justificationEs"
+                  [name]="'relationJustificationEs-' + rel.id"
+                ></textarea>
+              </label>
+              <details class="relation-advanced">
+                <summary>Justificación en inglés</summary>
+                <label class="field full relation-advanced__body"
+                  ><span>Justification EN</span
+                  ><textarea
+                    rows="2"
+                    [(ngModel)]="rel.justificationEn"
+                    [name]="'relationJustificationEn-' + rel.id"
+                  ></textarea>
+                </label>
+              </details>
+            </div>
+            <div class="source-card__actions">
+              <button
+                type="button"
+                class="btn"
+                [disabled]="!isRelationDirty(rel)"
+                (click)="saveRelation(rel)"
+              >
+                {{ isRelationDirty(rel) ? 'Guardar relación' : 'Sin cambios' }}
+              </button>
+              @if (rel.status !== 'PUBLISHED') {
+                <button type="button" class="btn primary" (click)="publishRelation(rel)">
+                  Publicar relación
+                </button>
+              }
+              <button type="button" class="btn danger" (click)="removeRelation(rel.id)">
+                Quitar
+              </button>
+            </div>
+            <button type="button" class="btn" (click)="toggleCitations(rel.id)">
+              {{ citationRelationId === rel.id ? 'Ocultar evidencias' : 'Evidencias' }}
+            </button>
+            @if (citationRelationId === rel.id) {
+              <app-admin-citations-editor
+                target="relation"
+                [targetId]="rel.id"
+              ></app-admin-citations-editor>
+            }
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="preview-empty">Esta pieza aún no tiene relaciones salientes.</div>
+    }
+  </div>
+
+  <div class="current-relations resource-collection">
+    <div class="resource-collection__head">
+      <h3>Conexiones entrantes</h3>
+      <span>{{ incomingRelations.length || 0 }}</span>
+    </div>
+    @if (incomingRelationsLoading) {
+      <div class="muted">Cargando relaciones entrantes…</div>
+    } @else if (incomingRelations.length) {
+      <div class="relations-list">
+        @for (rel of incomingRelations; track rel.id) {
+          <article class="relation-card incoming">
+            <div class="relation-main">
+              <div class="relation-type">
+                {{ rel.relationTypeLabel ?? rel.relationType?.label ?? rel.type }}
+              </div>
+              <div class="relation-target">
+                <span class="relation-arrow incoming">←</span>{{ rel.from?.title }}
+                @if (rel.from?.type) {
+                  <span class="relation-meta">· {{ rel.from?.type }}</span>
+                }
+              </div>
+              @if (rel.justificationEs || rel.justificationEn || rel.justification) {
+                <div class="relation-note">
+                  ES: {{ rel.justificationEs || rel.justification || '—' }}
+                </div>
+                <div class="relation-note">EN: {{ rel.justificationEn || '—' }}</div>
+              }
+              <details class="relation-advanced">
+                <summary>Editar justificaciones</summary>
+                <div class="relation-advanced__body relation-main">
+                  <label class="field full"
+                    ><span>Justificación ES</span
+                    ><textarea
+                      rows="2"
+                      [(ngModel)]="rel.justificationEs"
+                      [name]="'incomingRelationJustificationEs-' + rel.id"
+                    ></textarea>
+                  </label>
+                  <label class="field full"
+                    ><span>Justification EN</span
+                    ><textarea
+                      rows="2"
+                      [(ngModel)]="rel.justificationEn"
+                      [name]="'incomingRelationJustificationEn-' + rel.id"
+                    ></textarea>
+                  </label>
+                  <div class="source-card__actions">
+                    <button
+                      type="button"
+                      class="btn"
+                      [disabled]="!isRelationDirty(rel)"
+                      (click)="saveRelation(rel)"
+                    >
+                      {{ isRelationDirty(rel) ? 'Guardar justificaciones' : 'Sin cambios' }}
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="preview-empty">Esta pieza aún no tiene relaciones entrantes.</div>
+    }
+  </div>
+</section>

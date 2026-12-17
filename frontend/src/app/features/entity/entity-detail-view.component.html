@@ -1,0 +1,798 @@
+@if (entity; as entity) {
+  <div
+    class="entity-detail page-shell"
+    [class.entity-detail--article]="isArticle(entity)"
+    [class.entity-detail--workspace-focus]="workspaceFocused"
+    [class.entity-detail--workspace-transitioning]="workspaceTransitioning"
+    [class.entity-detail--image-focus]="workspaceMode === 'image'"
+    [class.entity-detail--graph-focus]="workspaceMode === 'graph'"
+    [class.entity-detail--info-focus]="workspaceMode === 'info'"
+    [class.entity-detail--artwork-arrival]="artworkArrivalActive(entity)"
+  >
+    <app-entity-scroll-progress />
+    <div class="entity-detail__layout">
+      <ng-template #entityContext>
+        <div class="entity-context">
+          <div class="entity-context__heading">
+            @if (navigation.origin) {
+              <button
+                class="entity-context__return"
+                type="button"
+                (click)="navigation.returnToOrigin()"
+              >
+                <span aria-hidden="true">‹</span> {{ i18n.t('navigation.returnToExploration') }}
+              </button>
+            }
+            @if (isMobileViewport && !isArticle(entity)) {
+              <h1 class="entity-context__title">{{ entity.title }}</h1>
+            } @else {
+              <p class="entity-context__title">{{ entity.title }}</p>
+            }
+            @if (detailHeroSubtitle(entity); as subtitle) {
+              <p class="entity-context__subtitle">{{ subtitle }}</p>
+            }
+          </div>
+          @if (showActions) {
+            <div class="entity-context__actions">
+              <app-content-actions
+                [isSaved]="isSaved"
+                [saveLoading]="saveLoading"
+                [collectionsOpen]="collectionsOpen"
+                (saveToggle)="onSave(entity.id)"
+                (collectionsToggle)="onCollections()"
+                (shareToggle)="onShare()"
+              >
+                <ng-content select="[entityCollections]" />
+              </app-content-actions>
+              @if (actionFeedback) {
+                <p
+                  class="entity-action-feedback"
+                  [class.entity-action-feedback--error]="actionFeedbackError"
+                  role="status"
+                >
+                  {{ actionFeedback }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </ng-template>
+      <ng-container *ngTemplateOutlet="entityContext"></ng-container>
+      @if (!isArticle(entity) && !workspaceFocused) {
+        <figure class="entity-mobile-media">
+          <button
+            type="button"
+            class="entity-mobile-media__open"
+            (click)="openMobileWorkspace('image')"
+            [attr.aria-label]="i18n.t('workspace.fullscreen')"
+          >
+            <app-jano-media
+              [entity]="entity"
+              [media]="detailMedia(entity)"
+              usage="hero"
+              [alt]="visualAlt(entity)"
+              [lazy]="false"
+              priority="high"
+            />
+            <span class="entity-mobile-media__expand" aria-hidden="true"
+              ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
+            ></span>
+          </button>
+          <figcaption>{{ visualAlt(entity) }}</figcaption>
+          @if (detailMedia(entity); as media) {
+            @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
+              <details class="entity-mobile-media__credits">
+                <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
+                <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
+                @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                  <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                    i18n.t('entity.imageSource')
+                  }}</a>
+                }
+              </details>
+            }
+          }
+        </figure>
+      }
+      @if (!isMobileViewport || workspaceFocused) {
+        <ng-container *ngTemplateOutlet="entityWorkspace"></ng-container>
+      }
+      @if (isArticle(entity)) {
+        <section class="entity-section entity-glass entity-section--wide entity-article-intro">
+          <app-article-hero
+            [media]="detailMedia(entity)"
+            [title]="entity.title"
+            [summary]="entity.summary"
+            [author]="articleByline(entity)"
+            [date]="articleDateLabel(entity)"
+            [startYear]="entity.startYear"
+            [endYear]="entity.endYear"
+          />
+        </section>
+      }
+      <ng-template #entityWorkspace>
+        @if (showWorkspace(entity)) {
+          <section
+            class="entity-explorer entity-glass"
+            [class.entity-explorer--focused]="workspaceFocused"
+            [attr.data-workspace-mode]="workspaceMode"
+          >
+            @if (renderGraph) {
+              <app-graph
+                [slug]="entity.slug"
+                [detailLayout]="true"
+                [hideImagePane]="isMobileViewport && !workspaceFocused"
+                [workspaceMode]="
+                  isMobileViewport && !workspaceFocused ? 'graph' : graphWorkspaceMode
+                "
+                [imageMedia]="detailMedia(entity)"
+                [imageUrl]="visualUrl(entity)"
+                [imageAlt]="visualAlt(entity)"
+                [entityTitle]="entity.title"
+                [entityType]="entity.type"
+                [workspaceFocused]="workspaceFocused"
+                [workspaceTransitioning]="workspaceTransitioning"
+                [isMobileViewport]="isMobileViewport"
+                [entityInfo]="mobileGraphEntityInfo(entity)"
+                [imageMeta]="{
+                  source: detailMedia(entity)?.source ?? null,
+                  photoBy: detailMedia(entity)?.photoBy ?? null,
+                  license: detailMedia(entity)?.license ?? null,
+                }"
+                (workspaceFocusToggle)="
+                  isMobileViewport && !workspaceFocused
+                    ? openMobileWorkspace('graph')
+                    : toggleWorkspaceFocus()
+                "
+              />
+            } @else {
+              <ng-container *ngTemplateOutlet="explorerFallback"></ng-container>
+            }
+
+            <ng-template #explorerFallback>
+              <div class="entity-explorer__skeleton" aria-hidden="true">
+                <div
+                  class="entity-explorer__skeleton-pane"
+                  style="
+                    background: linear-gradient(
+                      180deg,
+                      rgba(244, 240, 235, 0.84),
+                      rgba(232, 227, 221, 0.7)
+                    );
+                    border: 1px solid rgba(255, 255, 255, 0.22);
+                  "
+                >
+                  <div
+                    style="
+                      width: 5.2rem;
+                      height: 2rem;
+                      border-radius: 999px;
+                      background: rgba(255, 255, 255, 0.5);
+                    "
+                  ></div>
+                  <div
+                    style="
+                      min-height: clamp(
+                        calc(var(--detail-hero-shell-min) - 0.9rem),
+                        calc(var(--app-viewport-block) - var(--detail-hero-shell-offset) - 0.9rem),
+                        calc(var(--detail-hero-shell-max) - 0.9rem)
+                      );
+                      border-radius: 22px;
+                      background: rgba(255, 255, 255, 0.34);
+                    "
+                  ></div>
+                  <div
+                    style="
+                      justify-self: end;
+                      width: 7.4rem;
+                      height: 2rem;
+                      border-radius: 999px;
+                      background: rgba(255, 255, 255, 0.5);
+                    "
+                  ></div>
+                </div>
+                <div
+                  class="entity-explorer__skeleton-pane"
+                  style="
+                    background: linear-gradient(180deg, rgba(8, 11, 16, 0.94), rgba(3, 5, 8, 0.98));
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                  "
+                >
+                  <div class="entity-explorer__skeleton-toolbar">
+                    <div
+                      style="
+                        width: 6rem;
+                        height: 1.05rem;
+                        border-radius: 999px;
+                        background: rgba(255, 255, 255, 0.12);
+                      "
+                    ></div>
+                    <div class="entity-explorer__skeleton-actions">
+                      <span style="width: 3rem; height: 1.8rem"></span>
+                      <span style="width: 3rem; height: 1.8rem"></span>
+                      <span style="width: 3rem; height: 1.8rem"></span>
+                    </div>
+                  </div>
+                  <div
+                    style="
+                      min-height: clamp(
+                        calc(var(--detail-hero-shell-min) - 0.9rem),
+                        calc(var(--app-viewport-block) - var(--detail-hero-shell-offset) - 0.9rem),
+                        calc(var(--detail-hero-shell-max) - 0.9rem)
+                      );
+                      border-radius: 22px;
+                      background: rgba(255, 255, 255, 0.06);
+                    "
+                  ></div>
+                  <div style="display: grid; gap: 0.45rem; padding: 0.35rem 0.45rem 0.5rem">
+                    <div
+                      style="
+                        width: min(18rem, 68%);
+                        height: 2rem;
+                        border-radius: 999px;
+                        background: rgba(255, 255, 255, 0.14);
+                      "
+                    ></div>
+                    <div
+                      style="
+                        width: min(24rem, 82%);
+                        height: 1.15rem;
+                        border-radius: 999px;
+                        background: rgba(255, 255, 255, 0.12);
+                      "
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+          </section>
+        }
+      </ng-template>
+
+      @if (showEditorialFlow(entity) && (!isMobileViewport || !workspaceFocused)) {
+        <section
+          class="entity-information entity-section entity-glass entity-section--wide jano-research-studio"
+        >
+          <header
+            class="entity-information__header"
+            [class.entity-information__header--article]="isArticle(entity)"
+          >
+            <div>
+              @if (isArticle(entity)) {
+                <h2 class="entity-information__title">{{ entity.title }}</h2>
+              } @else {
+                @if (isMobileViewport) {
+                  <h2 class="entity-information__title">{{ entity.title }}</h2>
+                } @else {
+                  <h1 class="entity-information__title">{{ entity.title }}</h1>
+                }
+              }
+              @if (detailHeroSubtitle(entity); as subtitle) {
+                <p class="entity-information__subtitle">{{ subtitle }}</p>
+              }
+            </div>
+            <div
+              class="entity-information__tabs"
+              role="tablist"
+              [attr.aria-label]="i18n.t('entity.information')"
+            >
+              @for (tab of informationTabs; track tab.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  [id]="'entity-tab-' + tab.id"
+                  [attr.aria-controls]="'entity-panel-' + tab.id"
+                  [attr.aria-selected]="informationTab === tab.id"
+                  [attr.tabindex]="informationTab === tab.id ? 0 : -1"
+                  (click)="informationTab = tab.id"
+                  (keydown)="onInformationTabKeydown($event)"
+                >
+                  <svg class="entity-information__tab-icon" viewBox="0 0 32 32" aria-hidden="true">
+                    <path class="entity-information__icon-shape" [attr.d]="tab.icon" />
+                    <path class="entity-information__icon-detail" [attr.d]="tab.detail" />
+                  </svg>
+                  <span class="entity-information__tab-copy">
+                    <span class="entity-information__tab-label">{{
+                      i18n.t(
+                        tab.id === 'sheet' && isArticle(entity) ? 'entity.connectionMap' : tab.label
+                      )
+                    }}</span>
+                    <span class="entity-information__tab-description">{{
+                      i18n.t(tab.description)
+                    }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          </header>
+          <div
+            class="entity-information__panel"
+            role="tabpanel"
+            id="entity-panel-context"
+            aria-labelledby="entity-tab-context"
+            tabindex="0"
+            [hidden]="informationTab !== 'context'"
+          >
+            @if (entity.summary && !isArticle(entity)) {
+              <div class="entity-prose">{{ entity.summary }}</div>
+            }
+
+            @if (entity.content && isArticle(entity)) {
+              <app-article-reading
+                [content]="entity.content"
+                [previewAccess]="richTextPreviewAccess"
+              />
+            } @else {
+              @if (entity.content) {
+                <div class="entity-section__head">
+                  <p class="section-label">{{ storySectionLabel(entity) }}</p>
+                </div>
+                <div class="entity-prose">
+                  <app-rich-text
+                    [text]="entity.content"
+                    [previewAccess]="richTextPreviewAccess"
+                  ></app-rich-text>
+                </div>
+              }
+            }
+            <app-reading-links [entity]="entity" />
+            @let gallery = contextGallery(entity);
+            @if (gallery.length) {
+              <div class="entity-context-gallery">
+                @for (media of gallery; track media.id ?? $index) {
+                  <figure>
+                    <app-jano-media
+                      [media]="media"
+                      usage="gallery"
+                      [alt]="media.alt || entity.title"
+                      placeholderMode="none"
+                    />
+                    <figcaption>{{ media.alt || entity.title }}</figcaption>
+                    @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
+                      <details>
+                        <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
+                        <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
+                        @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                          <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                            i18n.t('entity.imageSource')
+                          }}</a>
+                        }
+                      </details>
+                    }
+                  </figure>
+                }
+              </div>
+            }
+          </div>
+          <div
+            class="entity-information__panel"
+            role="tabpanel"
+            id="entity-panel-sheet"
+            aria-labelledby="entity-tab-sheet"
+            tabindex="0"
+            [hidden]="informationTab !== 'sheet'"
+          >
+            @if (isArticle(entity)) {
+              <section class="entity-article-graph">
+                <div class="entity-section__head">
+                  <p class="section-label">{{ i18n.t('entity.connectionMap') }}</p>
+                </div>
+                @if (renderGraph) {
+                  @defer (on idle) {
+                    <app-graph
+                      [slug]="entity.slug"
+                      [workspaceMode]="graphWorkspaceMode"
+                      [entityTitle]="entity.title"
+                      [entityType]="entity.type"
+                      [hideImagePane]="true"
+                    />
+                  } @placeholder {
+                    <div
+                      class="entity-explorer__skeleton"
+                      aria-hidden="true"
+                      style="grid-template-columns: 1fr"
+                    >
+                      <div
+                        class="entity-explorer__skeleton-pane"
+                        style="
+                          background: linear-gradient(
+                            180deg,
+                            rgba(8, 11, 16, 0.94),
+                            rgba(3, 5, 8, 0.98)
+                          );
+                          border: 1px solid rgba(255, 255, 255, 0.1);
+                        "
+                      >
+                        <div class="entity-explorer__skeleton-toolbar">
+                          <div
+                            style="
+                              width: 6rem;
+                              height: 1.05rem;
+                              border-radius: 999px;
+                              background: rgba(255, 255, 255, 0.12);
+                            "
+                          ></div>
+                          <div class="entity-explorer__skeleton-actions">
+                            <span style="width: 3rem; height: 1.8rem"></span>
+                            <span style="width: 3rem; height: 1.8rem"></span>
+                            <span style="width: 3rem; height: 1.8rem"></span>
+                          </div>
+                        </div>
+                        <div
+                          style="
+                            min-height: 440px;
+                            border-radius: 22px;
+                            background: rgba(255, 255, 255, 0.06);
+                          "
+                        ></div>
+                      </div>
+                    </div>
+                  }
+                } @else {
+                  <div class="entity-article-graph__empty" role="status">
+                    {{ i18n.t('entity.noGraph') }}
+                  </div>
+                }
+              </section>
+            } @else {
+              <section class="entity-information__section">
+                <div class="entity-section__head">
+                  <p class="section-label">{{ i18n.t('entity.sheet') }}</p>
+                </div>
+                <div class="entity-topbar__meta">
+                  <div class="entity-header__badges">
+                    <span class="ds-badge entity-badge">{{ statusLabel(entity.status) }}</span>
+                    @if (entity.contentLevel) {
+                      <span class="ds-badge entity-badge">{{
+                        contentLevelLabel(entity.contentLevel)
+                      }}</span>
+                    }
+                  </div>
+                  @if (entityTags(entity).length) {
+                    <div class="entity-header__badges entity-header__badges--tags">
+                      @for (tag of entityTags(entity); track tag.id ?? tag.slug) {
+                        <a
+                          class="ds-badge entity-badge"
+                          [routerLink]="['/search']"
+                          [queryParams]="{ tag: tag.slug, q: tag.label }"
+                          >{{ tag.label }}</a
+                        >
+                      }
+                    </div>
+                  }
+                </div>
+                @if (detailFacts(entity).length) {
+                  <div class="facts-sheet">
+                    <dl class="facts-grid">
+                      @for (fact of detailFacts(entity); track fact.label) {
+                        <div
+                          class="fact-card"
+                          [class.fact-card--wide]="fact.label === i18n.t('entity.fact.concepts')"
+                        >
+                          <dt class="fact-card__label">{{ fact.label }}</dt>
+                          <dd class="fact-card__value">{{ fact.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                } @else if (entity.type === 'CONCEPT' && entity.concept?.definition) {
+                  <div class="facts-sheet facts-sheet--textual">
+                    <div class="fact-note entity-glass-card">
+                      <p class="entity-prose facts-sheet__definition">
+                        {{ entity.concept?.definition }}
+                      </p>
+                    </div>
+                  </div>
+                } @else if (entity.type === 'PERIOD' && entity.period?.definition) {
+                  <div class="facts-sheet facts-sheet--textual">
+                    <div class="fact-note entity-glass-card">
+                      <p class="entity-prose facts-sheet__definition">
+                        {{ entity.period?.definition }}
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="text-muted">{{ i18n.t('entity.noSheet') }}</p>
+                }
+              </section>
+            }
+          </div>
+          <div
+            class="entity-information__panel"
+            role="tabpanel"
+            id="entity-panel-relations"
+            aria-labelledby="entity-tab-relations"
+            tabindex="0"
+            [hidden]="informationTab !== 'relations'"
+          >
+            <section class="entity-information__section">
+              <div class="entity-section__head">
+                <p class="section-label">{{ i18n.t('entity.relations') }}</p>
+              </div>
+              @if (
+                renderGraph && (entity.outgoing?.length ?? 0) + (entity.incoming?.length ?? 0) > 0
+              ) {
+                <app-connections-invite
+                  class="entity-connections-invite"
+                  [entities]="connectionCounts(entity).entities"
+                  [relations]="connectionCounts(entity).relations"
+                  (open)="openMobileWorkspace('graph')"
+                />
+              }
+              @if (relationTypeOptions(entity).length > 0) {
+                <div class="relation-type-filter">
+                  <p class="text-muted">{{ i18n.t('entity.filterRelationsByType') }}</p>
+                  <div
+                    class="entity-information__tabs relation-type-filter__buttons"
+                    role="group"
+                    [attr.aria-label]="i18n.t('entity.filterRelationsByType')"
+                  >
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="relationTypeFilter === ''"
+                      (click)="selectRelationType('')"
+                    >
+                      <span class="entity-information__tab-label"
+                        >{{ i18n.t('entity.allRelations') }} ·
+                        {{ (entity.outgoing?.length ?? 0) + (entity.incoming?.length ?? 0) }}</span
+                      >
+                    </button>
+                    @for (option of relationTypeOptions(entity); track option.type) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="relationTypeFilter === option.type"
+                        (click)="selectRelationType(option.type)"
+                      >
+                        <span class="entity-information__tab-label"
+                          >{{ relationTypeFilterLabel(option.type) }} · {{ option.count }}</span
+                        >
+                      </button>
+                    }
+                  </div>
+                  <p class="text-muted" aria-live="polite">
+                    {{
+                      i18n
+                        .t('entity.filteredRelationsCount')
+                        .replace(
+                          '{count}',
+                          '' +
+                            (filteredOutgoingRelations(entity).length +
+                              filteredIncomingRelations(entity).length)
+                        )
+                    }}
+                  </p>
+                </div>
+              }
+              <div
+                class="relations-group"
+                [hidden]="!!relationTypeFilter && filteredOutgoingRelations(entity).length === 0"
+              >
+                <h3 class="title-section entity-subtitle">
+                  {{
+                    relationTypeFilter
+                      ? relationTypeFilterLabel(relationTypeFilter)
+                      : i18n.t('entity.connectsWith')
+                  }}
+                </h3>
+                @if (filteredOutgoingRelations(entity).length === 0) {
+                  <p class="text-muted">{{ i18n.t('entity.noOutgoing') }}</p>
+                } @else {
+                  <ul class="relations-list">
+                    @for (r of visibleOutgoingRelations(entity); track r.id) {
+                      <li>
+                        <app-connection-card
+                          [title]="r.to.title"
+                          [slug]="r.to.slug"
+                          [entity]="r.to"
+                          [summary]="r.to.summary"
+                        >
+                          <p class="connection-relation-label">
+                            {{
+                              r.relationTypeLabel ??
+                                relationDirectionLabel(r.relationTypeKey ?? r.type, 'outgoing')
+                            }}
+                            · {{ entityTypeLabel(r.to.type) }}
+                          </p>
+                          @if (r.justification) {
+                            <details class="connection-explanation">
+                              <summary>{{ i18n.t('search.whyRelated') }}</summary>
+                              <app-rich-text
+                                [text]="r.justification"
+                                [previewAccess]="richTextPreviewAccess"
+                              />
+                            </details>
+                          }
+                        </app-connection-card>
+                      </li>
+                    }
+                  </ul>
+                  @if (filteredOutgoingRelations(entity).length > 3) {
+                    <button
+                      type="button"
+                      class="relations-reveal"
+                      [attr.aria-expanded]="hiddenOutgoingRelations(entity) === 0"
+                      (click)="toggleOutgoingRelations(entity)"
+                    >
+                      @if (hiddenOutgoingRelations(entity) > 0) {
+                        {{ i18n.t('entity.viewAllRelations') }} ({{
+                          filteredOutgoingRelations(entity).length
+                        }})
+                      } @else {
+                        {{ i18n.t('common.showLess') }}
+                      }
+                    </button>
+                  }
+                }
+              </div>
+
+              <div
+                class="relations-group"
+                [hidden]="!!relationTypeFilter && filteredIncomingRelations(entity).length === 0"
+              >
+                <h3 class="title-section entity-subtitle">
+                  {{
+                    relationTypeFilter
+                      ? relationTypeFilterLabel(relationTypeFilter)
+                      : i18n.t('entity.alsoAppearsIn')
+                  }}
+                </h3>
+                @if (filteredIncomingRelations(entity).length === 0) {
+                  <p class="text-muted">{{ i18n.t('entity.noIncoming') }}</p>
+                } @else {
+                  <ul class="relations-list">
+                    @for (r of visibleIncomingRelations(entity); track r.id) {
+                      <li>
+                        <app-connection-card
+                          [title]="r.from.title"
+                          [slug]="r.from.slug"
+                          [entity]="r.from"
+                          [summary]="r.from.summary"
+                        >
+                          <p class="connection-relation-label">
+                            {{
+                              r.relationTypeInverseLabel ??
+                                r.relationTypeLabel ??
+                                relationDirectionLabel(r.relationTypeKey ?? r.type, 'incoming')
+                            }}
+                            · {{ entityTypeLabel(r.from.type) }}
+                          </p>
+                          @if (r.justification) {
+                            <details class="connection-explanation">
+                              <summary>{{ i18n.t('search.whyRelated') }}</summary>
+                              <app-rich-text
+                                [text]="r.justification"
+                                [previewAccess]="richTextPreviewAccess"
+                              />
+                            </details>
+                          }
+                        </app-connection-card>
+                      </li>
+                    }
+                  </ul>
+                  @if (filteredIncomingRelations(entity).length > 3) {
+                    <button
+                      type="button"
+                      class="relations-reveal"
+                      [attr.aria-expanded]="hiddenIncomingRelations(entity) === 0"
+                      (click)="toggleIncomingRelations(entity)"
+                    >
+                      @if (hiddenIncomingRelations(entity) > 0) {
+                        {{ i18n.t('entity.viewAllRelations') }} ({{
+                          filteredIncomingRelations(entity).length
+                        }})
+                      } @else {
+                        {{ i18n.t('common.showLess') }}
+                      }
+                    </button>
+                  }
+                }
+              </div>
+            </section>
+          </div>
+          <div
+            class="entity-information__panel"
+            role="tabpanel"
+            id="entity-panel-sources"
+            aria-labelledby="entity-tab-sources"
+            tabindex="0"
+            [hidden]="informationTab !== 'sources'"
+          >
+            @if ((entity.sourceRefs?.length ?? 0) > 0) {
+              <section class="entity-information__section">
+                <div class="entity-section__head">
+                  <p class="section-label">{{ i18n.t('entity.sources') }}</p>
+                </div>
+                <ol class="entity-source-list">
+                  @for (r of entity.sourceRefs; track r.id) {
+                    @let sourceLink = externalSourceLink(r.source?.url ?? r.url);
+                    <li>
+                      <app-knowledge-source
+                        [title]="
+                          r.source?.title ??
+                          r.sourceTitle ??
+                          sourceLink?.domain ??
+                          sourceTypeLabel(r.source?.type ?? r.sourceType)
+                        "
+                        [url]="r.source?.url ?? r.url"
+                      >
+                        <p class="connection-source-meta">
+                          {{ sourceTypeLabel(r.source?.type ?? r.sourceType) }}
+                          @if (r.source?.author || r.sourceAuthor) {
+                            · {{ r.source?.author ?? r.sourceAuthor }}
+                          }
+                          @if (r.source?.publisher || r.sourcePublisher) {
+                            · {{ r.source?.publisher ?? r.sourcePublisher }}
+                          }
+                          @if (r.source?.year || r.sourceYear) {
+                            · {{ r.source?.year ?? r.sourceYear }}
+                          }
+                          @if (r.page) {
+                            · p. {{ r.page }}
+                          }
+                        </p>
+                        @if (sourceLink) {
+                          <p class="connection-source-meta">{{ sourceLink.domain }}</p>
+                        }
+                        @if (r.quote) {
+                          <blockquote class="quote-block">“{{ r.quote }}”</blockquote>
+                        }
+                        @if (r.note) {
+                          <app-rich-text [text]="r.note" [previewAccess]="richTextPreviewAccess" />
+                        }
+                      </app-knowledge-source>
+                    </li>
+                  }
+                </ol>
+              </section>
+            } @else if (!externalSourceLink(detailMedia(entity)?.sourcePageUrl)) {
+              <p class="text-muted">{{ i18n.t('entity.noSources') }}</p>
+            }
+            @if (detailMedia(entity); as media) {
+              @if (media.source || media.photoBy || media.license || media.sourcePageUrl) {
+                <section class="source-reference source-reference--credit">
+                  <span class="source-reference__icon" aria-hidden="true">
+                    <svg class="source-reference__symbol" viewBox="0 0 32 32">
+                      <path
+                        class="entity-information__icon-shape"
+                        d="M6 5h20a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"
+                      />
+                      <path
+                        class="entity-information__icon-detail"
+                        d="M8 29h18M20 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"
+                      />
+                      <path d="m4 22 8-9 8 9m-3-3 5-5 6 7" />
+                    </svg>
+                  </span>
+                  <div class="source-reference__content">
+                    <span class="source-reference__type">{{ i18n.t('entity.imageCredit') }}</span>
+                    @if (media.source) {
+                      <strong>{{ media.source }}</strong>
+                    }
+                    @if (media.photoBy) {
+                      <p>{{ media.photoBy }}</p>
+                    }
+                    @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                      <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                        i18n.t('entity.imageSource')
+                      }}</a>
+                    }
+                    @if (media.license) {
+                      <p>{{ i18n.t('graph.license') }}: {{ media.license }}</p>
+                    }
+                  </div>
+                </section>
+              }
+            }
+          </div>
+        </section>
+      }
+      @if (isMobileViewport && !isArticle(entity) && !workspaceFocused && renderGraph) {
+        <app-entity-connections-preview
+          [entity]="entity"
+          [image]="visualUrl(entity)"
+          (openMap)="openMobileWorkspace('graph')"
+        />
+      }
+    </div>
+  </div>
+}

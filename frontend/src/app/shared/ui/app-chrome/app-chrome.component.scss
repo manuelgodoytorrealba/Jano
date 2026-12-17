@@ -1,0 +1,1764 @@
+:host {
+  display: contents;
+}
+
+:host-context(.app-stage-immersive)
+  :is(.app-chrome__header, .app-chrome__header-toggle, .app-chrome__utility) {
+  display: none !important;
+}
+
+.app-chrome__header {
+  position: fixed;
+  z-index: 80;
+  top: calc(var(--app-safe-top) + var(--app-shell-gap));
+  left: calc(var(--app-safe-left) + var(--app-shell-gap));
+  right: calc(var(--app-safe-right) + var(--app-shell-gap) + var(--app-rail-width) + 14px);
+  min-height: var(--app-header-height);
+  padding: 12px 16px;
+  border-radius: var(--radius-2xl);
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr) auto auto auto;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--color-border);
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.08), rgba(242, 241, 238, 0.025)),
+    rgba(20, 20, 20, 0.78);
+  backdrop-filter: blur(18px) saturate(1.02);
+  -webkit-backdrop-filter: blur(18px) saturate(1.02);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(242, 241, 238, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    box-shadow 220ms ease,
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    right 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease,
+    border-color 220ms ease,
+    backdrop-filter 220ms ease,
+    -webkit-backdrop-filter 220ms ease;
+}
+
+.app-chrome__header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 0%, rgba(255, 255, 255, 0.34), transparent 24%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 42%);
+  opacity: 0.92;
+}
+
+.app-chrome__sheet-handle {
+  display: none;
+}
+
+.app-chrome__header--collapsed {
+  transform: translateY(calc(-100% - 18px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-chrome__header--dragging {
+  transition: none;
+}
+
+.app-chrome__header--detail {
+  transform-origin: 50% 0;
+  top: calc(var(--app-safe-top) + var(--app-shell-gap));
+  left: calc(var(--app-safe-left) + var(--app-shell-gap) + 88px);
+  right: calc(var(--app-safe-right) + var(--app-shell-gap) + var(--app-rail-width) + 14px);
+  min-height: var(--app-header-height);
+  padding: 12px 16px;
+  border-radius: var(--radius-2xl);
+  grid-template-columns: auto minmax(320px, 1fr) auto auto;
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.065), rgba(242, 241, 238, 0.02)),
+    rgba(20, 20, 20, 0.68);
+  backdrop-filter: blur(16px) saturate(1.02);
+  -webkit-backdrop-filter: blur(16px) saturate(1.02);
+  border-color: var(--color-border);
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(242, 241, 238, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.app-chrome__header--admin {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.app-chrome__header--detail .app-chrome__header-toggle--close,
+.app-chrome__header--detail + .app-chrome__header-toggle--open {
+  display: inline-flex;
+}
+
+.app-chrome__header--detail {
+  padding-right: 56px;
+}
+
+.app-chrome__header-toggle {
+  position: fixed;
+  z-index: 92;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(22, 22, 28, 0.28);
+  color: rgba(255, 247, 239, 0.88);
+  backdrop-filter: blur(24px) saturate(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.12);
+  box-shadow:
+    0 18px 42px rgba(17, 15, 12, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.app-chrome__header-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.24);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    rgba(22, 22, 28, 0.32);
+}
+
+.app-chrome__header-toggle:focus-visible {
+  outline: 1px solid rgba(255, 247, 239, 0.3);
+  outline-offset: 3px;
+}
+
+.app-chrome__header-toggle--close {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  padding: 0;
+  line-height: 1;
+}
+
+.app-chrome__close-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
+.app-chrome__header-toggle--open {
+  top: calc(var(--app-safe-top) + var(--app-shell-gap));
+  left: calc(var(--app-safe-left) + var(--app-shell-gap));
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: manipulation;
+}
+
+.app-chrome__header-toggle--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.app-chrome__header--detail + .app-chrome__header-toggle--open {
+  top: calc(var(--app-safe-top) + 24px);
+  left: max(calc(var(--app-safe-left) + 12px), calc(50vw - 960px));
+  width: 44px;
+  height: 44px;
+  border-radius: 18px;
+  transform: none;
+  opacity: 0.82;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(22, 22, 28, 0.24);
+  backdrop-filter: blur(18px) saturate(1.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  box-shadow:
+    0 14px 30px rgba(17, 15, 12, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.app-chrome__header--detail + .app-chrome__header-toggle--open:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.app-chrome__header--detail + .app-chrome__header-toggle--open::after {
+  color: rgba(255, 247, 239, 0.62);
+}
+
+.app-chrome__header--detail + .app-chrome__header-toggle--open .app-chrome__header-toggle-bars {
+  gap: 5px;
+}
+
+.app-chrome__header--detail
+  + .app-chrome__header-toggle--open
+  .app-chrome__header-toggle-bars
+  span {
+  width: 18px;
+  height: 1.6px;
+  opacity: 0.82;
+}
+
+.app-chrome__header--detail
+  + .app-chrome__header-toggle--open
+  .app-chrome__header-toggle-bars
+  span:nth-child(2) {
+  width: 18px;
+}
+
+.app-chrome__header--detail
+  + .app-chrome__header-toggle--open
+  .app-chrome__header-toggle-bars
+  span:nth-child(3) {
+  width: 18px;
+}
+
+.app-chrome__header-toggle-bars {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.app-chrome__header-toggle-bars span {
+  display: block;
+  width: 22px;
+  height: 1.8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.app-chrome__header-toggle-bars span:nth-child(2) {
+  width: 16px;
+}
+
+.app-chrome__header-toggle-bars span:nth-child(3) {
+  width: 10px;
+}
+
+.app-chrome__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+  border-radius: 20px;
+  cursor: pointer;
+  text-decoration: none;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 160ms ease,
+    filter 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-chrome__brand:hover .app-chrome__brand-mark {
+  filter: brightness(1.06) contrast(1.02);
+  transform: translateY(-1px) scale(1.015);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 30px rgba(23, 19, 15, 0.2);
+}
+
+.app-chrome__brand:active,
+.app-chrome__brand.is-pressing {
+  transform: translateY(1px) scale(0.985);
+}
+
+.app-chrome__brand:active .app-chrome__brand-mark,
+.app-chrome__brand.is-pressing .app-chrome__brand-mark {
+  filter: brightness(0.94) contrast(1.04);
+  transform: translateY(2px) scale(0.94);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.38),
+    0 6px 12px rgba(23, 19, 15, 0.16);
+}
+
+.app-chrome__brand:focus-visible {
+  outline: 2px solid rgba(231, 214, 177, 0.72);
+  outline-offset: 5px;
+}
+
+.app-chrome__brand-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 18px;
+  display: block;
+  box-sizing: border-box;
+  object-fit: contain;
+  background: #191512;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 16px 28px rgba(23, 19, 15, 0.18);
+  transform: translateY(0) scale(1);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.app-chrome__header--detail .app-chrome__brand-copy {
+  display: grid;
+}
+
+.app-chrome__brand-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.app-chrome__brand-name {
+  font-size: 1.08rem;
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+}
+
+.app-chrome__nav {
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  gap: 8px;
+  padding: 0;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+}
+
+.app-chrome__nav-link {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 247, 239, 0.66);
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.app-chrome__nav-link {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  text-decoration: none;
+}
+
+.app-chrome__nav-icon,
+.app-chrome__nav-arrow {
+  display: none;
+}
+
+.app-chrome__nav-link:hover {
+  color: var(--color-text);
+  background: rgba(242, 241, 238, 0.05);
+}
+
+.app-chrome__nav-link:active,
+.app-chrome__utility-btn:active {
+  transform: scale(0.97);
+}
+
+.app-chrome__nav-link.is-active {
+  color: var(--color-text);
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.2), rgba(242, 241, 238, 0.07)),
+    rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 18px rgba(0, 0, 0, 0.14);
+}
+
+.app-chrome__account {
+  position: relative;
+  z-index: 2;
+}
+
+.app-chrome__account-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-chrome__preferences {
+  display: none;
+}
+
+.app-chrome__auth-link {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.94);
+  background: rgba(5, 5, 6, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+  font-weight: 700;
+  transition:
+    transform var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.app-chrome__auth-link:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-chrome__auth-link:active {
+  transform: scale(0.98);
+}
+
+.app-chrome__auth-link:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.88);
+  outline-offset: 3px;
+}
+
+.app-chrome__auth-link--register {
+  min-width: 154px;
+  border-color: transparent;
+  color: #080808;
+  background: #f4f3f1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+.app-chrome__auth-link--register:hover {
+  border-color: transparent;
+  background: #fff;
+}
+
+.app-chrome__account-trigger {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.12);
+  color: rgba(255, 247, 239, 0.86);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-chrome__account-trigger:hover,
+.app-chrome__account-trigger.is-open {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.app-chrome__account-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.app-chrome__account-chevron {
+  font-size: 1.1rem;
+  opacity: 0.72;
+}
+
+.app-chrome__account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 232px;
+  display: grid;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(19, 19, 23, 0.92);
+}
+
+.app-chrome__account-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: rgba(255, 247, 239, 0.8);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.app-chrome__account-menu :is(a, button):hover,
+.app-chrome__account-menu :is(a, button):focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text);
+  outline: none;
+}
+
+.app-chrome__nav-link.is-placeholder,
+.app-chrome__utility-btn.is-placeholder {
+  opacity: 0.7;
+}
+
+.app-chrome__utility {
+  --active-index: 0;
+  position: fixed;
+  z-index: 79;
+  top: 50dvh;
+  top: calc(var(--app-viewport-height) / 2);
+  right: calc(var(--app-safe-right) + var(--app-shell-gap));
+  transform: translateY(-50%);
+  width: var(--app-rail-width);
+  padding: 10px 0;
+  border-radius: 999px;
+  display: grid;
+  position: fixed;
+  justify-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.08), rgba(242, 241, 238, 0.025)),
+    rgba(20, 20, 20, 0.78);
+  backdrop-filter: blur(18px) saturate(1.02);
+  -webkit-backdrop-filter: blur(18px) saturate(1.02);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background 220ms ease;
+}
+
+.app-chrome__utility--hidden {
+  display: none;
+}
+
+.app-chrome__utility--contextual {
+  box-shadow:
+    0 28px 72px rgba(17, 15, 12, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.app-chrome__utility-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 10px;
+  left: calc((100% - 52px) / 2);
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 46% 32%, rgba(255, 255, 255, 0.18), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.105), rgba(255, 255, 255, 0.035)),
+    rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.055),
+    0 14px 26px rgba(12, 11, 10, 0.18);
+  transform: translateY(calc(var(--active-index) * 62px));
+  transition:
+    transform 380ms cubic-bezier(0.2, 0.82, 0.2, 1),
+    opacity 220ms ease,
+    background 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+  will-change: transform;
+  opacity: 0;
+}
+
+.app-chrome__utility.has-active .app-chrome__utility-indicator {
+  opacity: 0.92;
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-indicator {
+  display: none;
+}
+
+.app-chrome__utility::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.014));
+  opacity: 0.72;
+}
+
+.app-chrome__utility-btn {
+  position: relative;
+  z-index: 1;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 247, 239, 0.86);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 22px rgba(48, 39, 21, 0.08);
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.82, 0.2, 1),
+    box-shadow 260ms ease,
+    background 260ms ease,
+    border-color 260ms ease,
+    color 220ms ease,
+    opacity 220ms ease;
+}
+
+.app-chrome__utility-btn:hover,
+.app-chrome__utility-btn.is-active {
+  transform: translateY(-2px) scale(1.015);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 16px 28px rgba(48, 39, 21, 0.12);
+}
+
+.app-chrome__utility-btn.is-active {
+  transform: none;
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: rgba(255, 250, 242, 0.98);
+}
+
+.app-chrome__utility-btn.is-active .app-chrome__utility-icon {
+  transform: scale(1.03);
+}
+
+.app-chrome__utility-btn.is-busy {
+  opacity: 0.92;
+}
+
+.app-chrome__utility-btn.is-busy .app-chrome__utility-icon {
+  animation: app-chrome-save-breathe 960ms ease-in-out infinite;
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-btn[data-action='save'].is-active {
+  transform: translateY(-1px) scale(1.035);
+  border-color: rgba(232, 234, 232, 0.5);
+  background:
+    radial-gradient(circle at 45% 24%, rgba(255, 255, 255, 0.3), transparent 48%),
+    linear-gradient(180deg, rgba(104, 107, 108, 0.58), rgba(37, 38, 39, 0.64)),
+    rgba(42, 43, 44, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 18px 34px rgba(0, 0, 0, 0.3);
+}
+
+.app-chrome__utility-icon {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.82, 0.2, 1),
+    filter 260ms ease,
+    color 220ms ease;
+}
+
+.app-chrome__detail-icon {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  color: rgba(255, 247, 239, 0.9);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.16)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.23));
+}
+
+.app-chrome__utility-btn:hover .app-chrome__detail-icon,
+.app-chrome__utility-btn.is-active .app-chrome__detail-icon {
+  color: rgba(255, 250, 242, 0.97);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.29));
+}
+
+.app-chrome__detail-icon--save {
+  width: 29px;
+  height: 29px;
+}
+
+.app-chrome__detail-save-mark {
+  opacity: 0.5;
+  transition:
+    opacity 260ms ease,
+    filter 260ms ease;
+}
+
+.app-chrome__utility-btn[data-action='save'].is-active .app-chrome__detail-save-mark {
+  opacity: 1;
+  filter: drop-shadow(0 0 12px rgba(226, 229, 228, 0.14));
+}
+
+.app-chrome__detail-share-link {
+  fill: none;
+  stroke: url(#detailShareGlass);
+  stroke-width: 2.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.86;
+}
+
+.app-chrome__detail-focus-ring {
+  fill: none;
+  stroke: url(#detailFocusGlass);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+
+.app-chrome__detail-focus-ticks {
+  fill: none;
+  stroke: url(#detailFocusGlass);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.app-chrome__detail-locale {
+  color: rgba(255, 247, 239, 0.92);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+:is(
+  .app-chrome__utility-icon--profile-glass,
+  .app-chrome__utility-icon--space-glass,
+  .app-chrome__utility-icon--articles-glass,
+  .app-chrome__utility-icon--admin-glass,
+  .app-chrome__utility-icon--settings-glass
+) {
+  overflow: visible;
+  color: rgba(255, 247, 239, 0.9);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.16)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.23));
+}
+
+.app-chrome__utility-icon--profile-glass,
+.app-chrome__utility-icon--admin-glass {
+  width: 29px;
+  height: 29px;
+}
+
+.app-chrome__utility-icon--space-glass {
+  width: 27px;
+  height: 27px;
+}
+
+.app-chrome__utility-icon--articles-glass {
+  width: 28px;
+  height: 28px;
+}
+
+.app-chrome__utility-icon--settings-glass {
+  width: 30px;
+  height: 30px;
+}
+
+.app-chrome__settings-gear-hole {
+  fill: rgba(34, 35, 34, 0.72);
+  stroke: rgba(255, 247, 239, 0.28);
+  stroke-width: 0.7;
+}
+
+.app-chrome__utility-btn:is(:hover, .is-active)
+  :is(
+    .app-chrome__utility-icon--profile-glass,
+    .app-chrome__utility-icon--space-glass,
+    .app-chrome__utility-icon--articles-glass,
+    .app-chrome__utility-icon--admin-glass,
+    .app-chrome__utility-icon--settings-glass
+  ) {
+  color: rgba(255, 250, 242, 0.96);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.29));
+}
+
+.app-chrome__utility--contextual {
+  border-color: rgba(214, 216, 214, 0.18);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.095), transparent 34%),
+    linear-gradient(180deg, rgba(78, 82, 84, 0.28), rgba(20, 21, 22, 0.78)), rgba(18, 19, 20, 0.72);
+  box-shadow:
+    0 28px 76px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-btn {
+  border-color: rgba(218, 220, 218, 0.08);
+  background:
+    radial-gradient(circle at 44% 28%, rgba(255, 255, 255, 0.1), transparent 58%),
+    linear-gradient(180deg, rgba(69, 72, 73, 0.32), rgba(24, 25, 26, 0.42));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 13px 24px rgba(0, 0, 0, 0.2);
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-btn:hover {
+  border-color: rgba(232, 233, 230, 0.16);
+  background:
+    radial-gradient(circle at 44% 28%, rgba(255, 255, 255, 0.14), transparent 58%),
+    linear-gradient(180deg, rgba(82, 85, 86, 0.36), rgba(30, 31, 32, 0.46));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 16px 28px rgba(0, 0, 0, 0.24);
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-btn[data-action='save'].is-active {
+  transform: translateY(-1px) scale(1.035);
+  border-color: rgba(232, 234, 232, 0.5);
+  background:
+    radial-gradient(circle at 45% 24%, rgba(255, 255, 255, 0.3), transparent 48%),
+    linear-gradient(180deg, rgba(104, 107, 108, 0.58), rgba(37, 38, 39, 0.64)),
+    rgba(42, 43, 44, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 18px 34px rgba(0, 0, 0, 0.3);
+}
+
+.app-chrome__utility--contextual .app-chrome__utility-btn[data-action='save'].is-active:active {
+  transform: translateY(2px) scale(0.965);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 7px 14px rgba(0, 0, 0, 0.24);
+}
+
+.app-chrome__utility--contextual
+  .app-chrome__utility-btn[data-action='save'].is-active
+  .app-chrome__detail-save-mark {
+  opacity: 1;
+  filter: brightness(1.18) contrast(1.08) saturate(0.16)
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.3)) drop-shadow(0 8px 15px rgba(0, 0, 0, 0.28));
+}
+
+@keyframes app-chrome-save-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    filter: drop-shadow(0 0 0 rgba(232, 235, 234, 0));
+  }
+
+  50% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 10px rgba(232, 235, 234, 0.18));
+  }
+}
+
+:host-context([data-theme='light']) {
+  .app-chrome__header,
+  .app-chrome__header--detail,
+  .app-chrome__utility {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.36));
+    box-shadow:
+      0 24px 64px rgba(31, 28, 23, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  }
+
+  .app-chrome__header-toggle,
+  .app-chrome__header--detail + .app-chrome__header-toggle--open {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: rgba(255, 255, 255, 0.46);
+    color: rgba(24, 22, 19, 0.78);
+  }
+
+  .app-chrome__utility-btn {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--color-text);
+  }
+
+  .app-chrome__nav {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .app-chrome__nav-link {
+    color: rgba(28, 27, 24, 0.74);
+  }
+
+  .app-chrome__nav-link:hover,
+  .app-chrome__nav-link.is-active {
+    color: rgba(20, 19, 17, 0.96);
+    border-color: rgba(36, 34, 30, 0.16);
+    background: rgba(48, 45, 39, 0.1);
+  }
+
+  .app-chrome__nav-indicator,
+  .app-chrome__utility-indicator {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: rgba(22, 20, 18, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 10px 24px rgba(31, 28, 23, 0.12);
+  }
+
+  .app-chrome__utility-btn {
+    color: rgba(38, 38, 34, 0.78);
+  }
+
+  .app-chrome__utility {
+    border-color: rgba(28, 27, 24, 0.18);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(238, 238, 230, 0.34)),
+      rgba(198, 199, 190, 0.44);
+    box-shadow:
+      0 24px 64px rgba(31, 28, 23, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      inset 0 -1px 0 rgba(64, 62, 56, 0.08);
+  }
+
+  .app-chrome__utility::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(75, 73, 66, 0.035));
+    opacity: 0.72;
+  }
+
+  .app-chrome__utility-indicator {
+    border-color: rgba(42, 40, 35, 0.24);
+    background:
+      radial-gradient(circle at 45% 30%, rgba(255, 255, 255, 0.58), transparent 56%),
+      linear-gradient(180deg, rgba(246, 246, 239, 0.62), rgba(190, 192, 181, 0.38)),
+      rgba(180, 182, 172, 0.46);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      inset 0 -1px 0 rgba(38, 36, 31, 0.12),
+      0 12px 26px rgba(42, 40, 34, 0.16);
+  }
+
+  .app-chrome__utility-btn:hover,
+  .app-chrome__utility-btn.is-active {
+    color: rgba(24, 23, 20, 0.92);
+    border-color: rgba(44, 42, 37, 0.2);
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  :is(
+    .app-chrome__utility-icon--profile-glass,
+    .app-chrome__utility-icon--space-glass,
+    .app-chrome__utility-icon--articles-glass,
+    .app-chrome__utility-icon--admin-glass,
+    .app-chrome__utility-icon--settings-glass,
+    .app-chrome__detail-icon
+  ) {
+    color: rgba(12, 12, 10, 0.98);
+    filter: brightness(0.46) contrast(1.82) saturate(0.82)
+      drop-shadow(0 1px 0 rgba(255, 255, 255, 0.34)) drop-shadow(0 7px 12px rgba(29, 27, 23, 0.34));
+  }
+
+  .app-chrome__utility-btn:is(:hover, .is-active)
+    :is(
+      .app-chrome__utility-icon--profile-glass,
+      .app-chrome__utility-icon--space-glass,
+      .app-chrome__utility-icon--articles-glass,
+      .app-chrome__utility-icon--admin-glass,
+      .app-chrome__utility-icon--settings-glass,
+      .app-chrome__detail-icon
+    ) {
+    color: rgba(7, 7, 6, 1);
+    filter: brightness(0.4) contrast(2) saturate(0.82)
+      drop-shadow(0 1px 0 rgba(255, 255, 255, 0.38)) drop-shadow(0 8px 14px rgba(24, 23, 20, 0.38));
+  }
+
+  .app-chrome__settings-gear-hole {
+    fill: rgba(202, 204, 196, 0.82);
+    stroke: rgba(34, 33, 29, 0.18);
+    stroke-width: 0.45;
+  }
+
+  .app-chrome__detail-save-mark {
+    opacity: 0.9;
+  }
+
+  .app-chrome__preferences {
+    border-color: rgba(24, 22, 19, 0.12);
+  }
+
+  .app-chrome__preference-label {
+    color: rgba(24, 22, 19, 0.56);
+  }
+
+  .app-chrome__preference-toggle {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: rgba(24, 22, 19, 0.04);
+  }
+
+  .app-chrome__preference-toggle button {
+    color: rgba(24, 22, 19, 0.56);
+  }
+
+  .app-chrome__preference-toggle button.is-active {
+    background: rgba(24, 22, 19, 0.12);
+    color: rgba(24, 22, 19, 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .app-chrome__utility-btn[data-action='save'] {
+    color: rgba(28, 27, 24, 0.92);
+  }
+
+  .app-chrome__utility-btn[data-action='appearance'] .app-chrome__detail-icon,
+  .app-chrome__detail-locale {
+    color: rgba(20, 21, 20, 0.92);
+    filter: none;
+  }
+
+  .app-chrome__detail-locale {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.58);
+  }
+
+  .app-chrome__utility--contextual {
+    border-color: rgba(42, 43, 41, 0.16);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.82), transparent 34%),
+      linear-gradient(180deg, rgba(246, 247, 245, 0.68), rgba(190, 192, 188, 0.54)),
+      rgba(214, 215, 211, 0.58);
+    box-shadow:
+      0 24px 62px rgba(40, 42, 42, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.86),
+      inset 0 -1px 0 rgba(58, 60, 58, 0.11);
+  }
+
+  .app-chrome__utility--contextual .app-chrome__utility-btn {
+    border-color: rgba(50, 51, 49, 0.1);
+    background:
+      radial-gradient(circle at 45% 26%, rgba(255, 255, 255, 0.78), transparent 58%),
+      linear-gradient(180deg, rgba(244, 245, 242, 0.68), rgba(205, 207, 202, 0.5));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.76),
+      inset 0 -1px 0 rgba(54, 56, 54, 0.1),
+      0 12px 23px rgba(41, 43, 42, 0.13);
+  }
+
+  .app-chrome__utility--contextual .app-chrome__utility-btn[data-action='save'].is-active {
+    transform: translateY(-1px) scale(1.035);
+    border-color: rgba(60, 62, 60, 0.38);
+    background:
+      radial-gradient(circle at 45% 24%, rgba(255, 255, 255, 0.9), transparent 48%),
+      linear-gradient(180deg, rgba(236, 237, 233, 0.82), rgba(178, 181, 176, 0.64)),
+      rgba(201, 203, 198, 0.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      inset 0 -1px 0 rgba(54, 56, 54, 0.18),
+      0 0 0 1px rgba(36, 38, 36, 0.08),
+      0 18px 34px rgba(42, 44, 43, 0.22);
+  }
+
+  .app-chrome__utility-btn[data-action='save'].is-active .app-chrome__detail-save-mark {
+    opacity: 1;
+    filter: brightness(0.58) contrast(1.8) saturate(0.08)
+      drop-shadow(0 1px 0 rgba(255, 255, 255, 0.42)) drop-shadow(0 8px 14px rgba(42, 44, 43, 0.26));
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1400px) {
+  .app-chrome__header {
+    padding: 10px 12px;
+    gap: 10px;
+    grid-template-columns: auto minmax(140px, 1fr) auto auto auto;
+  }
+
+  .app-chrome__header--detail {
+    padding: 10px 56px 10px 12px;
+  }
+
+  .app-chrome__header--admin {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .app-chrome__brand {
+    gap: 10px;
+  }
+
+  .app-chrome__brand-mark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 16px;
+  }
+
+  .app-chrome__brand-name {
+    font-size: 0.98rem;
+    letter-spacing: 0.035em;
+  }
+
+  .app-chrome__nav {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .app-chrome__nav-link {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 0.875rem;
+  }
+
+  .app-chrome__account-actions {
+    gap: 8px;
+  }
+
+  .app-chrome__auth-link {
+    padding: 0 14px;
+    font-size: 0.875rem;
+  }
+
+  .app-chrome__auth-link--register {
+    min-width: 0;
+  }
+
+  .app-chrome__account-trigger > span:first-of-type {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-chrome__header {
+    grid-template-columns: auto minmax(180px, 1fr) auto auto;
+    padding-right: 56px;
+  }
+
+  .app-chrome__header--detail {
+    left: calc(var(--app-shell-gap) + 68px);
+    right: var(--app-shell-gap);
+    grid-template-columns: auto minmax(180px, 1fr) auto auto;
+  }
+
+  .app-chrome__header--detail .app-chrome__nav {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .app-chrome__nav {
+    order: 4;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-chrome__header-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-chrome__header {
+    left: calc(var(--app-safe-left) + var(--app-shell-gap));
+    right: calc(var(--app-safe-right) + var(--app-shell-gap));
+    padding: 8px 10px 10px;
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+    gap: 8px;
+  }
+
+  .app-chrome__header--detail {
+    left: calc(var(--app-safe-left) + var(--app-shell-gap));
+    right: calc(var(--app-safe-right) + var(--app-shell-gap));
+    top: calc(var(--app-safe-top) + var(--app-shell-gap));
+    padding-top: 12px;
+    padding-right: 86px;
+  }
+
+  .app-chrome__header--detail + .app-chrome__header-toggle--open {
+    top: calc(var(--app-safe-top) + var(--app-shell-gap));
+    left: calc(var(--app-safe-left) + var(--app-shell-gap));
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 16px;
+    gap: 0;
+    justify-content: center;
+    align-items: center;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+      rgba(18, 18, 24, 0.18);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 14px 28px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .app-chrome__header--detail + .app-chrome__header-toggle--open .app-chrome__header-toggle-bars {
+    gap: 5px;
+  }
+
+  .app-chrome__brand,
+  app-global-search,
+  .app-chrome__nav,
+  .app-chrome__account {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .app-chrome__brand {
+    justify-self: start;
+  }
+
+  .app-chrome__account {
+    justify-self: end;
+  }
+
+  .app-chrome__account .app-chrome__auth-link {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+  }
+
+  .app-chrome__account .app-chrome__auth-link--register {
+    min-width: 138px;
+  }
+
+  .app-chrome__utility {
+    top: auto;
+    bottom: calc(var(--app-safe-bottom) + 2px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    padding: 6px;
+    gap: 8px;
+    grid-auto-flow: column;
+    grid-auto-columns: 48px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-chrome__utility-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .app-chrome__utility-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .app-chrome__utility-indicator {
+    top: 6px;
+    left: 6px;
+    width: 48px;
+    height: 48px;
+    transform: translateX(calc(var(--active-index) * 56px));
+  }
+
+  .app-chrome__utility-btn.is-active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .app-chrome__header-toggle--close {
+    top: 10px;
+    right: 18px;
+    width: 42px;
+    height: 42px;
+    border-radius: 16px;
+    z-index: 94;
+  }
+
+  .app-chrome__header-toggle--open {
+    left: auto;
+    right: calc(var(--app-safe-right) + var(--app-shell-gap));
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+  }
+
+  .app-chrome__header-toggle-bars {
+    gap: 5px;
+  }
+
+  .app-chrome__header-toggle-bars span {
+    width: 22px;
+    height: 1.8px;
+  }
+
+  .app-chrome__header--detail
+    + .app-chrome__header-toggle--open
+    .app-chrome__header-toggle-bars
+    span {
+    width: 22px;
+    height: 1.8px;
+    border-radius: 999px;
+    opacity: 0.88;
+  }
+
+  .app-chrome__header-toggle-bars span:nth-child(2) {
+    width: 22px;
+  }
+
+  .app-chrome__header-toggle-bars span:nth-child(3) {
+    width: 22px;
+  }
+
+  .app-chrome__header--detail
+    + .app-chrome__header-toggle--open
+    .app-chrome__header-toggle-bars
+    span:nth-child(2),
+  .app-chrome__header--detail
+    + .app-chrome__header-toggle--open
+    .app-chrome__header-toggle-bars
+    span:nth-child(3) {
+    width: 22px;
+  }
+
+  .app-chrome__utility--contextual .app-chrome__utility-btn[data-action='focus'] {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1180px) and (orientation: landscape) and (pointer: coarse) and (hover: none) {
+  .app-chrome__header-toggle--close {
+    top: calc(var(--app-shell-gap) + 12px);
+    right: calc(var(--app-shell-gap) + 14px);
+  }
+}
+
+@media (max-width: 620px) {
+  .app-chrome__header {
+    top: auto;
+    bottom: calc(var(--app-safe-bottom) + 12px);
+    box-shadow: none;
+    padding: 40px 20px 16px;
+    gap: 16px;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 32px;
+  }
+
+  .app-chrome__sheet-handle {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 8px;
+    border: 0;
+    border-radius: 32px 32px 0 0;
+    background: transparent;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .app-chrome__sheet-handle span {
+    display: block;
+    margin: 0 auto;
+    width: 72px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .app-chrome__sheet-handle:active {
+    cursor: grabbing;
+  }
+
+  .app-chrome__header--collapsed {
+    transform: translateY(calc(100% + 28px));
+  }
+
+  .app-chrome__header-toggle--close {
+    display: none;
+  }
+
+  .app-chrome__brand {
+    gap: 16px;
+    padding-right: 72px;
+  }
+
+  .app-chrome__brand-mark {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    border-radius: 22px;
+  }
+
+  .app-chrome__brand-name {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__nav {
+    display: none;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) {
+    inset-inline: var(--app-search-inset, 10px);
+    top: var(--app-search-top, calc(var(--app-safe-top) + 6px));
+    bottom: auto;
+    height: var(
+      --app-search-height,
+      calc(var(--app-visual-viewport-height) - var(--app-safe-top) - 12px)
+    );
+    grid-template-rows: var(--app-search-grid-rows, auto minmax(0, 1fr));
+    gap: var(--app-search-gap, 12px);
+    padding: var(--app-search-padding, 44px 20px 12px);
+    overflow: hidden;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__sheet-handle {
+    top: 4px;
+    display: var(--app-search-brand-display, block);
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__brand {
+    display: var(--app-search-brand-display, flex);
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+    padding: 0 52px;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__brand-mark {
+    display: none;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__brand-name {
+    font-family: var(--font-sans);
+    font-size: 1.45rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+  }
+
+  app-global-search.search-open {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__account,
+  .app-chrome__header:has(app-global-search.search-open) .app-chrome__preferences {
+    display: none;
+  }
+
+  .app-chrome__nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+    gap: 4px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app-chrome__account {
+    order: 5;
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-chrome__account-actions {
+    display: grid;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 8px 8px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .app-chrome__account .app-chrome__auth-link {
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .app-chrome__account .app-chrome__auth-link:hover,
+  .app-chrome__account .app-chrome__auth-link:focus-visible {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.045);
+    outline: none;
+    transform: none;
+  }
+
+  .app-chrome__account .app-chrome__auth-link--register {
+    min-width: 0;
+    color: rgba(255, 255, 255, 0.86);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app-chrome__auth-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .app-chrome__auth-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .app-chrome__preferences {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+
+  .app-chrome__preference-row {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 42px;
+  }
+
+  .app-chrome__preference-label {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .app-chrome__preference-toggle {
+    width: 148px;
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .app-chrome__preference-toggle button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.58);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .app-chrome__preference-toggle button.is-active {
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.96);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .app-chrome__preference-toggle button:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.7);
+    outline-offset: 2px;
+  }
+
+  .app-chrome__nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-chrome__nav-link {
+    min-height: 48px;
+    height: 48px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    justify-content: stretch;
+    border-radius: 18px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(245, 241, 235, 0.84);
+    font-size: 1rem;
+    font-weight: 560;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+    text-align: left;
+    box-shadow: none;
+  }
+
+  .app-chrome__nav-link:hover {
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  .app-chrome__nav-link.is-active {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 249, 243, 0.98);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .app-chrome__nav-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .app-chrome__nav-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .app-chrome__nav-arrow {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 1.8rem;
+    font-weight: 300;
+    line-height: 0.7;
+  }
+
+  .app-chrome__nav-link:not(.is-active) .app-chrome__nav-icon,
+  .app-chrome__nav-link:not(.is-active) .app-chrome__nav-arrow {
+    color: rgba(255, 255, 255, 0.58);
+  }
+}
+
+.app-chrome__header--detail:has(.app-chrome__detail-preferences) {
+  right: var(--detail-chrome-inset);
+  left: var(--detail-chrome-inset);
+  grid-template-columns: auto minmax(140px, 1fr) auto auto auto;
+  gap: 10px;
+}
+.app-chrome__detail-preferences {
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 1024px) {
+  .app-chrome__header:has(.app-chrome__detail-preferences) {
+    grid-template-columns: auto minmax(120px, 1fr) auto auto;
+  }
+  .app-chrome__header:has(.app-chrome__detail-preferences) .app-chrome__nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 860px) {
+  .app-chrome__header:has(.app-chrome__detail-preferences) {
+    left: var(--app-shell-gap);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-chrome__header:has(.app-chrome__detail-preferences) .app-chrome__nav {
+    grid-row: auto;
+  }
+}
+
+.app-chrome__detail-preferences button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app-chrome__header--detail + .app-chrome__header-toggle--open {
+  left: auto;
+  right: calc(var(--app-safe-right) + var(--app-shell-gap));
+}
+
+@media (max-width: 860px) {
+  .app-chrome__detail-preferences {
+    display: none;
+  }
+}

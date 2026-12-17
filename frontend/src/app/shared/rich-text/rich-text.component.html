@@ -1,0 +1,225 @@
+<div
+  #editor
+  class="rt"
+  [class.rt-editable]="editable"
+  [attr.contenteditable]="editable ? 'true' : null"
+  [attr.data-placeholder]="placeholder"
+  [attr.role]="editable ? 'textbox' : null"
+  [attr.aria-multiline]="editable ? 'true' : null"
+  [attr.aria-label]="editable ? i18n.t('richText.editorAria') : null"
+  [attr.tabindex]="editable ? 0 : null"
+  (input)="onInput($event)"
+  (paste)="onPaste($event)"
+  (click)="onEditorClick($event)"
+  (keydown)="onEditorKeydown($event)"
+  (keyup)="captureSelection(); updateFormatState()"
+  (mouseup)="captureSelection(); updateFormatState()"
+>
+  @for (block of blocks; track $index; let blockIndex = $index) {
+    @if (block.kind === 'heading' && block.level === 1) {
+      <h1 class="rt-block rt-h1">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </h1>
+    } @else if (block.kind === 'heading' && block.level === 2) {
+      <h2 class="rt-block rt-h2">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </h2>
+    } @else if (block.kind === 'heading' && block.level === 3) {
+      <h3 class="rt-block rt-h3">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </h3>
+    } @else if (block.kind === 'lead') {
+      <p class="rt-block rt-lead">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </p>
+    } @else if (block.kind === 'quote') {
+      <blockquote class="rt-block rt-quote">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </blockquote>
+    } @else if (block.kind === 'list' && block.ordered) {
+      <ol class="rt-block rt-list">
+        @for (item of block.items; track $index; let itemIndex = $index) {
+          <li>
+            <ng-container
+              *ngTemplateOutlet="
+                inlineTokens;
+                context: { $implicit: item, keyPrefix: blockIndex + ':' + itemIndex }
+              "
+            />
+          </li>
+        }
+      </ol>
+    } @else if (block.kind === 'list') {
+      <ul class="rt-block rt-list">
+        @for (item of block.items; track $index; let itemIndex = $index) {
+          <li>
+            <ng-container
+              *ngTemplateOutlet="
+                inlineTokens;
+                context: { $implicit: item, keyPrefix: blockIndex + ':' + itemIndex }
+              "
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="rt-block rt-paragraph">
+        <ng-container
+          *ngTemplateOutlet="
+            inlineTokens;
+            context: { $implicit: block.tokens, keyPrefix: blockIndex }
+          "
+        />
+      </p>
+    }
+  }
+</div>
+
+@if (entityPickerOpen()) {
+  <section
+    class="entity-picker"
+    [style.top.px]="entityPickerTop()"
+    [style.left.px]="entityPickerLeft()"
+    [attr.aria-label]="i18n.t('richText.linkEntity')"
+  >
+    <header>
+      <strong>{{ i18n.t('richText.linkEntity') }}</strong>
+      <button
+        type="button"
+        [attr.aria-label]="i18n.t('button.close')"
+        (click)="closeEntityPicker()"
+      >
+        ×
+      </button>
+    </header>
+    <input
+      #entitySearch
+      type="search"
+      autocomplete="off"
+      role="combobox"
+      [placeholder]="i18n.t('richText.searchPlaceholder')"
+      [value]="entityQuery()"
+      [attr.aria-expanded]="true"
+      [attr.aria-controls]="'entity-link-results'"
+      (input)="onEntitySearch(entitySearch.value)"
+      (keydown)="onEntityPickerKeydown($event)"
+    />
+    <div id="entity-link-results" class="entity-picker__results" role="listbox">
+      @if (entityLoading()) {
+        <p>{{ i18n.t('richText.searching') }}</p>
+      } @else if (entityResults().length) {
+        @for (entity of entityResults(); track entity.id; let index = $index) {
+          <button
+            type="button"
+            role="option"
+            [class.is-active]="activeEntityIndex() === index"
+            [attr.aria-selected]="activeEntityIndex() === index"
+            (mouseenter)="activeEntityIndex.set(index)"
+            (mousedown)="$event.preventDefault(); chooseEntity(entity)"
+          >
+            <span>{{ entity.title }}</span>
+            <small>{{ entityLabel(entity.type) }}</small>
+          </button>
+        }
+      } @else if (entityQuery().trim()) {
+        <p>{{ i18n.t('richText.noResults') }}</p>
+      } @else {
+        <p>{{ i18n.t('richText.searchHint') }}</p>
+      }
+    </div>
+  </section>
+}
+
+<ng-template #inlineTokens let-tokens let-keyPrefix="keyPrefix">
+  @for (t of tokens; track $index; let tokenIndex = $index) {
+    @if (t.kind === 'text') {
+      <span>{{ t.value }}</span>
+    } @else if (t.kind === 'strong') {
+      <strong>{{ t.value }}</strong>
+    } @else if (t.kind === 'em') {
+      <em>{{ t.value }}</em>
+    } @else if (t.kind === 'external') {
+      @if (editable) {
+        <span>{{ t.raw }}</span>
+      } @else {
+        <a class="link" [href]="t.href" target="_blank" rel="noopener noreferrer">{{ t.label }}</a>
+      }
+    } @else if (t.kind === 'break') {
+      <br />
+    } @else {
+      <span class="link-wrap">
+        <a
+          class="link"
+          [attr.data-entity-slug]="t.slug"
+          [attr.contenteditable]="editable ? 'false' : null"
+          [routerLink]="editable ? null : ['/entity', t.slug]"
+          (click)="onEditableLinkClick($event)"
+          (mouseenter)="onLinkEnter(t.slug, keyPrefix + ':' + tokenIndex)"
+          (focus)="onLinkFocus(t.slug, keyPrefix + ':' + tokenIndex)"
+          (mouseleave)="onLinkLeave()"
+          (blur)="onLinkBlur()"
+        >
+          {{ t.label }}
+        </a>
+
+        @if (openSlug() === t.slug && openPreviewKey() === keyPrefix + ':' + tokenIndex) {
+          <span
+            class="tooltip"
+            role="tooltip"
+            (mouseenter)="onTooltipEnter()"
+            (mouseleave)="onTooltipLeave()"
+          >
+            @if (previewLoading()) {
+              <div class="tt-loading">{{ i18n.t('richText.previewLoading') }}</div>
+            } @else if (preview()) {
+              <div class="tt-title">{{ preview()!.title }}</div>
+
+              <div class="tt-meta">
+                <span>{{ entityLabel(preview()!.type) }}</span>
+              </div>
+
+              @if (preview()!.summary) {
+                <div class="tt-summary">{{ preview()!.summary }}</div>
+              }
+
+              @if (previewImageMedia) {
+                <app-jano-media
+                  class="tt-img"
+                  [media]="previewImageMedia"
+                  usage="thumbnail"
+                  [alt]="preview()!.title"
+                  placeholderMode="none"
+                ></app-jano-media>
+              }
+            }
+          </span>
+        }
+      </span>
+    }
+  }
+</ng-template>

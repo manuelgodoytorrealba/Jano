@@ -1,0 +1,44 @@
+@if (src) {
+  <div class="jano-media__viewport">
+    @for (requestId of [imageRequestId]; track requestId) {
+      <div
+        class="jano-media__reveal"
+        [class.is-ready]="state() === 'ready'"
+        [class.is-priority]="priority === 'high'"
+      >
+        <picture>
+          @if (mediaQuery) {
+            <source
+              [attr.media]="mediaQuery"
+              [attr.srcset]="srcset || imageSrc"
+              [attr.sizes]="srcset ? sizes : null"
+            />
+          }
+          <img
+            #image
+            class="jano-media__img"
+            [attr.data-media-request]="requestId"
+            [src]="mediaQuery ? emptyImage : imageSrc"
+            [attr.srcset]="mediaQuery ? null : srcset"
+            [attr.sizes]="srcset ? sizes : null"
+            [alt]="altText"
+            [attr.loading]="loadingAttr"
+            [attr.fetchpriority]="fetchPriorityAttr"
+            [attr.width]="widthAttr"
+            [attr.height]="heightAttr"
+            decoding="async"
+            [style.object-fit]="objectFit"
+            [style.object-position]="objectPosition"
+            [style.transform-origin]="imageTransformOrigin"
+            [style.transform]="imageTransform"
+            [style.filter]="imageFilter"
+            (load)="onImageLoad($event)"
+            (error)="onImageError($event)"
+          />
+        </picture>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="jano-media__placeholder" aria-hidden="true"></div>
+}

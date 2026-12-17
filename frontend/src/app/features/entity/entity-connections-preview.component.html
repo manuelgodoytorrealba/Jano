@@ -1,0 +1,74 @@
+<section class="connections" aria-labelledby="connections-preview-title">
+  <p class="connections__eyebrow">{{ i18n.t('entity.relations') }}</p>
+  <h2 id="connections-preview-title">
+    {{
+      i18n.t(
+        entity.type === 'FASHION_COLLECTION'
+          ? 'detail.connectionsCollectionTitle'
+          : 'detail.connectionsTitle'
+      )
+    }}
+  </h2>
+  <p class="connections__intro">{{ i18n.t('detail.connectionsIntro') }}</p>
+  @if (loading()) {
+    <p class="connections__status" role="status">{{ i18n.t('detail.connectionsLoading') }}</p>
+  } @else if (connections().length) {
+    <div #map class="connections__map" [attr.aria-label]="i18n.t('entity.connectionMap')">
+      <svg class="connections__lines" aria-hidden="true">
+        @for (path of paths(); track $index) {
+          <path [attr.d]="path" />
+        }
+      </svg>
+      <button
+        class="connections__node connections__center"
+        [style.grid-row]="'1 / span ' + connections().length"
+        type="button"
+        (click)="openMap.emit()"
+        [attr.aria-label]="i18n.t('detail.mobileOpenMap')"
+      >
+        @if (image) {
+          <img class="connections__visual" [src]="image" alt="" loading="lazy" />
+        } @else {
+          <svg
+            class="connections__placeholder connections__visual"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path [attr.d]="symbol(entity.type, entity.kind).path" />
+          </svg>
+        }
+        <span class="connections__name">{{ centerTitle }}</span>
+      </button>
+      @for (item of connections(); track item.node.id; let index = $index) {
+        <a
+          class="connections__node"
+          [style.grid-row]="index + 1"
+          [routerLink]="['/entity', item.node.slug]"
+        >
+          @if (item.node.image) {
+            <img class="connections__visual" [src]="item.node.image" alt="" loading="lazy" />
+          } @else {
+            <svg
+              class="connections__placeholder connections__visual"
+              viewBox="0 0 24 24"
+              [style.color]="symbol(item.node.type, item.node.kind).color"
+              aria-hidden="true"
+            >
+              <path [attr.d]="symbol(item.node.type, item.node.kind).path" />
+            </svg>
+          }
+          <span class="connections__name">{{ item.node.label }}</span>
+          <span class="connections__relation">{{ relationText(item) }}</span>
+        </a>
+      }
+    </div>
+  } @else if (failed()) {
+    <p class="connections__status">{{ i18n.t('detail.connectionsUnavailable') }}</p>
+  }
+  <app-connections-invite
+    class="entity-mobile-map__open"
+    [entities]="connectionCounts(entity).entities"
+    [relations]="connectionCounts(entity).relations"
+    (open)="openMap.emit()"
+  />
+</section>

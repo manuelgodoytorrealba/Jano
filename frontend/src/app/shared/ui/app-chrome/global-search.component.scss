@@ -1,0 +1,927 @@
+:host {
+  display: block;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.app-chrome__search {
+  position: relative;
+  min-width: 0;
+  z-index: 1;
+}
+
+.app-chrome__search-control {
+  position: relative;
+}
+
+.app-chrome__search-back,
+.app-chrome__mobile-search-prelude {
+  display: none;
+}
+
+.app-chrome__search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.app-chrome__search-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.app-chrome__search-submit {
+  display: none;
+}
+
+.app-chrome__search-input.ds-input {
+  height: 48px;
+  padding-left: 20px;
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)),
+    rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 250, 244, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 24px rgba(17, 15, 12, 0.12);
+}
+
+.app-chrome__search-input.ds-input::placeholder {
+  color: rgba(255, 247, 239, 0.54);
+}
+
+.app-chrome__search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Search autocomplete */
+
+/* App Chrome search prelude */
+.app-chrome__search-prelude {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 12;
+  display: grid;
+  gap: 20px;
+  height: auto;
+  max-height: min(700px, calc(100dvh - 164px));
+  width: min(920px, calc(100vw - 32px));
+  padding: 28px;
+  align-content: start;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025)),
+    rgba(20, 20, 20, 0.9);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(242, 241, 238, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.app-chrome__search-prelude-section {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+}
+
+.app-chrome__search-prelude-head h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.app-chrome__search-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.app-chrome__search-category {
+  min-height: 138px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 18px 10px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.98rem;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+.app-chrome__search-category:hover,
+.app-chrome__search-category:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.app-chrome__search-category-icon {
+  width: 30px;
+  height: 30px;
+  place-items: center;
+}
+
+.app-chrome__search-category-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-chrome__search-recent-section {
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.app-chrome__search-recents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.app-chrome__search-recent {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(255, 250, 244, 0.86);
+  font: inherit;
+  cursor: pointer;
+}
+.app-chrome__search-recent:hover,
+.app-chrome__search-recent:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+.app-chrome__search-prompt {
+  margin: 0 -28px -28px;
+  min-height: 76px;
+  padding: 18px 28px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0 0 26px 26px;
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(255, 255, 255, 0.78);
+  text-align: left;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.app-chrome__search-prompt span,
+.app-chrome__search-prompt strong {
+  color: rgba(255, 255, 255, 0.9);
+}
+.app-chrome__search-prompt span {
+  margin-right: 12px;
+  font-size: 1.4rem;
+}
+.app-chrome__search-prompt strong {
+  margin-right: 7px;
+}
+
+.app-chrome__search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 250, 244, 0.82);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.app-chrome__search-input.ds-input:has(~ .app-chrome__search-clear) {
+  padding-right: 44px;
+}
+.app-chrome__search-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.45rem;
+  border-radius: 14px;
+  z-index: 90;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #1c1c1f;
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-chrome__search-state,
+.app-chrome__suggestion {
+  border-radius: 10px;
+  padding: 0.62rem 0.7rem;
+}
+.app-chrome__search-state {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+.app-chrome__suggestion {
+  display: grid;
+  gap: 0.12rem;
+  width: 100%;
+  border: 0;
+  background: #1c1c1f;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-chrome__suggestion:hover,
+.app-chrome__suggestion:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+.app-chrome__suggestion-type {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.app-chrome__suggestion-title {
+  color: rgba(255, 250, 244, 0.96);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.app-chrome__suggestion--search {
+  margin-top: 0.12rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 250, 244, 0.9);
+  font-weight: 700;
+}
+
+.app-chrome__suggestion.is-active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:host-context([data-theme='light']) {
+  .app-chrome__search-input.ds-input {
+    border-color: rgba(24, 22, 19, 0.12);
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--color-text);
+  }
+  .app-chrome__search-input.ds-input::placeholder {
+    color: rgba(24, 22, 19, 0.46);
+  }
+  .app-chrome__search-clear {
+    background: rgba(34, 32, 28, 0.08);
+    color: rgba(24, 22, 19, 0.74);
+  }
+  .app-chrome__search-submit {
+    color: rgba(24, 22, 19, 0.78);
+  }
+}
+
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .app-chrome__search {
+    min-width: 0;
+  }
+
+  .app-chrome__search-prelude {
+    width: min(760px, calc(100vw - 32px));
+    max-width: none;
+    left: 0;
+    right: auto;
+    gap: 16px;
+    padding: 22px;
+    border-radius: 22px;
+  }
+
+  .app-chrome__search-prelude-section {
+    gap: 7px;
+  }
+
+  .app-chrome__search-categories {
+    gap: 10px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .app-chrome__search-category {
+    min-height: 112px;
+    border-radius: 18px;
+    font-size: 0.82rem;
+    padding: 12px 6px;
+  }
+
+  .app-chrome__search-category-icon {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-chrome__search-prelude {
+    left: 0;
+    right: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  :host(.search-open) {
+    display: block;
+    height: 100%;
+    min-height: 0;
+  }
+
+  :host(.search-open) .app-chrome__search {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  :host(.search-open) .app-chrome__search-control {
+    flex: 0 0 auto;
+  }
+
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search {
+    padding-left: 52px;
+  }
+
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search-back {
+    top: 6px;
+  }
+
+  :host-context(.app-keyboard-open) .app-chrome__mobile-search-prelude {
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  :host-context(.app-keyboard-open) .app-chrome__mobile-search-links button {
+    min-height: 56px;
+  }
+
+  :host(.search-open) .app-chrome__search-back {
+    position: absolute;
+    top: -62px;
+    left: 0;
+    z-index: 4;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+  }
+
+  .app-chrome__search-back svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .app-chrome__search-prelude--desktop {
+    display: none;
+  }
+
+  .app-chrome__mobile-search-prelude {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .app-chrome__mobile-search-prelude::-webkit-scrollbar,
+  .app-chrome__mobile-search-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-chrome__mobile-search-filters {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 0 4px 4px 0;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .app-chrome__mobile-search-filters button {
+    min-height: 42px;
+    padding: 0 17px;
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.035);
+    color: rgba(255, 255, 255, 0.76);
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .app-chrome__mobile-search-filters button.is-active {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.96);
+  }
+
+  .app-chrome__mobile-search-links {
+    display: grid;
+    padding: 0 2px;
+  }
+
+  .app-chrome__mobile-search-links button {
+    display: grid;
+    min-height: 68px;
+    grid-template-columns: 28px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 14px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.9);
+    font: inherit;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .app-chrome__mobile-search-links svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .app-chrome__mobile-search-links b {
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 1.65rem;
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  .app-chrome__search-prelude {
+    height: auto;
+    max-height: none;
+    grid-template-rows: none;
+    padding: 16px;
+    overflow: visible;
+  }
+  .app-chrome__search-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-chrome__search-category {
+    min-height: 94px;
+    border-radius: 14px;
+  }
+  .app-chrome__search-prompt {
+    margin: 0 -16px -16px;
+    min-height: 64px;
+    padding: 14px 16px;
+    border-radius: 0 0 18px 18px;
+  }
+  .app-chrome__search-prelude-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .app-chrome__search-icon {
+    display: none;
+  }
+  .app-chrome__search-input.ds-input {
+    height: 56px;
+    padding: 0 62px 0 20px;
+    border-radius: 28px;
+    font-size: 1.1rem;
+  }
+  .app-chrome__search-input.ds-input:has(~ .app-chrome__search-clear) {
+    padding-right: 88px;
+  }
+  .app-chrome__search-clear {
+    right: 46px;
+  }
+  .app-chrome__search-submit {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 250, 244, 0.86);
+    cursor: pointer;
+  }
+  .app-chrome__search-submit svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .app-chrome__search-submit:hover,
+  .app-chrome__search-submit:focus-visible {
+    background: rgba(255, 255, 255, 0.08);
+    outline: none;
+  }
+  .app-chrome__search-suggestions {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    flex: 1 1 auto;
+    margin-top: 12px;
+    max-height: min(42dvh, 19rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .app-chrome__search-input.ds-input {
+    height: 44px;
+    padding-left: 40px;
+    font-size: 0.95rem;
+  }
+
+  .app-chrome__search-input.ds-input::placeholder {
+    font-size: 0.95rem;
+  }
+
+  .app-chrome__search-icon {
+    left: 12px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// Shared surface tokens keep the search panels consistent with the rest of the app.
+.app-chrome__search-prelude,
+.app-chrome__search-suggestions {
+  background: var(--color-surface-solid);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+.app-chrome__search-category,
+.app-chrome__suggestion,
+.app-chrome__search-recent,
+.app-chrome__search-prompt {
+  color: var(--color-text);
+  background: var(--color-surface-strong);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+.app-chrome__search-category:hover,
+.app-chrome__search-category:focus-visible,
+.app-chrome__suggestion:hover,
+.app-chrome__suggestion:focus-visible,
+.app-chrome__suggestion.is-active {
+  background: var(--color-surface-muted);
+  border-color: var(--color-text-muted);
+  transform: none;
+}
+.app-chrome__search-category:focus-visible,
+.app-chrome__suggestion:focus-visible {
+  outline: 2px solid var(--color-text-muted);
+  outline-offset: 2px;
+}
+.app-chrome__search-category-icon {
+  display: grid;
+}
+.app-chrome__search-category-icon svg,
+.app-chrome__suggestion-symbol,
+.app-chrome__search-utility-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-chrome__suggestion:not(.app-chrome__suggestion--search) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+.app-chrome__suggestion-symbol {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+.app-chrome__suggestion-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.app-chrome__suggestion-title {
+  color: var(--color-text);
+  font-weight: 500;
+}
+.app-chrome__category-arrow {
+  color: var(--color-text-muted);
+}
+.app-chrome__search-prompt span,
+.app-chrome__search-prompt strong {
+  color: var(--color-text-soft);
+}
+.app-chrome__search-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+@media (min-width: 1201px) {
+  .app-chrome__search-prelude {
+    width: min(680px, calc(100vw - 240px));
+    padding: 22px;
+    gap: 20px;
+    border-radius: 22px;
+    overflow-y: auto;
+  }
+  .app-chrome__search-prelude-head h2 {
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--color-text-soft);
+  }
+  .app-chrome__search-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .app-chrome__search-category {
+    min-height: 62px;
+    grid-template-columns: 28px 1fr auto;
+    justify-items: start;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 13px;
+    text-align: left;
+    font-size: 15px;
+  }
+  .app-chrome__search-category-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .app-chrome__search-prompt {
+    margin: 0;
+    padding: 14px;
+    min-height: 52px;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+  .app-chrome__search-recent-section {
+    padding-top: 16px;
+    border-color: var(--color-border);
+  }
+}
+
+.app-chrome__search-utility-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.app-chrome__search-recent:focus-visible,
+.app-chrome__search-prompt:focus-visible {
+  outline: 2px solid var(--color-text-muted);
+  outline-offset: 2px;
+}
+.app-chrome__search-recent {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 10px 16px;
+}
+@media (max-width: 1200px) {
+  .app-chrome__mobile-search-prelude .app-chrome__search-recent-section {
+    padding-top: 12px;
+    border-color: var(--color-border-strong);
+  }
+  .app-chrome__mobile-search-prelude .app-chrome__search-prompt {
+    margin: 0;
+    border-radius: 14px;
+    padding: 16px;
+    min-height: 60px;
+  }
+  .app-chrome__mobile-search-prelude .app-chrome__search-prelude-head h2 {
+    color: var(--color-text-soft);
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: none;
+  }
+  .app-chrome__search-recent {
+    min-height: 44px;
+  }
+}
+
+.app-chrome__search-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-chrome__search-prompt .app-chrome__search-prompt-copy {
+  margin: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1200px) {
+  .app-chrome__mobile-search-prelude > * {
+    flex-shrink: 0;
+  }
+}
+
+.search-visual-tools {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+}
+.search-visual-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.search-visual-tools button:hover {
+  background: #ffffff12;
+}
+.search-visual-tools button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.search-visual-tools svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.search-color-symbol {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(#ce8eaa, #d8bc52, #51835c, #477ba6, #85629e, #ce8eaa);
+  box-shadow: inset 0 0 0 1px #ffffff50;
+}
+.app-chrome__search-input.ds-input {
+  padding-right: 118px;
+}
+.app-chrome__search-clear {
+  right: 86px;
+}
+@media (max-width: 900px) {
+  .search-visual-tools {
+    right: 12px;
+  }
+  .app-chrome__search-input.ds-input {
+    padding-right: 118px;
+    font-size: max(16px, 1.1rem);
+  }
+  .app-chrome__search-clear {
+    right: 86px;
+  }
+}
+
+@media (max-width: 620px) {
+  :host(.search-open) .app-chrome__search,
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search {
+    padding-left: 0;
+  }
+  :host(.search-open) .app-chrome__search-control {
+    margin-left: 0;
+  }
+  :host(.search-open) .app-chrome__search-back,
+  :host-context(.app-keyboard-open):host(.search-open) .app-chrome__search-back {
+    position: static;
+    top: auto;
+    flex: 0 0 44px;
+    align-self: flex-start;
+    margin-bottom: 18px;
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-text) 4%, transparent);
+    border: 1px solid var(--color-border);
+  }
+  :host(.search-open) .app-chrome__search-suggestions {
+    max-height: none;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :host(.search-open) .app-chrome__search-suggestions::before {
+    display: none;
+  }
+  .app-chrome__mobile-search-filters button,
+  .app-chrome__mobile-search-links button {
+    color: var(--color-text);
+    border-color: var(--color-border);
+  }
+  .app-chrome__mobile-search-filters button.is-active {
+    color: var(--color-text);
+    border-color: var(--color-border);
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+  }
+  .app-chrome__mobile-search-links svg,
+  .app-chrome__mobile-search-links b {
+    color: var(--color-text-muted);
+  }
+}
+
+@media (max-width: 620px) {
+  .app-chrome__search-input.ds-input {
+    height: 64px;
+    padding-right: 120px;
+    border-radius: 32px;
+    font-size: 20px;
+  }
+  .app-chrome__search-input.ds-input:has(~ .app-chrome__search-clear) {
+    padding-right: 156px;
+  }
+  .search-visual-tools {
+    right: 8px;
+    gap: 6px;
+  }
+  .search-visual-tools button {
+    width: 48px;
+    height: 48px;
+  }
+  .search-visual-tools app-discovery-image-icon {
+    transform: scale(1.25);
+  }
+  .search-color-symbol {
+    width: 24px;
+    height: 24px;
+  }
+  .app-chrome__search-clear {
+    right: 116px;
+    width: 36px;
+    height: 44px;
+  }
+  .app-chrome__mobile-search-filters button {
+    min-height: 48px;
+    font-size: 17px;
+  }
+  .app-chrome__mobile-search-links button {
+    min-height: 60px;
+    font-size: 20px;
+  }
+}

@@ -1,23 +1,111 @@
 services:
   db:
-    image: postgres:16
-    container_name: jano_db
+    image: postgres:16.15-trixie
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - compute_query_id=on
+      - -c
+      - pg_stat_statements.track=top
     restart: unless-stopped
     environment:
-      POSTGRES_USER: jano
-      POSTGRES_PASSWORD: jano123
-      POSTGRES_DB: jano
+      POSTGRES_USER: ${POSTGRES_USER:-jano}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jano123}
+      POSTGRES_DB: ${POSTGRES_DB:-jano}
     ports:
-      - "5432:5432"
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - jano_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-jano} -d ${POSTGRES_DB:-jano}']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/api/Dockerfile
+      target: dev
+      args:
+        LOCAL_UID: ${LOCAL_UID:-1000}
+        LOCAL_GID: ${LOCAL_GID:-1000}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 3000
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:4200}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jano}:${POSTGRES_PASSWORD:-jano123}@db:5432/${POSTGRES_DB:-jano}?schema=public
+      JANO_TEST_CHECKOUT: ${JANO_TEST_CHECKOUT:-false}
+      JANO_REALM: '${JANO_REALM:-development}'
+      JANO_BYLINES: '${JANO_BYLINES:-}'
+      JANO_STRIPE_TAX: '${JANO_STRIPE_TAX:-false}'
+      JANO_STRIPE: '${JANO_STRIPE:-false}'
+      JANO_CHECKOUT: '${JANO_CHECKOUT:-false}'
+      JANO_LIVE_AUTHORIZED: '${JANO_LIVE_AUTHORIZED:-false}'
+      JANO_FREE_COLLECTIONS: '${JANO_FREE_COLLECTIONS:-}'
+      JANO_FREE_SAVES: '${JANO_FREE_SAVES:-}'
+      JANO_EDITORIAL_MAIL: '${JANO_EDITORIAL_MAIL:-false}'
+      JANO_ANALYTICS: '${JANO_ANALYTICS:-false}'
+      JANO_LEGAL_URL: '${JANO_LEGAL_URL:-}'
+      JANO_CONTACT_URL: '${JANO_CONTACT_URL:-}'
+      JANO_TERMS_VERSION: '${JANO_TERMS_VERSION:-}'
+      STRIPE_SECRET_KEY: '${STRIPE_SECRET_KEY:-}'
+      STRIPE_WEBHOOK_SECRET: '${STRIPE_WEBHOOK_SECRET:-}'
+      STRIPE_PORTAL_CONFIG: '${STRIPE_PORTAL_CONFIG:-}'
+      STRIPE_EDITION_PRICE: '${STRIPE_EDITION_PRICE:-}'
+      STRIPE_MEMBERSHIP_PRICE: '${STRIPE_MEMBERSHIP_PRICE:-}'
+      APP_PUBLIC_URL: '${APP_PUBLIC_URL:-http://localhost:4200}'
+      JANO_AFFILIATES: ${JANO_AFFILIATES:-}
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-development}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
+    working_dir: /app/backend/api
+    command: >
+      sh -c "npx prisma migrate deploy && npm run start:dev"
+    ports:
+      - '${BACKEND_PORT:-3000}:3000'
+      - '127.0.0.1:5555:5555'
+    volumes:
+      - ../backend/api:/app/backend/api
+      - backend_uploads:/app/backend/api/uploads
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      PORT: 4200
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:4200}
+      SSR_API_ORIGIN: ${SSR_API_ORIGIN:-http://backend:3000}
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://backend:3000}
+      NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1,jano.manuelgodoy.eu}
+    ports:
+      - '${FRONTEND_PORT:-4200}:4200'
 
   adminer:
     image: adminer
-    container_name: jano_adminer
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "8080:8080"
+      - '8082:8080' # 🔥 cambiado para evitar conflicto con Pi-hole
 
 volumes:
   jano_pgdata:
+  backend_uploads:

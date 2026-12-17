@@ -1,0 +1,223 @@
+<form class="app-chrome__search" role="search" (submit)="onSearchSubmit($event, searchInput)">
+  <button
+    type="button"
+    class="app-chrome__search-back"
+    [attr.aria-label]="i18n.t('search.mobile.back')"
+    (click)="exitMobileSearch(searchInput)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m14.5 6.5-5.5 5.5 5.5 5.5" />
+    </svg>
+  </button>
+
+  <div class="app-chrome__search-control">
+    <input
+      #searchInput
+      class="ds-input app-chrome__search-input"
+      type="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      [placeholder]="i18n.t('search.headerPlaceholder')"
+      [attr.aria-label]="i18n.t('search.headerPlaceholder')"
+      [attr.aria-expanded]="showSearchSuggestions() || showPreparationPanel()"
+      (input)="onSearchInput(searchInput.value)"
+      (focus)="onSearchFocus(searchInput.value)"
+      (keydown)="onSearchKeydown($event, searchInput)"
+      (keydown.escape)="closeSearchUi()"
+    />
+    <div class="search-visual-tools">
+      <button
+        type="button"
+        (click)="openVisualSearch('image')"
+        [attr.aria-label]="i18n.t('discovery.addImage')"
+        [title]="i18n.t('discovery.addImage')"
+      >
+        <app-discovery-image-icon />
+      </button>
+      <button
+        type="button"
+        (click)="openVisualSearch('color')"
+        [attr.aria-label]="i18n.t('discovery.colors')"
+        [title]="i18n.t('discovery.colors')"
+      >
+        <span class="search-color-symbol" aria-hidden="true"></span>
+      </button>
+    </div>
+    @if (searchDraft()) {
+      <button
+        type="button"
+        class="app-chrome__search-clear"
+        [attr.aria-label]="i18n.t('search.clear')"
+        [title]="i18n.t('search.clear')"
+        (click)="clearSearchInput(searchInput)"
+      >
+        ×
+      </button>
+    }
+  </div>
+
+  @if (showSearchSuggestions()) {
+    <div
+      class="app-chrome__search-suggestions app-glass"
+      (wheel)="onSearchSuggestionsWheel($event)"
+    >
+      @if (searchLoading()) {
+        <app-loading [compact]="true" [label]="i18n.t('search.searching')" />
+      } @else if (searchError()) {
+        <div class="app-chrome__search-state" role="alert">{{ i18n.t('search.error') }}</div>
+        <button type="button" class="app-chrome__suggestion" (click)="onSearchInput(searchDraft())">
+          {{ i18n.t('search.retry') }}
+        </button>
+      } @else if (searchSuggestions().length) {
+        @for (item of searchSuggestions(); track item.id; let i = $index) {
+          <button
+            type="button"
+            class="app-chrome__suggestion"
+            [class.is-active]="activeSuggestionIndex() === i"
+            (mouseenter)="setActiveSearchSuggestion(i)"
+            (click)="chooseSearchSuggestion(searchInput, item)"
+          >
+            <svg class="app-chrome__suggestion-symbol" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="entitySymbol(item.type, item.kind).path" />
+            </svg>
+            <span class="app-chrome__suggestion-copy"
+              ><span class="app-chrome__suggestion-type">{{ entityLabel(item.type) }}</span
+              ><span class="app-chrome__suggestion-title">{{ item.title }}</span></span
+            >
+          </button>
+        }
+        <button type="submit" class="app-chrome__suggestion app-chrome__suggestion--search">
+          {{ i18n.t('search.viewAllFor') }} “{{ searchDraft() }}”
+        </button>
+      } @else {
+        <button type="submit" class="app-chrome__suggestion app-chrome__suggestion--search">
+          {{ i18n.t('search.searchFor') }} “{{ searchDraft() }}”
+        </button>
+      }
+    </div>
+  }
+
+  @if (showPreparationPanel()) {
+    <section class="app-chrome__mobile-search-prelude">
+      <div
+        #mobileCategoryRail
+        class="app-chrome__mobile-search-filters"
+        [attr.aria-label]="i18n.t('search.filterAria')"
+      >
+        <button type="button" class="is-active">{{ i18n.t('search.type.all') }}</button>
+        <button type="button" (click)="openPreparationCategory('ARTWORK')">
+          {{ i18n.t('search.type.artworks') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('ARTIST')">
+          {{ i18n.t('search.type.artists') }}
+        </button>
+        <button type="button" (click)="scrollMobileCategories(mobileCategoryRail)">
+          {{ i18n.t('search.mobile.more') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('ARTICLE')">
+          {{ i18n.t('search.type.articles') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('MOVEMENT')">
+          {{ i18n.t('search.type.movements') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('CONCEPT')">
+          {{ i18n.t('search.type.concepts') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('PLACE')">
+          {{ i18n.t('search.type.places') }}
+        </button>
+        <button type="button" (click)="openPreparationCategory('PERIOD')">
+          {{ i18n.t('search.type.periods') }}
+        </button>
+      </div>
+
+      <div class="app-chrome__mobile-search-links">
+        <button type="button" (click)="openMobileDiscovery('/entities/artwork')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="entitySymbol('ARTWORK').path" />
+          </svg>
+          <span>{{ i18n.t('search.mobile.recentWorks') }}</span
+          ><b aria-hidden="true">›</b>
+        </button>
+        <button type="button" (click)="openMobileDiscovery('/entities/artist')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="entitySymbol('ARTIST').path" />
+          </svg>
+          <span>{{ i18n.t('search.mobile.featuredArtists') }}</span
+          ><b aria-hidden="true">›</b>
+        </button>
+        <button type="button" (click)="openMobileDiscovery('/entities')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4.5" y="4.5" width="6" height="6" rx="1" />
+            <rect x="13.5" y="4.5" width="6" height="6" rx="1" />
+            <rect x="4.5" y="13.5" width="6" height="6" rx="1" />
+            <rect x="13.5" y="13.5" width="6" height="6" rx="1" />
+          </svg>
+          <span>{{ i18n.t('search.mobile.exploreCategories') }}</span
+          ><b aria-hidden="true">›</b>
+        </button>
+      </div>
+      <ng-container *ngTemplateOutlet="searchHistory" />
+    </section>
+
+    <section class="app-chrome__search-prelude app-chrome__search-prelude--desktop app-glass">
+      <section class="app-chrome__search-prelude-section">
+        <div class="app-chrome__search-prelude-head">
+          <h2>{{ i18n.t('search.prep.categories') }}</h2>
+        </div>
+        <div class="app-chrome__search-categories">
+          @for (category of categories; track category.type) {
+            <button
+              type="button"
+              class="app-chrome__search-category"
+              (click)="openPreparationCategory(category.type)"
+            >
+              <span class="app-chrome__search-category-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path [attr.d]="entitySymbol(category.type).path" /></svg>
+              </span>
+              <span>{{ i18n.t(category.labelKey) }}</span
+              ><span class="app-chrome__category-arrow" aria-hidden="true">›</span>
+            </button>
+          }
+        </div>
+      </section>
+      <ng-container *ngTemplateOutlet="searchHistory" />
+    </section>
+  }
+  <ng-template #searchHistory>
+    @if (recentSearches().length) {
+      <section class="app-chrome__search-prelude-section app-chrome__search-recent-section">
+        <div class="app-chrome__search-prelude-head">
+          <h2>{{ i18n.t('search.recent') }}</h2>
+        </div>
+        <div class="app-chrome__search-recents">
+          @for (query of recentSearches(); track query) {
+            <button
+              type="button"
+              class="app-chrome__search-recent"
+              (click)="chooseRecentSearch(searchInput, query)"
+            >
+              <svg class="app-chrome__search-utility-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 7v5l3 2" /></svg
+              >{{ query }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+    <button
+      type="button"
+      class="app-chrome__search-prompt"
+      (click)="chooseSearchPrompt(searchInput)"
+    >
+      <svg class="app-chrome__search-utility-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="entitySymbol('CONCEPT').path" /></svg
+      ><span class="app-chrome__search-prompt-copy"
+        ><strong>{{ i18n.t('search.suggestion') }}</strong> {{ i18n.t('search.try') }} “{{
+          i18n.t('search.promptQuery')
+        }}”</span
+      >
+    </button>
+  </ng-template>
+</form>

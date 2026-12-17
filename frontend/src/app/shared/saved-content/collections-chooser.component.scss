@@ -1,0 +1,96 @@
+:host {
+  display: contents;
+}
+.collections-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 75;
+  width: min(360px, calc(100vw - 44px));
+  box-sizing: border-box;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  max-height: min(520px, 70dvh);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+}
+.collections-panel header,
+.collection-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.collections-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.collections-panel button {
+  padding: 8px 12px;
+  min-height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.collections-panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.collections-panel button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.collections-panel form {
+  display: grid;
+  gap: 8px;
+}
+.collections-panel__list {
+  display: grid;
+}
+.collection-option {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.collection-option > div {
+  min-width: 0;
+}
+.collection-option strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.collection-option small {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.65;
+}
+.collection-option button {
+  min-width: 84px;
+  flex-shrink: 0;
+}
+.collections-panel p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+@media (max-width: 760px) {
+  .collections-panel {
+    position: fixed;
+    top: calc(var(--app-safe-top) + 76px);
+    left: calc(var(--app-safe-left) + 16px);
+    right: calc(var(--app-safe-right) + 16px);
+    width: auto;
+    max-height: calc(
+      var(--app-visual-viewport-height, 100dvh) - var(--app-safe-top) - var(--app-safe-bottom) -
+        100px
+    );
+    z-index: 110;
+    overscroll-behavior: contain;
+  }
+}

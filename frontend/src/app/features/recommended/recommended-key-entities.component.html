@@ -1,0 +1,68 @@
+<section class="recommended-section recommended-section--key">
+  <div class="recommended-section__head recommended-section__head--split">
+    <div>
+      <div class="recommended-section__titleline">
+        <span class="recommended-section__number">5</span>
+        <p class="recommended-section__eyebrow">{{ i18n.t('curated.key.eyebrow') }}</p>
+      </div>
+      <h2>{{ i18n.t('curated.key.title') }}</h2>
+    </div>
+    <span class="recommended-card__meta">{{ i18n.t('search.viewAll') }} →</span>
+  </div>
+
+  <div class="recommended-key-shelf" [class.is-carousel]="showControls()">
+    @if (showControls()) {
+      <button
+        type="button"
+        class="recommended-key-shelf__arrow recommended-key-shelf__arrow--prev"
+        [attr.aria-label]="i18n.t('curated.key.previous')"
+        (click)="scroll('prev')"
+      >
+        ←
+      </button>
+    }
+
+    <div #viewport class="recommended-key-shelf__viewport" [class.is-carousel]="showControls()">
+      <div
+        class="recommended-card-row recommended-key-shelf__row"
+        [class.is-carousel]="showControls()"
+      >
+        @for (item of items(); track item.id) {
+          <a class="recommended-card" [routerLink]="['/entity', item.slug]">
+            <div class="recommended-card__thumb">
+              <app-jano-media [entity]="item" usage="card" [alt]="item.title"></app-jano-media>
+            </div>
+            <div class="recommended-card__body">
+              <span class="recommended-card__eyebrow">{{ typeLabel(item.type) }}</span>
+              <h3>{{ item.title }}</h3>
+              <div class="recommended-card__meta-row">
+                @if (item.startYear) {
+                  <span>{{ item.startYear }}</span>
+                }
+                @if (item.artwork?.location) {
+                  <span>{{ item.artwork?.location }}</span>
+                } @else if (item.artist?.country) {
+                  <span>{{ item.artist?.country }}</span>
+                }
+              </div>
+              @if (item.artist?.bioShort || item.summary) {
+                <p>{{ item.artist?.bioShort ?? item.summary }}</p>
+              }
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+
+    @if (showControls()) {
+      <button
+        type="button"
+        class="recommended-key-shelf__arrow recommended-key-shelf__arrow--next"
+        [attr.aria-label]="i18n.t('curated.key.next')"
+        (click)="scroll('next')"
+      >
+        →
+      </button>
+    }
+  </div>
+</section>

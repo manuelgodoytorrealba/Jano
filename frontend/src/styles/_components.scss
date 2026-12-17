@@ -1,0 +1,272 @@
+.ds-btn {
+  appearance: none;
+  border: 1px solid var(--color-border);
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.075), rgba(242, 241, 238, 0.025)),
+    rgba(20, 20, 20, 0.78);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 241, 238, 0.08),
+    0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.ds-btn:hover {
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.11), rgba(242, 241, 238, 0.04)),
+    rgba(24, 24, 24, 0.9);
+  border-color: var(--color-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 241, 238, 0.12),
+    0 16px 34px rgba(0, 0, 0, 0.24);
+  transform: translateY(-1px);
+}
+
+.ds-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ds-btn-primary {
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.16), rgba(242, 241, 238, 0.055)),
+    rgba(242, 241, 238, 0.08);
+  color: #f2f1ee;
+  border-color: rgba(198, 178, 142, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 241, 238, 0.08),
+    0 18px 36px rgba(0, 0, 0, 0.28);
+}
+
+.ds-btn-primary:hover {
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.22), rgba(242, 241, 238, 0.075)),
+    rgba(242, 241, 238, 0.12);
+  border-color: rgba(198, 178, 142, 0.24);
+  color: var(--color-text);
+}
+
+.ds-btn-danger {
+  color: var(--color-danger);
+  border-color: rgba(180, 35, 24, 0.18);
+  background: var(--color-surface);
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.ds-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-strong);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.ds-input,
+.ds-select,
+.ds-textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  background: rgba(13, 13, 13, 0.74);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: 1rem;
+  outline: none;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.ds-input,
+.ds-select {
+  height: 44px;
+  padding: 0 var(--space-4);
+}
+
+.ds-textarea {
+  min-height: 120px;
+  padding: var(--space-3) var(--space-4);
+  resize: vertical;
+}
+
+.ds-input:focus,
+.ds-select:focus,
+.ds-textarea:focus {
+  border-color: rgba(198, 178, 142, 0.34);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+  background: rgba(20, 20, 20, 0.96);
+}
+
+.ds-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.ds-panel {
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Shared elevated unit for editorial workspaces, details and reading surfaces. */
+.jano-editorial-surface {
+  padding: var(--jano-editorial-surface-padding, var(--space-7));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(180deg, rgba(242, 241, 238, 0.045), rgba(242, 241, 238, 0.015)),
+    var(--color-surface-strong);
+  box-shadow: inset 0 1px 0 rgba(242, 241, 238, 0.05);
+}
+
+/* Shared Research Studio theme. Workspaces inherit these tokens rather than redefining them. */
+.jano-research-studio {
+  color-scheme: dark;
+  --research-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  --research-shell: rgba(15, 15, 17, 0.88);
+  --research-sidebar: rgba(255, 255, 255, 0.04);
+  --research-border: rgba(255, 255, 255, 0.22);
+  --research-border-soft: rgba(255, 255, 255, 0.12);
+  --research-control: rgba(255, 255, 255, 0.08);
+  --research-control-hover: rgba(255, 255, 255, 0.14);
+  --research-text: var(--color-text);
+  --research-text-soft: var(--color-text-soft);
+  --research-text-muted: var(--color-text-muted);
+  --research-accent: rgba(247, 244, 240, 0.92);
+  --research-accent-soft: rgba(255, 255, 255, 0.1);
+  --research-primary: rgba(255, 255, 255, 0.94);
+  --research-primary-text: rgba(22, 20, 18, 0.96);
+  --research-eyebrow: rgba(189, 175, 162, 0.72);
+  --research-shadow: 0 18px 48px rgba(9, 10, 16, 0.16);
+  color: var(--research-text);
+}
+
+[data-theme='light'] .jano-research-studio {
+  color-scheme: light;
+  --research-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.24));
+  --research-shell: linear-gradient(180deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.36));
+  --research-sidebar: rgba(255, 255, 255, 0.16);
+  --research-border: rgba(20, 20, 20, 0.14);
+  --research-border-soft: rgba(20, 20, 20, 0.1);
+  --research-control: rgba(255, 255, 255, 0.28);
+  --research-control-hover: rgba(22, 20, 18, 0.08);
+  --research-accent: rgba(22, 20, 18, 0.92);
+  --research-accent-soft: rgba(22, 20, 18, 0.08);
+  --research-primary: rgba(22, 20, 18, 0.92);
+  --research-primary-text: rgba(247, 244, 240, 0.96);
+  --research-eyebrow: rgba(40, 45, 52, 0.76);
+  --research-shadow: 0 18px 48px rgba(31, 28, 23, 0.1);
+}
+
+.jano-research-studio select option {
+  background: #242427;
+  color: #f7f4f0;
+}
+[data-theme='light'] .jano-research-studio select option {
+  background: #fff;
+  color: #161412;
+}
+
+// Publication deliberately leaves the Studio grid so reading can occupy the full editorial canvas.
+.jano-research-studio:has(.research-project__layout--publication) {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.jano-research-studio.is-publication {
+  max-width: none;
+  min-height: var(--app-content-height);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.jano-research-studio:has(.research-project__layout--publication) .research-project__header {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.jano-research-studio:has(.research-project__layout--publication) .research-project__back,
+.jano-research-studio:has(.research-project__layout--publication) .research-project__focus-toggle {
+  position: static;
+}
+
+.jano-research-studio:has(.research-project__layout--publication) .research-project__modes {
+  grid-column: auto;
+  justify-self: auto;
+}
+
+.jano-research-studio:has(.research-project__layout--publication)
+  .research-project__layout--publication {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 100%;
+  min-height: 0;
+  width: min(100%, 1440px);
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.jano-research-studio:has(.research-project__layout--publication) .research-project__workspace {
+  grid-column: auto;
+  grid-row: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

@@ -1,0 +1,128 @@
+<section id="section-contributors" class="admin-dashboard-panel resource-block contributors-box">
+  <header class="resource-block__head">
+    <div>
+      <p class="resource-block__eyebrow">Autoría editorial</p>
+      <h2>Colaboradores</h2>
+      <p class="muted">Personas que investigan, escriben, editan o asesoran esta pieza.</p>
+    </div>
+    <span class="resource-block__count">{{ contributors.length }}</span>
+  </header>
+
+  @if (contributorsError) {
+    <div class="error-box">{{ contributorsError }}</div>
+  }
+
+  @if (contributorsMessage) {
+    <div class="success-box">{{ contributorsMessage }}</div>
+  }
+
+  <details class="resource-composer">
+    <summary>
+      <span class="resource-composer__summary-copy">
+        <strong>Añadir colaborador</strong>
+        <span>Registra una responsabilidad editorial o crédito.</span>
+      </span>
+    </summary>
+    <div class="resource-composer__body">
+      <div class="grid">
+        <label class="field">
+          <span>Nombre</span>
+          <input type="text" [(ngModel)]="newContributor.name" name="newContributorName" />
+        </label>
+
+        <label class="field">
+          <span>Rol</span>
+          <input type="text" [(ngModel)]="newContributor.role" name="newContributorRole" />
+        </label>
+
+        <label class="field full">
+          <span>Nota</span>
+          <textarea rows="2" [(ngModel)]="newContributor.note" name="newContributorNote"></textarea>
+        </label>
+      </div>
+
+      <div class="relations-actions">
+        <button
+          class="btn primary"
+          type="button"
+          [disabled]="contributorsSaving"
+          (click)="addContributor()"
+        >
+          @if (contributorsSaving) {
+            Guardando...
+          } @else {
+            Añadir colaborador
+          }
+        </button>
+      </div>
+    </div>
+  </details>
+
+  <div class="current-relations resource-collection">
+    <div class="resource-collection__head">
+      <h3>Equipo de la pieza</h3>
+      <span>{{ contributors.length }}</span>
+    </div>
+
+    @if (contributors.length) {
+      <div class="contributors-list">
+        @for (contributor of contributors; track contributor.id) {
+          <article class="contributor-card">
+            <div class="grid">
+              <label class="field">
+                <span>Nombre</span>
+                <input
+                  type="text"
+                  [(ngModel)]="contributor.name"
+                  (ngModelChange)="emitDraft()"
+                  [name]="'contributorName-' + contributor.id"
+                />
+              </label>
+
+              <label class="field">
+                <span>Rol</span>
+                <input
+                  type="text"
+                  [(ngModel)]="contributor.role"
+                  (ngModelChange)="emitDraft()"
+                  [name]="'contributorRole-' + contributor.id"
+                />
+              </label>
+
+              <label class="field full">
+                <span>Nota</span>
+                <textarea
+                  rows="2"
+                  [(ngModel)]="contributor.note"
+                  (ngModelChange)="emitDraft()"
+                  [name]="'contributorNote-' + contributor.id"
+                ></textarea>
+              </label>
+            </div>
+
+            <div class="source-card__actions">
+              <button
+                class="btn"
+                type="button"
+                [disabled]="contributorsSaving"
+                (click)="saveContributor(contributor)"
+              >
+                Guardar
+              </button>
+              <button
+                class="btn danger"
+                type="button"
+                [disabled]="contributorsSaving"
+                (click)="removeContributor(contributor.id)"
+              >
+                Quitar
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="preview-empty">Esta pieza aún no tiene colaboradores.</div>
+    }
+  </div>
+</section>

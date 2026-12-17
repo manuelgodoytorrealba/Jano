@@ -1,0 +1,200 @@
+@use './admin-entity-editor-controls';
+@use './admin-entity-resource-block';
+
+.admin-dashboard-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--entity-editor-glass-border);
+  border-radius: 22px;
+  background: var(--entity-editor-panel-bg);
+  box-shadow: var(--entity-editor-shadow);
+  color: var(--color-text);
+  backdrop-filter: blur(18px) saturate(1.06);
+}
+
+.relation-form,
+.relations-list,
+.relation-main {
+  display: grid;
+  gap: 10px;
+}
+
+.relation-form {
+  gap: 14px;
+}
+
+.relation-assertion-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.relation-advanced {
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+}
+
+.relation-advanced summary {
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.relation-advanced__body {
+  margin-top: 12px;
+}
+.current-relations h4 {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.search-results {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--entity-editor-control-border);
+  border-radius: 12px;
+  background: var(--entity-editor-control-bg);
+}
+
+.search-empty {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.search-item {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--entity-editor-control-border);
+  border-radius: 10px;
+  background: var(--entity-editor-control-bg);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-item strong {
+  color: var(--color-text);
+  font-size: 14px;
+}
+.search-item span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.search-item small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.search-item:hover,
+.search-item:focus-visible {
+  border-color: var(--entity-editor-accent, #8ca6ff);
+  background: color-mix(in srgb, var(--entity-editor-control-bg) 76%, #8ca6ff 24%);
+}
+
+.relation-form select,
+.relation-card select {
+  color-scheme: dark;
+}
+
+.relation-form select option,
+.relation-card select option {
+  background: #202326;
+  color: #f5f3ef;
+}
+
+.relation-card {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--entity-editor-control-border);
+  border-radius: 14px;
+  background: var(--entity-editor-control-bg);
+}
+
+.relations-list {
+  max-height: 720px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+}
+
+.relation-card.incoming {
+  background: color-mix(in srgb, var(--entity-editor-control-bg) 72%, transparent);
+}
+.relation-type {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.relation-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.relation-status {
+  color: var(--text-muted, #a6a6ad);
+  font-size: 0.78rem;
+  margin-top: 0.5rem;
+}
+
+.relation-status.is-published {
+  color: #8fd3a1;
+}
+.relation-arrow,
+.relation-meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.relation-note {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.relations-actions,
+.source-card__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.source-card__actions .btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.preview-empty {
+  padding: 12px;
+  border: 1px dashed rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.015);
+  color: #888;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .relation-assertion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .relation-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

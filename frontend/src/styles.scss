@@ -1,1 +1,30 @@
 /* You can add global styles to this file, and also import other style files */
+@use './styles/tokens';
+@use './styles/base';
+@use './styles/utilities';
+@use './styles/components';
+@use './styles/features/entities-explorer-shell';
+
+@media (max-width: 1024px) {
+  app-app-chrome:not(.app-chrome--ready) .app-chrome__header {
+    visibility: hidden;
+  }
+}
+
+body.app-stage-immersive .app-shell {
+  height: var(--app-viewport-height);
+  overflow: hidden;
+}
+
+body.app-stage-immersive .app-shell__content {
+  min-height: var(--app-viewport-height);
+  padding: 0;
+  overflow: hidden;
+}
+
+// Publications use the full desktop workspace when the main header is collapsed.
+@media (min-width: 981px) {
+  .app-shell:has(.publication):has(.app-chrome__header--collapsed) .app-shell__content {
+    padding-top: calc(var(--app-safe-top) + 12px);
+  }
+}

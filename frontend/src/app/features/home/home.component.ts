@@ -1,438 +1,391 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { AsyncPipe, } from '@angular/common';
-import { map } from 'rxjs';
+import {
+  afterNextRender,
+  ElementRef,
+  Injector,
+  viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  PLATFORM_ID,
+  inject,
+  signal,
+} from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { AppAppearanceService } from '../../core/app-appearance.service';
 import { EntitiesApi } from '../../core/api/entities.api';
+import { ArchiveCardEditorComponent } from './archive-card-editor.component';
+import { PublicHomeEntityTypeCard } from '../../core/api/entities.models';
+import { entityTypeLabel } from '../../core/i18n/domain-labels';
+import { AuthService } from '../../core/auth/auth.service';
+import { SeoService } from '../../core/seo/seo.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { resolveEntityMediaItem } from '../../shared/media/media.utils';
 
-type Entity = any;
+import { ArchiveSelectionService } from '../../core/archive-selection.service';
+
+type HomeLoadState = 'loading' | 'ready' | 'empty' | 'error';
 
 @Component({
   standalone: true,
   selector: 'app-home',
+  imports: [RouterLink, ArchiveCardEditorComponent],
+  templateUrl: './home.component.html',
+  styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AsyncPipe],
-  template: `
-    <div class="page">
-      <header class="top">
-        <div>
-          <h1>JANO</h1>
-          <p class="muted">Museo digital curado + estudio académico</p>
-        </div>
-      </header>
-
-      @if (entities$ | async; as entities) {
-        @let home = homeEntries(entities);
-        <!-- HERO GALLERY / FIRST FILTER -->
-        <section class="gallery">
-          <div class="gallery-shell">
-            <!-- ambient bg from active card -->
-            <div
-              class="bg"
-              [style.backgroundImage]="'url(' + (thumb(home[activeIndex()]) || fallbackBg) + ')'"
-            ></div>
-            <div class="bg-overlay"></div>
-
-            <div class="gallery-ui">
-              <button class="nav left" type="button" (click)="prev(home)" aria-label="Anterior">
-                ‹
-              </button>
-
-              <div class="stack" role="list">
-                @for (e of homeEntries(entities); track e.type) {
-                  <article
-                    role="listitem"
-                    class="card"
-                    [class.is-active]="$index === activeIndex()"
-                    [style.zIndex]="cardZ($index, activeIndex())"
-                    [style.transform]="cardTransform($index, activeIndex())"
-                    [style.opacity]="cardOpacity($index, activeIndex())"
-                    [style.filter]="cardFilter($index, activeIndex())"
-                    (click)="goType(e.type)"
-                  >
-                    <div class="card-media">
-                      @if (thumb(e)) {
-                        <img [src]="thumb(e)!" [alt]="e.title" loading="lazy" />
-                      } @else {
-                        <div class="ph">Sin imagen</div>
-                      }
-                    </div>
-
-                    <div class="card-body">
-                      <div class="badges">
-                        <span class="badge">{{ e.type }}</span>
-                        @if (e.status) { <span class="badge">{{ e.status }}</span> }
-                        @if (e.contentLevel) { <span class="badge">{{ e.contentLevel }}</span> }
-                      </div>
-
-                      <div class="title">{{ e.title }}</div>
-
-                      @if (e.summary) {
-                        <div class="summary">{{ e.summary }}</div>
-                      }
-                    </div>
-                  </article>
-                }
-              </div>
-
-              <button class="nav right" type="button" (click)="next(home)" aria-label="Siguiente">
-                ›
-              </button>
-            </div>
-
-            <div class="dots" aria-label="Paginación">
-              @for (e of home; track e.type) {
-                <button
-                  type="button"
-                  class="dot"
-                  [class.on]="$index === activeIndex()"
-                  (click)="setActive($index)"
-                  [attr.aria-label]="'Ir a ' + e.type"
-                ></button>
-              }
-            </div>
-          </div>
-        </section>
-
-        <!-- BELOW: classic grid (optional second view) -->
-        <section class="below">
-          <h2 class="h2">Explorar</h2>
-          <div class="grid">
-            @for (e of home; track e.type) {
-              <button class="mini" type="button" (click)="go(e.slug)">
-                <div class="mini-thumb">
-                  @if (thumb(e)) {
-                    <img [src]="thumb(e)!" [alt]="e.title" loading="lazy" />
-                  } @else { <div class="mini-ph"></div> }
-                </div>
-                <div class="mini-meta">
-                  <div class="mini-title">{{ e.title }}</div>
-                  <div class="mini-sub">{{ e.type }}</div>
-                </div>
-              </button>
-            }
-          </div>
-        </section>
-      } @else {
-        <div class="loading">Cargando…</div>
-      }
-    </div>
-  `,
-  styles: [`
-    .page { padding: 28px; }
-    .top { margin-bottom: 18px; }
-    h1 { margin: 0; font-size: 34px; letter-spacing: -0.03em; }
-    .muted { margin: 6px 0 0; color: #666; }
-
-    /* Gallery shell */
-    .gallery { margin-top: 14px; }
-    .gallery-shell {
-      position: relative;
-      border-radius: 22px;
-      overflow: hidden;
-      border: 1px solid rgba(0,0,0,.06);
-      min-height: 460px;
-      background: #0b0b0b;
-    }
-    .bg {
-      position: absolute;
-      inset: 0;
-      background-size: cover;
-      background-position: center;
-      filter: blur(26px) saturate(1.1);
-      transform: scale(1.08);
-      opacity: .55;
-    }
-    .bg-overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(900px 400px at 50% 55%, rgba(0,0,0,.10), rgba(0,0,0,.78));
-    }
-
-    .gallery-ui {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: 56px 1fr 56px;
-      align-items: center;
-      padding: 26px 14px;
-      height: 100%;
-    }
-
-    .nav {
-      width: 44px;
-      height: 44px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,.16);
-      background: rgba(255,255,255,.08);
-      color: rgba(255,255,255,.92);
-      cursor: pointer;
-      font-size: 28px;
-      line-height: 1;
-      display: grid;
-      place-items: center;
-      transition: transform .12s ease, background .12s ease;
-      justify-self: center;
-    }
-    .nav:hover { background: rgba(255,255,255,.12); transform: scale(1.04); }
-
-    .stack {
-      position: relative;
-      height: 400px;
-      display: grid;
-      place-items: center;
-      perspective: 1400px;
-      user-select: none;
-    }
-
-    .card {
-      position: absolute;
-      width: min(520px, 88vw);
-      max-width: 520px;
-      height: 360px;
-      border-radius: 22px;
-      overflow: hidden;
-      background: white;
-      border: 1px solid rgba(255,255,255,.18);
-      box-shadow: 0 30px 70px rgba(0,0,0,.35);
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      cursor: pointer;
-      transition: transform .22s ease, opacity .22s ease, filter .22s ease;
-      will-change: transform;
-      backdrop-filter: none;
-    }
-    .card.is-active {
-      background: white;
-      border-color: rgba(255,255,255,.26);
-    }
-
-    .card-media {
-      background: rgba(0,0,0,.05);
-      display: grid;
-      place-items: center;
-    }
-    .card-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .ph {
-      color: rgba(0,0,0,.55);
-      font-size: 14px;
-    }
-
-    .card-body {
-      padding: 18px 18px;
-      display: grid;
-      gap: 10px;
-      align-content: start;
-    }
-
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-    .badge {
-      font-size: 11px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid rgba(0,0,0,.08);
-      background: rgba(255,255,255,.75);
-      color: rgba(0,0,0,.72);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-    }
-
-    .title {
-      font-size: 22px;
-      font-weight: 780;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      color: #0b0b0b;
-    }
-    .summary {
-      font-size: 14px;
-      line-height: 1.5;
-      color: rgba(0,0,0,.72);
-      max-width: 42ch;
-    }
-
-    .dots {
-      position: absolute;
-      z-index: 3;
-      bottom: 14px;
-      left: 0;
-      right: 0;
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      align-items: center;
-    }
-    .dot {
-      width: 8px; height: 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,.28);
-      background: rgba(255,255,255,.12);
-      cursor: pointer;
-    }
-    .dot.on { background: rgba(255,255,255,.72); }
-
-    /* Below section */
-    .below { margin-top: 22px; }
-    .h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #444; }
-
-    .grid {
-      display: grid;
-      gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    }
-
-    .mini {
-      text-align: left;
-      display: grid;
-      grid-template-columns: 54px 1fr;
-      gap: 12px;
-      padding: 12px;
-      border: 1px solid #eee;
-      border-radius: 16px;
-      background: #fff;
-      cursor: pointer;
-    }
-    .mini:hover { box-shadow: 0 10px 24px rgba(0,0,0,.06); transform: translateY(-1px); }
-    .mini-thumb { width: 54px; height: 54px; border-radius: 12px; overflow: hidden; background: #f3f3f3; border: 1px solid #eee; }
-    .mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .mini-ph { width: 100%; height: 100%; background: linear-gradient(135deg, #f2f2f2, #fafafa); }
-    .mini-title { font-weight: 700; line-height: 1.15; }
-    .mini-sub { font-size: 12px; color: #666; letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
-
-    .loading { color: #666; padding: 40px 0; }
-
-    @media (max-width: 780px) {
-      .gallery-ui { grid-template-columns: 44px 1fr 44px; }
-      .card { grid-template-columns: 1fr; height: 410px; }
-      .card-media { height: 220px; }
-      .stack { height: 430px; }
-    }
-  `],
 })
-
-
-
-//TS
-
-
 export class HomeComponent {
-  private api = inject(EntitiesApi);
-  private router = inject(Router);
+  private readonly appearance = inject(AppAppearanceService);
+  private readonly entitiesApi = inject(EntitiesApi);
+  private readonly seo = inject(SeoService);
+  readonly auth = inject(AuthService);
+  readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
 
-  entities$ = this.api.list();
-  activeIndex = signal(0);
+  private readonly cards = signal<PublicHomeEntityTypeCard[]>([]);
+  readonly showAllTypes = signal(false);
+  readonly recentKeys = signal<string[]>([]);
+  readonly additionMessage = signal('');
+  private readonly removingKeys = new Set<string>();
+  private readonly page = viewChild<ElementRef<HTMLElement>>('archivePage');
+  private readonly injector = inject(Injector);
 
-  // Para que se vea siempre bonito aunque no haya imagen
-  fallbackBg = 'https://picsum.photos/id/1060/1400/900';
-
-  thumb(e: Entity): string | null {
-    return e?.mediaLinks?.[0]?.media?.url ?? null;
-  }
-
-  setActive(i: number, entities?: Entity[]) {
-    const len = entities?.length ?? 0;
-    if (!len) return;
-    this.activeIndex.set(((i % len) + len) % len);
-  }
-
-  prev(entities: Entity[]) {
-    if (!entities?.length) return;
-    const i = this.activeIndex();
-    this.activeIndex.set((i - 1 + entities.length) % entities.length);
-  }
-
-  next(entities: Entity[]) {
-    if (!entities?.length) return;
-    const i = this.activeIndex();
-    this.activeIndex.set((i + 1) % entities.length);
-  }
-
-  onCardClick(entities: Entity[], index: number) {
-    // 1er click: centrar
-    if (index !== this.activeIndex()) {
-      this.activeIndex.set(index);
+  toggleTypes(): void {
+    if (this.showAllTypes()) {
+      this.closeTypes();
       return;
     }
-    // 2do click (card activa): navegar
-    const e = entities[index];
-    if (e?.slug) this.go(e.slug);
+    this.recentKeys.set([]);
+    this.additionMessage.set('');
+    this.showAllTypes.set(true);
   }
 
-  go(slug: string) {
-    this.router.navigate(['/entity', slug]);
+  closeTypes(): void {
+    this.showAllTypes.set(false);
+    const page = this.page()?.nativeElement;
+    page
+      ?.querySelector<HTMLButtonElement>('.archive-page__add-toggle')
+      ?.focus({ preventScroll: true });
+    if (this.recentKeys().length)
+      page?.scrollTo({
+        top: 0,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
   }
 
-  // Estilo coverflow: centro + lados
-  cardTransform(index: number, active: number): string {
-    const d = index - active;
-    const clamped = Math.max(-2, Math.min(2, d));
-    const abs = Math.abs(clamped);
-
-    const x = clamped * 140;
-    const rotY = clamped * -18;
-    const scale = abs === 0 ? 1 : abs === 1 ? 0.92 : 0.86;
-    const y = abs === 0 ? 0 : 6; // un pelín abajo los laterales
-
-    return `translate3d(${x}px, ${y}px, 0) rotateY(${rotY}deg) scale(${scale})`;
+  readonly selection = inject(ArchiveSelectionService);
+  private readonly selectedKeys = this.selection.selected;
+  readonly announcement = signal('');
+  readonly editing = signal<PublicHomeEntityTypeCard | null>(null);
+  readonly editorImage = computed(
+    () => this.deckItems().find((item) => item.key === this.editing()?.type.key)?.image ?? '',
+  );
+  editCard(key: string): void {
+    if (this.auth.currentUser?.role === 'ADMIN')
+      this.editing.set(this.cards().find((card) => card.type.key === key) ?? null);
   }
-
-  cardOpacity(index: number, active: number): string {
-    const abs = Math.abs(index - active);
-    if (abs === 0) return '1';
-    if (abs === 1) return '1';
-    if (abs === 2) return '1';
-    return '0';
-  }
-
-  cardFilter(index: number, active: number): string {
-    const abs = Math.abs(index - active);
-    if (abs === 0) return 'none';
-    if (abs === 1) return 'blur(0.6px)';
-    if (abs === 2) return 'blur(1.4px)';
-    return 'blur(2px)';
-  }
-
-  @HostListener('window:keydown', ['$event'])
-  onKey(ev: KeyboardEvent) {
-    // Navegación tipo gallery con teclado
-    if (ev.key === 'ArrowLeft') ev.preventDefault();
-    if (ev.key === 'ArrowRight') ev.preventDefault();
-  }
-  cardZ(index: number, active: number): number {
-    const d = index - active;
-    const abs = Math.abs(d);
-
-    if (abs > 2) return 0;      // fuera del rango bonito
-    if (abs === 0) return 30;   // activa
-
-    // base por distancia
-    const base = abs === 1 ? 20 : 10;
-
-    // desempate: el lado izquierdo por encima del derecho (o al revés si prefieres)
-    const tieBreaker = d < 0 ? 1 : 0;
-
-    return base + tieBreaker;
-  }
-  private readonly HOME_TYPES = ['ARTWORK', 'PERIOD', 'MOVEMENT', 'CONCEPT', 'ARTIST'] as const;
-
-  homeEntries(entities: Entity[]): Entity[] {
-    // 1 entidad representativa por tipo (la primera que aparezca)
-    const byType = new Map<string, Entity>();
-    for (const e of entities ?? []) {
-      if (!e?.type) continue;
-      if (this.HOME_TYPES.includes(e.type) && !byType.has(e.type)) byType.set(e.type, e);
+  finishEditing(saved = false): void {
+    const key = this.editing()?.type.key;
+    this.editing.set(null);
+    if (saved) {
+      this.loadHomeDecks();
+      this.announcement.set(this.i18n.t('archive.editor.saved'));
     }
+    if (key) document.getElementById('archive-edit-' + key)?.focus();
+  }
+  readonly deckItems = computed(() =>
+    this.cards().map(({ type, entity }) => ({
+      id: `core-${type.key}`,
+      key: type.key,
+      title:
+        (this.i18n.locale() === 'en' ? type.archiveTitleEn : type.archiveTitleEs) ||
+        (['FASHION_COLLECTION', 'FASHION_PIECE'].includes(type.key)
+          ? this.i18n.t('archive.type.' + type.key)
+          : type.systemType
+            ? this.typeTitle(type.key)
+            : type.pluralName),
+      description:
+        (this.i18n.locale() === 'en' ? type.archiveDescriptionEn : type.archiveDescriptionEs) ||
+        (type.systemType || ['FASHION_COLLECTION', 'FASHION_PIECE'].includes(type.key)
+          ? this.coreTypeDescription(type.key)
+          : (type.description ?? '')),
+      image:
+        type.homeCoverMedia?.url ||
+        resolveEntityMediaItem(entity, 'card')?.url ||
+        entity?.image ||
+        '',
+      ctaRoute: `/entities/${type.key.toLowerCase()}`,
+      icon: type.icon,
+    })),
+  );
+  readonly featuredItems = computed(() => {
+    const items = this.deckItems();
+    const keys = this.selectedKeys();
+    return keys === null ? items : keys.flatMap((key) => items.filter((item) => item.key === key));
+  });
+  readonly otherItems = computed(() => {
+    const selected = new Set(this.featuredItems().map((item) => item.key));
+    return this.deckItems().filter((item) => !selected.has(item.key));
+  });
+  readonly loadState = signal<HomeLoadState>('loading');
 
-    // Asegura el orden fijo de las 5 cards
-    return this.HOME_TYPES.map((t) => byType.get(t)).filter(Boolean) as Entity[];
+  constructor() {
+    this.seo.setPageMeta({
+      title: `${this.i18n.t('nav.explore')} | JANO`,
+      description:
+        'Explore connected cultural knowledge in JANO through an immersive, visual-first discovery experience.',
+      path: '/entities',
+      image: '/assets/home/artwork.jpg',
+    });
+
+    // Archive data loads after hydration so an API hop does not block SSR.
+    if (isPlatformBrowser(this.platformId)) this.loadHomeDecks();
   }
 
-  goType(type: string) {
-    // ruta a tu “listado por tipo”
-    // AJUSTA esto a tu routing real:
-    this.router.navigate(['/entities', type.toLowerCase()]);
+  addType(key: string): void {
+    const available = this.otherItems();
+    const index = available.findIndex((item) => item.key === key);
+    const item = available[index];
+    if (!item) return;
+    const page = this.page()?.nativeElement;
+    const positions = new Map(
+      Array.from(page?.querySelectorAll<HTMLElement>('[data-card-key]') ?? []).map((card) => [
+        card.dataset['cardKey'],
+        card.getBoundingClientRect(),
+      ]),
+    );
+    this.saveSelection([key, ...this.featuredItems().map((item) => item.key)]);
+    this.recentKeys.update((keys) => [key, ...keys.filter((value) => value !== key)]);
+    const message = `${item.title}: ${this.i18n.t('archive.added')} ✓`;
+    this.additionMessage.set(message);
+    this.announcement.set(message);
+    afterNextRender(
+      () => {
+        const buttons = page?.querySelectorAll<HTMLButtonElement>('.archive-page__type');
+        const next = buttons?.[Math.min(index, buttons.length - 1)];
+        (next ?? page?.querySelector<HTMLButtonElement>('.archive-page__done'))?.focus({
+          preventScroll: true,
+        });
+        if (
+          !window.matchMedia('(min-width: 861px)').matches ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          return;
+        page?.querySelectorAll<HTMLElement>('[data-card-key]').forEach((card) => {
+          const before = positions.get(card.dataset['cardKey']);
+          if (!before) return;
+          const after = card.getBoundingClientRect();
+          card.animate(
+            [
+              {
+                transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)`,
+              },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 350, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          );
+        });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  async removeType(key: string): Promise<void> {
+    const item = this.featuredItems().find((item) => item.key === key);
+    if (!item || this.removingKeys.has(key)) return;
+    this.removingKeys.add(key);
+    const page = this.page()?.nativeElement;
+    const card = Array.from(page?.querySelectorAll<HTMLElement>('[data-card-key]') ?? []).find(
+      (card) => card.dataset['cardKey'] === key,
+    );
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (card && !reducedMotion) {
+      await card
+        .animate(
+          [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(.96)' },
+          ],
+          { duration: 180, easing: 'ease-in', fill: 'forwards' },
+        )
+        .finished.catch(() => undefined);
+    }
+    this.removingKeys.delete(key);
+    if (this.destroyRef.destroyed) return;
+    const positions = new Map(
+      Array.from(page?.querySelectorAll<HTMLElement>('[data-card-key]') ?? []).map((card) => [
+        card.dataset['cardKey'],
+        card.getBoundingClientRect(),
+      ]),
+    );
+    const moveFocus = !!card?.contains(document.activeElement);
+    const current = this.featuredItems();
+    const index = current.findIndex((item) => item.key === key);
+    const remaining = current.filter((item) => item.key !== key);
+    const neighbor = remaining[Math.min(index, remaining.length - 1)]?.key;
+    this.saveSelection(remaining.map((item) => item.key));
+    this.recentKeys.update((keys) => keys.filter((value) => value !== key));
+    this.announcement.set(`${item.title}: ${this.i18n.t('archive.removed')}`);
+    afterNextRender(
+      () => {
+        const cards = Array.from(page?.querySelectorAll<HTMLElement>('[data-card-key]') ?? []);
+        if (moveFocus) {
+          const button = cards
+            .find((card) => card.dataset['cardKey'] === neighbor)
+            ?.querySelector<HTMLButtonElement>('.archive-page__remove');
+          (button ?? page?.querySelector<HTMLButtonElement>('.archive-page__add-toggle'))?.focus({
+            preventScroll: true,
+          });
+        }
+        if (reducedMotion) return;
+        cards.forEach((card) => {
+          const before = positions.get(card.dataset['cardKey']);
+          if (!before) return;
+          const after = card.getBoundingClientRect();
+          card.animate(
+            [
+              {
+                transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)`,
+              },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 220, easing: 'ease-out' },
+          );
+        });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private saveSelection(keys: string[]): void {
+    this.selection.set(keys);
+  }
+
+  resetTypes(): void {
+    this.selection.set(null);
+    this.announcement.set(this.i18n.t('archive.allRestored'));
+  }
+
+  backgroundImage(): string | null {
+    return this.appearance.currentBackgroundImageUrl();
+  }
+
+  hideBrokenImage(event: Event): void {
+    (event.target as HTMLImageElement).hidden = true;
+  }
+
+  private typeTitle(key: string): string {
+    const pluralKeys: Record<string, string> = {
+      ARTWORK: 'entities.type.artwork',
+      ARTIST: 'entities.type.artist',
+      CONCEPT: 'entities.type.concept',
+      MOVEMENT: 'entities.type.movement',
+      PERIOD: 'entities.type.period',
+      PLACE: 'entities.type.place',
+      ARTICLE: 'entities.type.article',
+      TEXT: 'entities.type.text',
+    };
+    return pluralKeys[key] ? this.i18n.t(pluralKeys[key]) : entityTypeLabel(key, this.i18n);
+  }
+
+  retryLoad(): void {
+    this.loadHomeDecks();
+  }
+
+  private loadHomeDecks(): void {
+    if (!this.deckItems().length) this.loadState.set('loading');
+
+    this.entitiesApi
+      .home()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (entities) => this.setCoreDecks(entities),
+        error: () => {
+          if (!this.deckItems().length) this.loadState.set('error');
+        },
+      });
+  }
+
+  private setCoreDecks(cards: PublicHomeEntityTypeCard[]): void {
+    const priorities = [
+      'ARTWORK',
+      'ARTIST',
+      'CONCEPT',
+      'FASHION_COLLECTION',
+      'PLACE',
+      'PERIOD',
+      'MOVEMENT',
+      'PERSON',
+    ];
+    const rank = (key: string) => {
+      const index = priorities.indexOf(key);
+      return index < 0 ? priorities.length : index;
+    };
+    this.cards.set([...cards].sort((a, b) => rank(a.type.key) - rank(b.type.key)));
+    this.loadState.set(cards.length ? 'ready' : 'empty');
+  }
+
+  private coreTypeDescription(type: string): string {
+    const descriptions: Record<string, { es: string; en: string }> = {
+      FASHION_COLLECTION: {
+        es: 'Colecciones y temporadas de la historia de la moda.',
+        en: 'Collections and seasons from fashion history.',
+      },
+      FASHION_PIECE: {
+        es: 'Prendas y piezas para explorar forma, materia y autoría.',
+        en: 'Garments and pieces exploring form, material and authorship.',
+      },
+      PERSON: {
+        es: 'Personas y trayectorias que conectan la cultura.',
+        en: 'People and careers connecting culture.',
+      },
+      ARTWORK: {
+        es: 'Obras y piezas que abren recorridos por forma, materia y contexto.',
+        en: 'Works that open paths through form, material and context.',
+      },
+      ARTIST: {
+        es: 'Personas, prácticas e influencias que articulan la historia cultural.',
+        en: 'People, practices and influences that shape cultural history.',
+      },
+      CONCEPT: {
+        es: 'Ideas transversales para cruzar obras, épocas y conversaciones.',
+        en: 'Cross-cutting ideas connecting works, periods and conversations.',
+      },
+      MOVEMENT: {
+        es: 'Corrientes y escuelas que dan forma a nuevas maneras de mirar.',
+        en: 'Movements and schools that shape new ways of seeing.',
+      },
+      PERIOD: {
+        es: 'Marcos temporales para situar cambios, continuidades y rupturas.',
+        en: 'Timeframes for locating change, continuity and rupture.',
+      },
+      PLACE: {
+        es: 'Lugares donde se encuentran prácticas, obras e instituciones.',
+        en: 'Places where practices, works and institutions meet.',
+      },
+      EVENT: {
+        es: 'Acontecimientos que desplazan la cultura y sus imaginarios.',
+        en: 'Events that shift culture and its imaginaries.',
+      },
+      ORGANIZATION: {
+        es: 'Museos, escuelas y agentes que sostienen la vida cultural.',
+        en: 'Museums, schools and organisations that sustain cultural life.',
+      },
+      ARTICLE: {
+        es: 'Textos editoriales para leer, interpretar y conectar conocimiento.',
+        en: 'Editorial texts for reading, interpreting and connecting knowledge.',
+      },
+      TEXT: {
+        es: 'Fuentes escritas que amplían el contexto de la biblioteca.',
+        en: 'Written sources that extend the library context.',
+      },
+    };
+    const value = descriptions[type] ?? descriptions['ARTWORK'];
+    return this.i18n.locale().startsWith('en') ? value.en : value.es;
   }
 }

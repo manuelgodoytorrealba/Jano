@@ -1,0 +1,139 @@
+<div
+  #stage
+  class="explorer-totem"
+  role="region"
+  [attr.aria-label]="i18n.t('explorer3d.aria')"
+  [class.is-dragging]="isDragging"
+  [class.is-settling]="isSettling"
+  [class.is-info-open]="infoOpen"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel($event)"
+  (lostpointercapture)="onPointerCancel($event)"
+  (keydown)="onKeyDown($event)"
+>
+  <div class="explorer-totem__stack">
+    @for (card of ribbonCards(); track card.item.slug) {
+      <article
+        class="explorer-totem__card"
+        [class.explorer-totem__card--active]="card.active"
+        [attr.data-role]="card.role"
+        [ngStyle]="cardStyle(card.role)"
+        [attr.aria-hidden]="!card.active"
+        [attr.data-index]="card.index"
+        [attr.role]="card.active ? 'group' : 'presentation'"
+        [attr.aria-label]="
+          card.active
+            ? i18n.t(card.item.locked ? 'shop.unlock' : openActionKey) + ' ' + card.item.title
+            : null
+        "
+      >
+        <span class="explorer-totem__card-shell">
+          <a
+            class="explorer-totem__card-link"
+            draggable="false"
+            (dragstart)="$event.preventDefault()"
+            (click)="onLinkClick($event)"
+            [attr.aria-haspopup]="card.item.locked ? 'dialog' : null"
+            [attr.role]="card.item.locked ? 'button' : null"
+            (keydown.enter)="card.item.locked && openActive()"
+            (keydown.space)="card.item.locked && openActive()"
+            [routerLink]="card.active && !card.item.locked ? [routePrefix, card.item.slug] : null"
+            [attr.tabindex]="card.active ? 0 : -1"
+            [attr.aria-label]="
+              i18n.t(card.item.locked ? 'shop.unlock' : openActionKey) + ' ' + card.item.title
+            "
+          >
+            <app-jano-media
+              [entity]="card.item"
+              usage="explorer3d"
+              mediaQuery="(max-width: 720px) and (orientation: portrait)"
+              [alt]="card.item.title"
+              [lazy]="false"
+              [priority]="card.active ? 'high' : 'low'"
+            ></app-jano-media>
+            @if (card.item.locked) {
+              <app-publication-lock />
+            }
+            @if (card.active) {
+              <span class="explorer-totem__card-caption" aria-hidden="true">
+                <span class="explorer-totem__card-type">{{ typeLabel(card.item.type) }}</span>
+                <span class="explorer-totem__card-title">{{ card.item.title }}</span>
+              </span>
+            }
+          </a>
+          @if (card.active) {
+            <button
+              class="explorer-totem__info-toggle"
+              [class.is-visible]="!infoOpen && !isDragging && !isSettling"
+              type="button"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="openInfoPanel(); $event.stopPropagation()"
+              [attr.aria-label]="i18n.t('explorer3d.showInfo') + ' ' + card.item.title"
+            >
+              <span aria-hidden="true">i</span>
+            </button>
+          }
+        </span>
+      </article>
+    }
+  </div>
+
+  @if (panelItem; as active) {
+    <aside
+      class="explorer-totem__info"
+      [class.is-hidden]="!infoOpen"
+      [attr.aria-hidden]="!infoOpen"
+      (pointerdown)="$event.stopPropagation()"
+      (pointermove)="$event.stopPropagation()"
+      (pointerup)="$event.stopPropagation()"
+      (wheel)="$event.stopPropagation()"
+    >
+      <button
+        class="explorer-totem__info-close"
+        type="button"
+        (pointerdown)="closeInfoPanel(); $event.preventDefault(); $event.stopPropagation()"
+        [attr.aria-label]="i18n.t('button.close')"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+
+      <div class="explorer-totem__hero">
+        <div class="explorer-totem__eyebrow">JANO Explorer</div>
+        <h2 class="explorer-totem__title">{{ active.title }}</h2>
+      </div>
+
+      <div class="explorer-totem__panel">
+        <div class="explorer-totem__meta">
+          @if (formatPrimaryMeta(active)) {
+            <span>{{ formatPrimaryMeta(active) }}</span>
+          }
+          @if (formatPeriod(active)) {
+            <span>{{ formatPeriod(active) }}</span>
+          }
+          <span>{{ typeLabel(active.type) }}</span>
+        </div>
+
+        @if (active.summary) {
+          <p class="explorer-totem__summary">{{ cleanWiki(active.summary) }}</p>
+        }
+
+        @if (active.locked) {
+          <button
+            type="button"
+            class="ds-btn explorer-totem__cta"
+            aria-haspopup="dialog"
+            (click)="openPanelItem()"
+          >
+            {{ i18n.t('shop.unlock') }}
+          </button>
+        } @else {
+          <a class="ds-btn explorer-totem__cta" [routerLink]="[routePrefix, active.slug]">
+            {{ i18n.t(openActionKey) }}
+          </a>
+        }
+      </div>
+    </aside>
+  }
+</div>

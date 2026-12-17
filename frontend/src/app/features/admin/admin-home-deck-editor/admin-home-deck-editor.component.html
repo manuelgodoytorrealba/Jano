@@ -1,0 +1,602 @@
+<main
+  class="deck-editor"
+  [class.deck-editor--recommended]="form.surface === 'RECOMMENDED'"
+  [class.deck-editor--home]="form.surface === 'HOME'"
+>
+  <header class="editor-head">
+    <div>
+      <p class="eyebrow">Editorial</p>
+      <h1>{{ editorTitle() }}</h1>
+      <p class="intro">Contenido, estado, portada, destino y entidades seleccionadas.</p>
+      <div class="editor-head__meta">
+        <span>{{ publicationSummary() }}</span>
+        <span>{{ deck?.entities?.length ?? 0 }} entities</span>
+        <span>{{ form.slug || 'sin-slug' }}</span>
+      </div>
+    </div>
+
+    <div class="head-actions">
+      <a class="btn" [routerLink]="backRoute()">Volver</a>
+      <button class="btn" type="button" (click)="openPublicHome()">
+        {{ destinationButtonLabel() }}
+      </button>
+      <button
+        class="btn btn--primary"
+        type="button"
+        [disabled]="saving || !deck || !isDirty"
+        (click)="save()"
+      >
+        {{ saveButtonLabel() }}
+      </button>
+    </div>
+  </header>
+
+  @if (feedback) {
+    <div
+      class="feedback"
+      [class.feedback--success]="feedbackTone === 'success'"
+      [class.feedback--error]="feedbackTone === 'error'"
+    >
+      {{ feedback }}
+    </div>
+  }
+
+  @if (vm$ | async; as deck) {
+    @if (deck) {
+      <section
+        class="editor-layout"
+        [class.editor-layout--recommended]="form.surface === 'RECOMMENDED'"
+        [class.editor-layout--home]="form.surface === 'HOME'"
+      >
+        <form
+          class="panel form-panel"
+          [class.form-panel--home]="form.surface === 'HOME'"
+          (ngSubmit)="save()"
+        >
+          <div class="section-title">
+            <h2>Campos editoriales</h2>
+            <p>{{ surfaceDescription() }} · {{ translationSummary() }}</p>
+          </div>
+
+          <div class="composer-intro">
+            <article class="composer-note">
+              <span>Portada actual</span>
+              <strong>{{ previewTitle() }}</strong>
+              <p>{{ previewDescription() }}</p>
+            </article>
+            <article class="composer-note">
+              <span>Destino al abrir</span>
+              <strong>{{ previewCtaLabel() }}</strong>
+              <p>{{ selectedCtaRouteDetail() }}</p>
+            </article>
+            <article class="composer-note">
+              <span>Selección viva</span>
+              <strong>{{ deck.entities.length }} entities</strong>
+              <p>
+                {{
+                  deck.entities.length
+                    ? 'El orden de abajo define la lectura de esta pieza editorial.'
+                    : 'Todavía no hay piezas seleccionadas.'
+                }}
+              </p>
+            </article>
+          </div>
+
+          <div class="form-grid">
+            <div class="route-note">
+              <span>Tipo editorial</span>
+              <strong>{{
+                form.surface === 'RECOMMENDED' ? 'Curación' : 'Cartel de inicio'
+              }}</strong>
+              <small>{{ surfaceDescription() }}</small>
+            </div>
+
+            <label>
+              <span>Identificador</span>
+              <input name="slug" [(ngModel)]="form.slug" (ngModelChange)="onFormChanged()" />
+              <small>Identifica esta pieza editorial dentro del sistema y sus rutas.</small>
+            </label>
+
+            <label>
+              <span>Orden</span>
+              <input
+                type="number"
+                name="sortOrder"
+                [(ngModel)]="form.sortOrder"
+                (ngModelChange)="onFormChanged()"
+              />
+              <small>El orden decide su posición en la superficie publicada.</small>
+            </label>
+
+            <label class="form-grid__wide">
+              <span>Título principal</span>
+              <input name="title" [(ngModel)]="form.title" (ngModelChange)="onFormChanged()" />
+            </label>
+
+            <label class="form-grid__wide">
+              <span>Eyebrow o subtítulo</span>
+              <input
+                name="subtitle"
+                [(ngModel)]="form.subtitle"
+                (ngModelChange)="onFormChanged()"
+              />
+            </label>
+
+            <label>
+              <span>Llamada principal</span>
+              <input
+                name="ctaLabel"
+                [(ngModel)]="form.ctaLabel"
+                (ngModelChange)="onFormChanged()"
+              />
+              <small>Texto de la acción principal que invita a entrar.</small>
+            </label>
+
+            @if (showCtaRouteControl()) {
+              <label>
+                <span>Acción al abrir</span>
+                <select
+                  name="ctaRoute"
+                  [(ngModel)]="form.ctaRoute"
+                  (ngModelChange)="onFormChanged()"
+                >
+                  @for (option of ctaRouteOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                  @if (isCustomCtaRoute()) {
+                    <option [value]="form.ctaRoute">Ruta personalizada: {{ form.ctaRoute }}</option>
+                  }
+                </select>
+                <small>{{ selectedCtaRouteDetail() }}</small>
+              </label>
+            } @else {
+              <div class="route-note">
+                <span>Acción al abrir</span>
+                <strong>Selección de la curación</strong>
+                <small>{{ selectedCtaRouteDetail() }}</small>
+              </div>
+            }
+
+            <label class="form-grid__wide">
+              <span>Imagen base</span>
+              <input
+                name="imageUrl"
+                [(ngModel)]="form.imageUrl"
+                (ngModelChange)="onFormChanged()"
+              />
+              <small>Debe sostener la portada del bloque, no solo rellenar un fondo.</small>
+            </label>
+
+            <label class="form-grid__wide">
+              <span>Subir imagen</span>
+              <input type="file" accept="image/*" (change)="uploadImage($event)" />
+            </label>
+
+            <label class="form-grid__full">
+              <span>Descripción editorial</span>
+              <textarea
+                name="description"
+                [(ngModel)]="form.description"
+                (ngModelChange)="onFormChanged()"
+                rows="5"
+              ></textarea>
+              <small
+                >Resume con claridad qué ofrece esta selección y por qué merece ser
+                explorada.</small
+              >
+            </label>
+
+            <div class="form-grid__full section-title">
+              <h2>Traducción inglesa</h2>
+              <p>Estos campos alimentan el Home y Curated cuando el idioma activo es English.</p>
+            </div>
+
+            <label class="form-grid__wide">
+              <span>Title EN</span>
+              <input name="titleEn" [(ngModel)]="form.titleEn" (ngModelChange)="onFormChanged()" />
+            </label>
+
+            <label class="form-grid__wide">
+              <span>Subtitle EN</span>
+              <input
+                name="subtitleEn"
+                [(ngModel)]="form.subtitleEn"
+                (ngModelChange)="onFormChanged()"
+              />
+            </label>
+
+            <label>
+              <span>CTA label EN</span>
+              <input
+                name="ctaLabelEn"
+                [(ngModel)]="form.ctaLabelEn"
+                (ngModelChange)="onFormChanged()"
+              />
+            </label>
+
+            <label class="form-grid__full">
+              <span>Description EN</span>
+              <textarea
+                name="descriptionEn"
+                [(ngModel)]="form.descriptionEn"
+                (ngModelChange)="onFormChanged()"
+                rows="5"
+              ></textarea>
+              <small
+                >Usa texto real cuando exista; mientras tanto, un placeholder inglés claro permite
+                detectar cobertura i18n.</small
+              >
+            </label>
+
+            <label class="check">
+              <input
+                type="checkbox"
+                name="isActive"
+                [(ngModel)]="form.isActive"
+                (ngModelChange)="onFormChanged()"
+              />
+              <span>{{ activeCheckboxLabel() }}</span>
+            </label>
+          </div>
+
+          <div class="save-row">
+            <button class="btn btn--primary" type="submit" [disabled]="saving || !isDirty">
+              {{ saveButtonLabel() }}
+            </button>
+            <span
+              class="save-status"
+              [class.save-status--dirty]="saveStatusTone() === 'dirty'"
+              [class.save-status--saved]="saveStatusTone() === 'saved'"
+              [class.save-status--saving]="saveStatusTone() === 'saving'"
+              [class.save-status--error]="saveStatusTone() === 'error'"
+            >
+              {{ saveStatusLabel() }}
+            </span>
+          </div>
+        </form>
+
+        @if (form.surface === 'RECOMMENDED') {
+          <section class="panel preview-panel preview-panel--recommended">
+            <div class="section-title">
+              <h2>Portada en contexto</h2>
+              <p>{{ publicationSummary() }} · {{ previewRouteSummary() }}</p>
+            </div>
+
+            <article
+              class="deck-preview"
+              [class.is-inactive]="!form.isActive"
+              [class.deck-preview--recommended]="form.surface === 'RECOMMENDED'"
+            >
+              <div class="deck-preview__status">
+                <span>{{ activeTargetLabel() }}</span>
+                <strong>{{ form.isActive ? 'Activo' : 'Inactivo' }}</strong>
+              </div>
+              @if (previewImageUrl(); as imageUrl) {
+                <img [src]="imageUrl" [alt]="previewTitle()" />
+              } @else {
+                <div class="deck-preview__placeholder">
+                  <span>Sin imagen</span>
+                  <strong
+                    >Añade una portada para sostener el tono visual de esta pieza editorial.</strong
+                  >
+                </div>
+              }
+              <div class="deck-preview__body">
+                <span>{{ previewEyebrow() }}</span>
+                <h3>{{ previewTitle() }}</h3>
+                <p>{{ previewDescription() }}</p>
+                <div class="deck-preview__footer">
+                  <strong>{{ previewCtaLabel() }} →</strong>
+                  <small>{{ previewRouteSummary() }}</small>
+                </div>
+              </div>
+            </article>
+
+            @if (deck.warnings.length) {
+              <div class="warnings">
+                @for (warning of deck.warnings; track warning.code + warning.message) {
+                  <div [class.is-warning]="warning.severity === 'warning'">
+                    <strong>{{ warning.code }}</strong>
+                    <span>{{ warning.message }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="panel sequence-panel sequence-panel--recommended">
+            <div class="section-title">
+              <h2>Secuencia curatorial</h2>
+              <p>El orden de estas piezas construye la lectura y el ritmo de la curación.</p>
+            </div>
+
+            @if (deck.entities.length) {
+              <div
+                class="selected-strip"
+                [class.selected-strip--recommended]="form.surface === 'RECOMMENDED'"
+              >
+                @for (item of orderedEntities(deck.entities); track item.id) {
+                  <article class="selected-card">
+                    <div
+                      class="selected-card__media"
+                      draggable="true"
+                      (dragstart)="startEntityDrag(item.entity.id)"
+                      (dragend)="clearEntityDrag()"
+                      (dragover)="$event.preventDefault()"
+                      (drop)="dropEntityBefore(item.entity.id, deck.entities)"
+                    >
+                      @if (entityImageUrl(item.entity); as imageUrl) {
+                        <img [src]="imageUrl" [alt]="item.entity.title" />
+                      } @else {
+                        <div class="selected-card__media-empty">
+                          {{ entityEyebrow(item.entity) }}
+                        </div>
+                      }
+                      <span class="selected-row__rank">{{ item.sortOrder + 1 }}</span>
+                    </div>
+                    <div class="selected-card__body">
+                      <div class="selected-card__meta">
+                        <span>{{ entityEyebrow(item.entity) }}</span>
+                        <strong>{{ entityStatusLabel(item.entity) }}</strong>
+                      </div>
+                      <h3>{{ item.entity.title }}</h3>
+                      <p>{{ item.entity.summary || 'Sin resumen editorial todavía.' }}</p>
+                    </div>
+                    <div class="selected-card__actions">
+                      <span class="selected-card__hint">Arrastra para mover</span>
+                      <div class="row-actions">
+                        <button
+                          class="mini"
+                          type="button"
+                          (click)="moveEntity(item, -1, deck.entities)"
+                        >
+                          Subir
+                        </button>
+                        <button
+                          class="mini"
+                          type="button"
+                          (click)="moveEntity(item, 1, deck.entities)"
+                        >
+                          Bajar
+                        </button>
+                      </div>
+                      <button
+                        class="mini danger"
+                        type="button"
+                        (click)="removeEntity(item.entity.id)"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty">
+                Esta pieza editorial todavía no tiene entidades seleccionadas.
+              </div>
+            }
+          </section>
+
+          <section class="panel search-panel search-panel--recommended">
+            <div class="section-title">
+              <h2>Añadir entity</h2>
+              <p>Busca piezas para extender la secuencia y probar nuevas lecturas curatoriales.</p>
+            </div>
+
+            <label class="search-field">
+              <span>Buscar</span>
+              <input
+                name="entitySearch"
+                [(ngModel)]="entitySearch"
+                (ngModelChange)="onSearchChange($event)"
+              />
+            </label>
+
+            @if (entityResults$ | async; as results) {
+              @if (results.length) {
+                <div class="result-list">
+                  @for (entity of results; track entity.id) {
+                    <button
+                      class="result-row"
+                      type="button"
+                      [disabled]="isSelected(entity.id)"
+                      (click)="addEntity(entity)"
+                    >
+                      <div class="result-row__media">
+                        @if (entityImageUrl(entity); as imageUrl) {
+                          <img [src]="imageUrl" [alt]="entity.title" />
+                        } @else {
+                          <div class="result-row__media-empty">{{ entityEyebrow(entity) }}</div>
+                        }
+                      </div>
+                      <div class="result-row__body">
+                        <strong>{{ entity.title }}</strong>
+                        <span>{{ entity.type }} · {{ entity.status }}</span>
+                      </div>
+                      <span class="result-row__action">{{
+                        isSelected(entity.id) ? 'Añadida' : 'Añadir'
+                      }}</span>
+                    </button>
+                  }
+                </div>
+              } @else if (entitySearch.trim()) {
+                <div class="empty">No encontramos entities con esa búsqueda.</div>
+              }
+            }
+          </section>
+        } @else {
+          <aside class="side-stack side-stack--home">
+            <section class="panel preview-panel">
+              <div class="section-title">
+                <h2>Portada en contexto</h2>
+                <p>{{ publicationSummary() }} · {{ previewRouteSummary() }}</p>
+              </div>
+
+              <article class="deck-preview" [class.is-inactive]="!form.isActive">
+                <div class="deck-preview__status">
+                  <span>{{ activeTargetLabel() }}</span>
+                  <strong>{{ form.isActive ? 'Activo' : 'Inactivo' }}</strong>
+                </div>
+                @if (previewImageUrl(); as imageUrl) {
+                  <img [src]="imageUrl" [alt]="previewTitle()" />
+                } @else {
+                  <div class="deck-preview__placeholder">
+                    <span>Sin imagen</span>
+                    <strong
+                      >Añade una portada para sostener el tono visual de esta pieza
+                      editorial.</strong
+                    >
+                  </div>
+                }
+                <div class="deck-preview__body">
+                  <span>{{ previewEyebrow() }}</span>
+                  <h3>{{ previewTitle() }}</h3>
+                  <p>{{ previewDescription() }}</p>
+                  <div class="deck-preview__footer">
+                    <strong>{{ previewCtaLabel() }} →</strong>
+                    <small>{{ previewRouteSummary() }}</small>
+                  </div>
+                </div>
+              </article>
+
+              @if (deck.warnings.length) {
+                <div class="warnings">
+                  @for (warning of deck.warnings; track warning.code + warning.message) {
+                    <div [class.is-warning]="warning.severity === 'warning'">
+                      <strong>{{ warning.code }}</strong>
+                      <span>{{ warning.message }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="panel">
+              <div class="section-title">
+                <h2>Secuencia curatorial</h2>
+                <p>El orden de estas piezas construye la lectura y el ritmo de la curación.</p>
+              </div>
+
+              @if (deck.entities.length) {
+                <div class="selected-strip">
+                  @for (item of orderedEntities(deck.entities); track item.id) {
+                    <article class="selected-card">
+                      <div
+                        class="selected-card__media"
+                        draggable="true"
+                        (dragstart)="startEntityDrag(item.entity.id)"
+                        (dragend)="clearEntityDrag()"
+                        (dragover)="$event.preventDefault()"
+                        (drop)="dropEntityBefore(item.entity.id, deck.entities)"
+                      >
+                        @if (entityImageUrl(item.entity); as imageUrl) {
+                          <img [src]="imageUrl" [alt]="item.entity.title" />
+                        } @else {
+                          <div class="selected-card__media-empty">
+                            {{ entityEyebrow(item.entity) }}
+                          </div>
+                        }
+                        <span class="selected-row__rank">{{ item.sortOrder + 1 }}</span>
+                      </div>
+                      <div class="selected-card__body">
+                        <div class="selected-card__meta">
+                          <span>{{ entityEyebrow(item.entity) }}</span>
+                          <strong>{{ entityStatusLabel(item.entity) }}</strong>
+                        </div>
+                        <h3>{{ item.entity.title }}</h3>
+                        <p>{{ item.entity.summary || 'Sin resumen editorial todavía.' }}</p>
+                      </div>
+                      <div class="selected-card__actions">
+                        <span class="selected-card__hint">Arrastra para mover</span>
+                        <div class="row-actions">
+                          <button
+                            class="mini"
+                            type="button"
+                            (click)="moveEntity(item, -1, deck.entities)"
+                          >
+                            Subir
+                          </button>
+                          <button
+                            class="mini"
+                            type="button"
+                            (click)="moveEntity(item, 1, deck.entities)"
+                          >
+                            Bajar
+                          </button>
+                        </div>
+                        <button
+                          class="mini danger"
+                          type="button"
+                          (click)="removeEntity(item.entity.id)"
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <div class="empty">
+                  Esta pieza editorial todavía no tiene entidades seleccionadas.
+                </div>
+              }
+            </section>
+
+            <section class="panel">
+              <div class="section-title">
+                <h2>Añadir entity</h2>
+                <p>
+                  Busca piezas para extender la secuencia y probar nuevas lecturas curatoriales.
+                </p>
+              </div>
+
+              <label class="search-field">
+                <span>Buscar</span>
+                <input
+                  name="entitySearch"
+                  [(ngModel)]="entitySearch"
+                  (ngModelChange)="onSearchChange($event)"
+                />
+              </label>
+
+              @if (entityResults$ | async; as results) {
+                @if (results.length) {
+                  <div class="result-list">
+                    @for (entity of results; track entity.id) {
+                      <button
+                        class="result-row"
+                        type="button"
+                        [disabled]="isSelected(entity.id)"
+                        (click)="addEntity(entity)"
+                      >
+                        <div class="result-row__media">
+                          @if (entityImageUrl(entity); as imageUrl) {
+                            <img [src]="imageUrl" [alt]="entity.title" />
+                          } @else {
+                            <div class="result-row__media-empty">{{ entityEyebrow(entity) }}</div>
+                          }
+                        </div>
+                        <div class="result-row__body">
+                          <strong>{{ entity.title }}</strong>
+                          <span>{{ entity.type }} · {{ entity.status }}</span>
+                        </div>
+                        <span class="result-row__action">{{
+                          isSelected(entity.id) ? 'Añadida' : 'Añadir'
+                        }}</span>
+                      </button>
+                    }
+                  </div>
+                } @else if (entitySearch.trim()) {
+                  <div class="empty">No encontramos entities con esa búsqueda.</div>
+                }
+              }
+            </section>
+          </aside>
+        }
+      </section>
+    }
+  } @else if (loading) {
+    <div class="panel empty">Cargando editor...</div>
+  }
+</main>

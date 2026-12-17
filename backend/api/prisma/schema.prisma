@@ -4,18 +4,80 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  
+}
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserPlan {
+  FREE
+  PREMIUM
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum UserDiscoverySignalKind {
+  SEARCH_SUBMITTED
+  ENTITY_VIEWED
 }
 
 enum EntityType {
   ARTWORK
   ARTIST
+  ARTICLE
   CONCEPT
   MOVEMENT
   PERIOD
   TEXT
   PLACE
+  EVENT
+  ORGANIZATION
+}
+
+// Canonical graph behaviour. The legacy EntityType remains during the
+// incremental migration so existing consumers keep working.
+enum KnowledgeEntityKind {
+  PERSON
+  WORK
+  ABSTRACTION
+  EVENT
+  PLACE
+  ORGANIZATION
+}
+
+enum KnowledgeAssertionStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  REJECTED
+}
+
+enum EditorialRelationJustificationStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum CitationStance {
+  SUPPORTS
+  CONTRADICTS
+  MENTIONS
+}
+
+enum AttributeValueType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  YEAR
+  JSON
 }
 
 enum EntityStatus {
@@ -24,18 +86,71 @@ enum EntityStatus {
   PUBLISHED
 }
 
+enum EntityTypeStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+}
+
+enum EntityTypeHomeCoverMode {
+  ALGORITHM
+  MANUAL
+}
+
 enum ContentLevel {
   BASIC
   INTERMEDIATE
   ADVANCED
 }
 
+enum EntityAliasKind {
+  ALTERNATE_TITLE
+  COMMON_NAME
+  MISSPELLING
+  TRANSLITERATION
+  NICKNAME
+  SEARCH_HINT
+}
+
 enum MediaKind {
   IMAGE
 }
 
+enum MediaProvider {
+  WIKIMEDIA_COMMONS
+  WIKIPEDIA
+  MUSEUM
+  IIIF
+  OPENVERSE
+  UNKNOWN
+}
+
+enum MediaQualityTier {
+  LOW
+  MEDIUM
+  HIGH
+  MASTER
+}
+
+enum MediaOriginType {
+  EXTERNAL_URL
+  UPLOAD
+  INGESTED
+}
+
 enum MediaRole {
-  PRIMARY
+  PRIMARY_LEGACY
+  HERO
+  CARD
+  DETAIL
+  THUMBNAIL
+  EXPLORER_3D
+  GALLERY
+}
+
+enum MediaDisplayMode {
+  COVER
+  CONTAIN
 }
 
 enum SourceType {
@@ -46,31 +161,129 @@ enum SourceType {
   PAPER
 }
 
+enum HomeDeckSurface {
+  HOME
+  RECOMMENDED
+}
+
+enum ResearchProjectStatus {
+  ACTIVE
+  PAUSED
+  READY_TO_DECIDE
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ResearchOutlineSectionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  READY_FOR_REVIEW
+  COMPLETED
+}
+
+enum ResearchAssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum ResearchFindingStatus {
+  PROPOSED
+  ACCEPTED
+  REJECTED
+  POSTPONED
+}
+
+enum ResearchDecisionAction {
+  INCORPORATE
+  REJECT
+  POSTPONE
+}
+
+enum ResearchJobType {
+  PREPARE_SOURCE
+  EXTRACT_FINDINGS
+  PREPARE_MATERIAL
+}
+
+enum ResearchJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum ResearchProposalReviewState {
+  PENDING
+  REVIEWED
+  REJECTED
+}
+
+enum ResearchFindingProposalType {
+  LEGACY
+  CLAIM
+  ENTITY
+  RELATION
+}
+
+enum ResearchClaimKind {
+  ASSERTION
+  CONNECTION_HYPOTHESIS
+  CONCEPT
+  CONTRADICTION
+  OPEN_QUESTION
+  SYNTHESIS_STATEMENT
+}
+
+enum ResearchClaimStatus {
+  DRAFT
+  SUPPORTED
+  QUESTIONED
+  CONTRADICTED
+}
+
+enum LibraryMaterialKind {
+  TEXT
+  URL
+  PDF
+  IMAGE
+  MAP
+  BOOK
+  FILE
+}
+
+enum LibraryMaterialVersionStatus {
+  READY
+  PENDING_PREPARATION
+  FAILED
+}
+
 model Entity {
-  id           String       @id @default(cuid())
-  type         EntityType
+  id           String               @id @default(cuid())
+  // Transitional enum remains declared for legacy detail compatibility only. The FK below is canonical.
+  type         String
+  kind         KnowledgeEntityKind?
   title        String
-  slug         String       @unique
+  slug         String               @unique
   summary      String?
   content      String?
   contentLevel ContentLevel?
-  status       EntityStatus @default(DRAFT)
+  status       EntityStatus         @default(DRAFT)
 
-  startYear    Int?
-  endYear      Int?
+  startYear Int?
+  endYear   Int?
 
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Graph
-  outgoing     Relation[]   @relation("outgoing")
-  incoming     Relation[]   @relation("incoming")
+  outgoing Relation[] @relation("outgoing")
+  incoming Relation[] @relation("incoming")
 
   // Media (1..n)
-  mediaLinks   EntityMedia[]
+  mediaLinks EntityMedia[]
 
   // Sources
-  sourceRefs   SourceRef[]
+  sourceRefs SourceRef[]
 
   // Internal notes
   curatorNotes CuratorNote[]
@@ -78,55 +291,502 @@ model Entity {
   // Collaborators / contributors
   contributors Contributor[]
 
+  // Saved by users
+  savedBy SavedEntity[]
+
+  // Collections
+  collectionItems CollectionEntity[]
+
+  // Editorial home decks
+  homeDeckItems HomeDeckItem[]
+
+  // Taxonomy
+  tags            EntityTag[]
+  classifications EntityClassification[]
+
+  // Canonical editorial assertions and evidence
+  attributes          EntityAttribute[]
+  citations           Citation[]           @relation("CitationEntity")
+  researchPromotions  ResearchFinding[]    @relation("ResearchFindingPromotedEntity")
+  canonicalAssertions CanonicalAssertion[]
+
+  // Editorial translations
+  translations EntityTranslation[]
+  aliases      EntityAlias[]
+
   // Type-specific details (1..1, optional)
-  artwork      ArtworkDetails?
-  artist       ArtistDetails?
-  concept      ConceptDetails?
-  period       PeriodDetails?
+  artwork          ArtworkDetails?
+  artist           ArtistDetails?
+  concept          ConceptDetails?
+  period           PeriodDetails?
+  researchEntities ResearchEntity[]
+  discoverySignals UserDiscoverySignal[]
+  typeDefinition   EntityTypeDefinition @relation(fields: [type], references: [key], onDelete: Restrict)
+}
+
+model EntityTypeDefinition {
+  id               String                  @id @default(cuid())
+  key              String                  @unique
+  singularName     String
+  pluralName       String
+  description      String?
+  icon             String                  @default("•")
+  colorToken       String                  @default("slate")
+  baseKind         KnowledgeEntityKind
+  status           EntityTypeStatus        @default(DRAFT)
+  systemType       Boolean                 @default(false)
+  homeCoverMode    EntityTypeHomeCoverMode @default(ALGORITHM)
+  archiveTitleEs String?
+  archiveTitleEn String?
+  archiveDescriptionEs String?
+  archiveDescriptionEn String?
+  homeCoverMediaId String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  entities       Entity[]
+  fields         EntityTypeFieldDefinition[]
+  homeCoverMedia Media?                      @relation("EntityTypeHomeCoverMedia", fields: [homeCoverMediaId], references: [id], onDelete: SetNull)
+
+  @@index([status, systemType])
+  @@index([baseKind])
+  @@index([homeCoverMediaId])
+}
+
+model EntityTranslation {
+  id               String   @id @default(cuid())
+  entityId         String
+  locale           String
+  title            String
+  shortDescription String?
+  essay            String?
+  notes            String?
+  excerpt          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, locale])
+  @@index([entityId])
+  @@index([locale])
+}
+
+model EntityAlias {
+  id        String          @id @default(cuid())
+  entityId  String
+  locale    String          @default("und")
+  value     String
+  kind      EntityAliasKind @default(COMMON_NAME)
+  weight    Float?
+  source    String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, locale, kind, value])
+  @@index([entityId])
+  @@index([locale])
+  @@index([kind])
 }
 
 model Relation {
-  id            String  @id @default(cuid())
-  fromId        String
-  toId          String
-  type          String  // "CREATED_BY", "REPRESENTS_CONCEPT", ...
-  weight        Float?
-  justification String?
+  id             String                   @id @default(cuid())
+  fromId         String
+  toId           String
+  relationTypeId String
+  weight         Float?
+  justification  String?
+  status         KnowledgeAssertionStatus @default(DRAFT)
+  confidence     Float?
+  validFromYear  Int?
+  validToYear    Int?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
 
-  from          Entity  @relation("outgoing", fields: [fromId], references: [id])
-  to            Entity  @relation("incoming", fields: [toId], references: [id])
+  from         Entity                @relation("outgoing", fields: [fromId], references: [id])
+  to           Entity                @relation("incoming", fields: [toId], references: [id])
+  relationType RelationType          @relation(fields: [relationTypeId], references: [id])
+  translations RelationTranslation[]
+  editorialJustifications EditorialRelationJustification[]
+  citations    Citation[]            @relation("CitationRelation")
 
+  @@unique([fromId, relationTypeId, toId])
   @@index([fromId])
   @@index([toId])
-  @@index([type])
+  @@index([relationTypeId])
+}
+
+model RelationTranslation {
+  id            String   @id @default(cuid())
+  relationId    String
+  locale        String
+  justification String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  relation Relation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+
+  @@unique([relationId, locale])
+  @@index([locale])
+}
+
+model EditorialRelationJustification {
+  id          String                                @id @default(cuid())
+  relationId  String
+  locale      String
+  text        String
+  status      EditorialRelationJustificationStatus @default(DRAFT)
+  claimsUsed  Json?
+  sourcesUsed Json?
+  reviewNote  String?
+  createdAt   DateTime                              @default(now())
+  updatedAt   DateTime                              @updatedAt
+
+  relation Relation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+
+  @@unique([relationId, locale])
+  @@index([relationId])
+  @@index([locale, status])
+}
+
+model RelationType {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  label        String
+  inverseLabel String?
+  directed     Boolean  @default(true)
+  category     String?
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  relations                Relation[]
+  translations             RelationTypeTranslation[]
+  researchRelations        ResearchRelation[]
+  researchFindingProposals ResearchFindingProposal[]
+}
+
+model RelationTypeTranslation {
+  id             String   @id @default(cuid())
+  relationTypeId String
+  locale         String
+  label          String
+  inverseLabel   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  relationType RelationType @relation(fields: [relationTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([relationTypeId, locale])
+  @@index([locale])
+}
+
+model Tag {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  label       String
+  description String?
+  category    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entities     EntityTag[]
+  translations TagTranslation[]
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model TagTranslation {
+  id          String   @id @default(cuid())
+  tagId       String
+  locale      String
+  label       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tag Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tagId, locale])
+  @@index([locale])
+}
+
+model EntityTag {
+  entityId  String
+  tagId     String
+  weight    Float?
+  source    String?
+  createdAt DateTime @default(now())
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([entityId, tagId])
+  @@index([entityId])
+  @@index([tagId])
+  @@index([source])
+}
+
+model Taxonomy {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  label       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  terms TaxonomyTerm[]
+
+  @@index([isActive])
+}
+
+model TaxonomyTerm {
+  id          String   @id @default(cuid())
+  taxonomyId  String
+  key         String
+  label       String
+  description String?
+  parentId    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  taxonomy        Taxonomy                  @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+  parent          TaxonomyTerm?             @relation("TaxonomyTermHierarchy", fields: [parentId, taxonomyId], references: [id, taxonomyId], onDelete: Restrict)
+  children        TaxonomyTerm[]            @relation("TaxonomyTermHierarchy")
+  translations    TaxonomyTermTranslation[]
+  classifications EntityClassification[]
+
+  @@unique([taxonomyId, key])
+  @@unique([id, taxonomyId])
+  @@index([taxonomyId, sortOrder])
+  @@index([parentId])
+  @@index([isActive])
+}
+
+model TaxonomyTermTranslation {
+  id          String   @id @default(cuid())
+  termId      String
+  locale      String
+  label       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  term TaxonomyTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([termId, locale])
+  @@index([locale])
+}
+
+model EntityClassification {
+  entityId   String
+  termId     String
+  confidence Float?
+  source     String?
+  createdAt  DateTime @default(now())
+
+  entity Entity       @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  term   TaxonomyTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@id([entityId, termId])
+  @@index([termId])
+  @@index([source])
+}
+
+model AttributeDefinition {
+  id          String             @id @default(cuid())
+  key         String             @unique
+  label       String
+  description String?
+  valueType   AttributeValueType
+  // Controls simultaneous published values; competing drafts remain valid assertions.
+  isMultiple  Boolean            @default(false)
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  attributes   EntityAttribute[]
+  translations AttributeDefinitionTranslation[]
+  typeFields   EntityTypeFieldDefinition[]
+
+  @@index([isActive])
+}
+
+model EntityTypeFieldDefinition {
+  id                    String   @id @default(cuid())
+  entityTypeKey         String
+  attributeDefinitionId String
+  sortOrder             Int      @default(0)
+  isRequired            Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  entityType          EntityTypeDefinition @relation(fields: [entityTypeKey], references: [key], onDelete: Cascade)
+  attributeDefinition AttributeDefinition  @relation(fields: [attributeDefinitionId], references: [id], onDelete: Restrict)
+
+  @@unique([entityTypeKey, attributeDefinitionId])
+  @@index([entityTypeKey, sortOrder])
+}
+
+model AttributeDefinitionTranslation {
+  id           String   @id @default(cuid())
+  definitionId String
+  locale       String
+  label        String
+  description  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  definition AttributeDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  @@unique([definitionId, locale])
+  @@index([locale])
+}
+
+model EntityAttribute {
+  id            String                   @id @default(cuid())
+  entityId      String
+  definitionId  String
+  locale        String                   @default("und")
+  valueText     String?
+  valueNumber   Float?
+  valueBoolean  Boolean?
+  valueDate     DateTime?
+  valueYear     Int?
+  valueJson     Json?
+  status        KnowledgeAssertionStatus @default(DRAFT)
+  confidence    Float?
+  validFromYear Int?
+  validToYear   Int?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  entity     Entity              @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  definition AttributeDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  citations  Citation[]          @relation("CitationEntityAttribute")
+
+  @@index([entityId, definitionId])
+  @@index([definitionId])
+  @@index([status])
+}
+
+model Citation {
+  id                   String         @id @default(cuid())
+  sourceId             String
+  entityId             String?
+  relationId           String?
+  entityAttributeId    String?
+  researchEvidenceId   String?
+  canonicalAssertionId String?
+  stance               CitationStance @default(MENTIONS)
+  locator              String?
+  quote                String?
+  note                 String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  source             Source                @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  entity             Entity?               @relation("CitationEntity", fields: [entityId], references: [id], onDelete: Cascade)
+  relation           Relation?             @relation("CitationRelation", fields: [relationId], references: [id], onDelete: Cascade)
+  entityAttribute    EntityAttribute?      @relation("CitationEntityAttribute", fields: [entityAttributeId], references: [id], onDelete: Cascade)
+  researchEvidence   ResearchEvidence?     @relation(fields: [researchEvidenceId], references: [id], onDelete: SetNull)
+  canonicalAssertion CanonicalAssertion?   @relation(fields: [canonicalAssertionId], references: [id], onDelete: Cascade)
+  translations       CitationTranslation[]
+
+  @@index([sourceId])
+  @@index([entityId])
+  @@index([relationId])
+  @@index([entityAttributeId])
+  @@index([researchEvidenceId])
+  @@index([canonicalAssertionId])
+}
+
+model CitationTranslation {
+  id         String   @id @default(cuid())
+  citationId String
+  locale     String
+  quote      String?
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  citation Citation @relation(fields: [citationId], references: [id], onDelete: Cascade)
+
+  @@unique([citationId, locale])
+  @@index([locale])
 }
 
 model Media {
-  id        String    @id @default(cuid())
-  url       String
-  kind      MediaKind @default(IMAGE)
+  id                 String          @id @default(cuid())
+  url                String
+  kind               MediaKind       @default(IMAGE)
+  originType         MediaOriginType @default(EXTERNAL_URL)
+  derivedFromMediaId String?
 
-  alt       String?
-  source    String?  // where it comes from (page/museum/etc)
-  photoBy   String?  // photographer
-  license   String?  // license type
+  canonicalUrl     String?
+  displayUrl       String?
+  sourcePageUrl    String?
+  storageKey       String?
+  originalFilename String?
+  fileSize         Int?
+  mimeType         String?
+  width            Int?
+  height           Int?
+  focalX           Float?
+  focalY           Float?
+  variants         Json?
+  visualIndex      Json?
+  isVector         Boolean          @default(false)
+  provider         MediaProvider    @default(UNKNOWN)
+  qualityTier      MediaQualityTier @default(MEDIUM)
 
-  createdAt DateTime  @default(now())
+  alt     String?
+  source  String? // where it comes from (page/museum/etc)
+  photoBy String? // photographer
+  license String? // license type
 
-  entities  EntityMedia[]
+  createdAt DateTime @default(now())
+
+  derivedFromMedia Media?                 @relation("MediaDerivation", fields: [derivedFromMediaId], references: [id])
+  derivedAssets    Media[]                @relation("MediaDerivation")
+  entities         EntityMedia[]
+  collectionCovers Collection[]           @relation("CollectionCoverMedia")
+  homeDeckCovers   HomeDeck[]             @relation("HomeDeckCoverMedia")
+  entityTypeCovers EntityTypeDefinition[] @relation("EntityTypeHomeCoverMedia")
+
+  @@index([derivedFromMediaId])
 }
 
 model EntityMedia {
-  id       String    @id @default(cuid())
-  entityId String
-  mediaId  String
-  role     MediaRole @default(PRIMARY)
+  id             String            @id @default(cuid())
+  entityId       String
+  mediaId        String
+  role           MediaRole         @default(PRIMARY_LEGACY)
+  sortOrder      Int               @default(0)
+  isPrimary      Boolean           @default(false)
+  displayMode    MediaDisplayMode?
+  focalX         Float?
+  focalY         Float?
+  cropExplorer3d Json?
+  cropList       Json?
+  cropDetail     Json?
+  cropPreview    Json?
 
-  entity   Entity    @relation(fields: [entityId], references: [id])
-  media    Media     @relation(fields: [mediaId], references: [id])
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  media  Media  @relation(fields: [mediaId], references: [id])
 
   @@index([entityId])
   @@index([mediaId])
+  @@index([entityId, role, sortOrder])
+  @@index([entityId, isPrimary])
 }
 
 model Source {
@@ -138,9 +798,33 @@ model Source {
   year      Int?
   url       String?
 
-  createdAt DateTime   @default(now())
+  createdAt DateTime @default(now())
 
-  refs      SourceRef[]
+  refs         SourceRef[]
+  translations SourceTranslation[]
+  citations    Citation[]
+
+  researchProjects         ResearchProjectSource[]
+  researchProjectCitations ResearchProjectCitation[]
+  researchEvidence         ResearchEvidence[]
+  researchJobs             ResearchJob[]
+  libraryMaterials         LibraryMaterial[]
+}
+
+model SourceTranslation {
+  id        String   @id @default(cuid())
+  sourceId  String
+  locale    String
+  title     String
+  author    String?
+  publisher String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, locale])
+  @@index([locale])
 }
 
 model SourceRef {
@@ -148,15 +832,752 @@ model SourceRef {
   entityId String
   sourceId String
 
-  page     String?
-  quote    String?
-  note     String?
+  page  String?
+  quote String?
+  note  String?
 
-  entity   Entity @relation(fields: [entityId], references: [id])
-  source   Source @relation(fields: [sourceId], references: [id])
+  entity       Entity                        @relation(fields: [entityId], references: [id])
+  source       Source                        @relation(fields: [sourceId], references: [id])
+  translations SourceRefTranslation[]
+  assertions   CanonicalAssertionSourceRef[]
 
   @@index([entityId])
   @@index([sourceId])
+}
+
+model CanonicalAssertion {
+  id                    String                   @id @default(cuid())
+  entityId              String
+  dimension             String
+  proposition           String
+  normalizedFingerprint String
+  qualifiers            Json?
+  status                KnowledgeAssertionStatus @default(PUBLISHED)
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  entity     Entity                        @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  sourceRefs CanonicalAssertionSourceRef[]
+  citations  Citation[]
+
+  @@unique([entityId, dimension, normalizedFingerprint])
+  @@index([entityId, status])
+  @@index([normalizedFingerprint])
+}
+
+model CanonicalAssertionSourceRef {
+  assertionId String
+  sourceRefId String
+  createdAt   DateTime @default(now())
+
+  assertion CanonicalAssertion @relation(fields: [assertionId], references: [id], onDelete: Cascade)
+  sourceRef SourceRef          @relation(fields: [sourceRefId], references: [id], onDelete: Cascade)
+
+  @@id([assertionId, sourceRefId])
+  @@index([sourceRefId])
+}
+
+model SemanticResultCache {
+  id                         String    @id @default(cuid())
+  cacheKey                   String    @unique
+  classifierVersion          String
+  model                      String
+  inputContractVersion       String
+  excerptFingerprint         String
+  candidateEntityFingerprint String
+  inputFingerprint           String
+  result                     Json
+  hitCount                   Int       @default(0)
+  lastHitAt                  DateTime?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  @@index([classifierVersion, model])
+  @@index([excerptFingerprint])
+  @@index([candidateEntityFingerprint])
+}
+
+model SourceRefTranslation {
+  id          String   @id @default(cuid())
+  sourceRefId String
+  locale      String
+  quote       String?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sourceRef SourceRef @relation(fields: [sourceRefId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceRefId, locale])
+  @@index([locale])
+}
+
+model TestPurchase {
+  userId      String
+  versionId   Int
+  amountCents Int
+  createdAt   DateTime           @default(now())
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version     PublicationVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, versionId])
+  @@index([versionId])
+}
+
+model TestSubscription {
+  userId      String   @id
+  amountCents Int
+  startedAt   DateTime
+  endsAt      DateTime
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PublicationVersion {
+  orders CommerceOrder[]
+  testPurchases TestPurchase[]
+  id            Int             @id @default(autoincrement())
+  projectId     String
+  title         String
+  objective     String?
+  scope         String?
+  coverImageUrl String?
+  publishedAt   DateTime
+  sections      Json
+  bibliography  Json
+  entities      Json
+  relations     Json
+  project       ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, id])
+}
+
+model ResearchProject {
+  publicationVersions PublicationVersion[]
+  savedBy SavedResearchPublication[]
+  collectionItems CollectionResearchPublication[]
+  evidenceDecisions ResearchEvidenceDecision[]
+  id            String                @id @default(cuid())
+  title         String
+  ownerId       String
+  archivedAt    DateTime?
+  archivedById  String?
+  objective     String
+  scope         String?
+  coverImageUrl String?
+  status        ResearchProjectStatus @default(ACTIVE)
+  publishedAt   DateTime?
+  lastActiveAt  DateTime              @default(now())
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  sources          ResearchProjectSource[]
+  citations        ResearchProjectCitation[]
+  evidence         ResearchEvidence[]
+  legacyFindings   ResearchFinding[] // Legacy compatibility; never queried by active Research flows
+  decisions        ResearchDecision[]
+  outlineSections  ResearchOutlineSection[]
+  drafts           ResearchDraft[]
+  jobs             ResearchJob[]
+  aiExecutions     AIExecution[]
+  findingProposals ResearchFindingProposal[]
+  claims           ResearchClaim[]
+  entities         ResearchEntity[]
+  libraryMaterials ResearchLibraryMaterial[]
+  relations        ResearchRelation[]
+  relatedProjects  ResearchProjectRelation[] @relation("ResearchProjectRelationSource")
+  relatedFrom      ResearchProjectRelation[] @relation("ResearchProjectRelationTarget")
+  assistantThreads ResearchAssistantThread[]
+
+  owner      User  @relation("ResearchProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  archivedBy User? @relation("ResearchProjectArchivedBy", fields: [archivedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([status, lastActiveAt])
+  @@index([status, publishedAt])
+  @@index([updatedAt])
+}
+
+model ResearchProjectRelation {
+  projectId        String
+  relatedProjectId String
+  createdAt        DateTime @default(now())
+
+  project        ResearchProject @relation("ResearchProjectRelationSource", fields: [projectId], references: [id], onDelete: Cascade)
+  relatedProject ResearchProject @relation("ResearchProjectRelationTarget", fields: [relatedProjectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, relatedProjectId])
+  @@index([relatedProjectId])
+}
+
+model LibraryMaterial {
+  id        String              @id @default(cuid())
+  sourceId  String?
+  kind      LibraryMaterialKind
+  title     String
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  source           Source?                   @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  versions         LibraryMaterialVersion[]
+  research         ResearchLibraryMaterial[]
+  projectCitations ResearchProjectCitation[]
+
+  @@index([sourceId])
+}
+
+model LibraryMaterialVersion {
+  id           String                       @id @default(cuid())
+  materialId   String
+  version      Int
+  status       LibraryMaterialVersionStatus @default(READY)
+  content      String?
+  url          String?
+  storageKey   String?
+  originalName String?
+  mimeType     String?
+  sizeBytes    Int?
+  contentHash  String?
+  createdAt    DateTime                     @default(now())
+
+  material          LibraryMaterial                  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  excerpts          LibraryExcerpt[]
+  researchJobs      ResearchJob[]
+  sectionReferences ResearchOutlineSectionMaterial[]
+
+  @@unique([materialId, version])
+  @@index([materialId, createdAt])
+}
+
+model LibraryExcerpt {
+  id                String   @id @default(cuid())
+  materialVersionId String
+  locator           String
+  text              String
+  fingerprint       String
+  isHighlight       Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  materialVersion   LibraryMaterialVersion          @relation(fields: [materialVersionId], references: [id], onDelete: Cascade)
+  evidence          ResearchEvidence[]
+  projectCitations  ResearchProjectCitation[]
+  sectionReferences ResearchOutlineSectionExcerpt[]
+
+  @@unique([materialVersionId, fingerprint])
+  @@index([materialVersionId])
+}
+
+model ResearchLibraryMaterial {
+  projectId  String
+  materialId String
+  createdAt  DateTime @default(now())
+
+  project  ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  material LibraryMaterial @relation(fields: [materialId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, materialId])
+  @@index([materialId])
+}
+
+model ResearchOutlineSection {
+  id              String                       @id @default(cuid())
+  projectId       String
+  parentSectionId String?
+  title           String
+  status          ResearchOutlineSectionStatus @default(NOT_STARTED)
+  objective       String?
+  notes           String?
+  imageUrl        String?
+  sortOrder       Int
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
+
+  project  ResearchProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent   ResearchOutlineSection?  @relation("ResearchOutlineSectionHierarchy", fields: [parentSectionId], references: [id], onDelete: Cascade)
+  children ResearchOutlineSection[] @relation("ResearchOutlineSectionHierarchy")
+
+  questions          ResearchQuestion[]
+  excerptReferences  ResearchOutlineSectionExcerpt[]
+  materialReferences ResearchOutlineSectionMaterial[]
+  drafts             ResearchDraft[]
+  assistantThreads   ResearchAssistantThread[]
+
+  @@index([projectId, parentSectionId, sortOrder])
+  @@index([parentSectionId])
+}
+
+model ResearchAssistantThread {
+  id        String   @id @default(cuid())
+  projectId String
+  sectionId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project  ResearchProject            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section  ResearchOutlineSection     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  messages ResearchAssistantMessage[]
+
+  @@unique([projectId, sectionId])
+  @@index([sectionId, updatedAt])
+}
+
+model ResearchAssistantMessage {
+  id        String                       @id @default(cuid())
+  threadId  String
+  role      ResearchAssistantMessageRole
+  content   String
+  snapshot  Json
+  createdAt DateTime                     @default(now())
+
+  thread ResearchAssistantThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}
+
+model ResearchDraft {
+  id                String    @id @default(cuid())
+  projectId         String
+  sectionId         String
+  title             String?
+  workingContent    String    @default("")
+  currentRevisionId String?   @unique
+  archivedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  project         ResearchProject         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section         ResearchOutlineSection  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  revisions       ResearchDraftRevision[] @relation("ResearchDraftRevisions")
+  currentRevision ResearchDraftRevision?  @relation("ResearchDraftCurrentRevision", fields: [currentRevisionId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, sectionId, updatedAt])
+  @@index([sectionId, archivedAt])
+}
+
+model ResearchDraftRevision {
+  id        String   @id @default(cuid())
+  draftId   String
+  authorId  String
+  number    Int
+  content   String
+  createdAt DateTime @default(now())
+
+  draft      ResearchDraft  @relation("ResearchDraftRevisions", fields: [draftId], references: [id], onDelete: Cascade)
+  currentFor ResearchDraft? @relation("ResearchDraftCurrentRevision")
+  author     User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([draftId, number])
+  @@index([draftId, createdAt])
+  @@index([authorId])
+}
+
+model ResearchQuestion {
+  id        String   @id @default(cuid())
+  sectionId String
+  text      String
+  sortOrder Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  section ResearchOutlineSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, sortOrder])
+}
+
+model ResearchProjectSource {
+  projectId String
+  sourceId  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  project ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source  Source          @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, sourceId])
+  @@index([sourceId])
+}
+
+model ResearchProjectCitation {
+  id               String   @id @default(cuid())
+  projectId        String
+  sourceId         String
+  materialId       String?
+  libraryExcerptId String?
+  evidenceId       String?
+  createdAt        DateTime @default(now())
+
+  project        ResearchProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source         Source            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  material       LibraryMaterial?  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  libraryExcerpt LibraryExcerpt?   @relation(fields: [libraryExcerptId], references: [id], onDelete: Cascade)
+  evidence       ResearchEvidence? @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, materialId])
+  @@unique([projectId, libraryExcerptId])
+  @@unique([projectId, evidenceId])
+  @@index([projectId, createdAt])
+}
+
+enum ResearchEvidenceDecisionAction {
+  APPROVE_CLAIM
+  ADDITIONAL_PROVENANCE
+  DEFER
+  REJECT_SOURCE_CONTEXT
+  REJECT_TARGET_MISMATCH
+  REJECT_INSUFFICIENT_SUPPORT
+  SEMANTIC_DUPLICATE
+}
+
+model ResearchEvidenceDecision {
+  id String @id @default(cuid())
+  projectId String
+  evidenceId String
+  logicalReviewId String
+  reviewerId String
+  decision ResearchEvidenceDecisionAction
+  reason String?
+  payload Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project ResearchProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  evidence ResearchEvidence @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  @@unique([projectId, logicalReviewId])
+  @@index([projectId])
+  @@index([evidenceId])
+  @@index([reviewerId])
+}
+
+model ResearchEvidence {
+  reviewDecisions ResearchEvidenceDecision[]
+  id               String   @id @default(cuid())
+  projectId        String
+  sourceId         String
+  libraryExcerptId String?
+  sourceVersion    String
+  locator          String
+  quote            String?
+  context          String?
+  note             String?
+  fingerprint      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project          ResearchProject                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source           Source                            @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  libraryExcerpt   LibraryExcerpt?                   @relation(fields: [libraryExcerptId], references: [id], onDelete: Restrict)
+  legacyFindings   ResearchFindingEvidence[] // Legacy compatibility
+  findingProposals ResearchFindingProposalEvidence[]
+  claims           ResearchClaimEvidence[]
+  citations        Citation[]
+  projectCitations ResearchProjectCitation[]
+  entityEvidence   ResearchEntityEvidence[]
+
+  @@unique([projectId, sourceId, fingerprint])
+  @@index([projectId])
+  @@index([sourceId])
+  @@index([libraryExcerptId])
+}
+
+model ResearchEntity {
+  id                String                      @id @default(cuid())
+  projectId         String
+  kind              KnowledgeEntityKind
+  title             String
+  aliases           Json?
+  summary           String?
+  confidence        Float?
+  mentionCount      Int                         @default(0)
+  canonicalEntityId String?
+  reviewState       ResearchProposalReviewState @default(PENDING)
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+
+  project           ResearchProject           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  canonicalEntity   Entity?                   @relation(fields: [canonicalEntityId], references: [id], onDelete: SetNull)
+  evidence          ResearchEntityEvidence[]
+  outgoing          ResearchRelation[]        @relation("ResearchRelationFrom")
+  incoming          ResearchRelation[]        @relation("ResearchRelationTo")
+  acceptedProposals ResearchFindingProposal[] @relation("ConvertedEntityProposal")
+
+  @@index([projectId, reviewState])
+  @@index([canonicalEntityId])
+}
+
+model ResearchEntityEvidence {
+  entityId   String
+  evidenceId String
+  entity     ResearchEntity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  evidence   ResearchEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([entityId, evidenceId])
+  @@index([evidenceId])
+}
+
+model ResearchRelation {
+  id             String                      @id @default(cuid())
+  projectId      String
+  fromEntityId   String
+  toEntityId     String
+  relationTypeId String?
+  explanation    String?
+  confidence     Float?
+  reviewState    ResearchProposalReviewState @default(PENDING)
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+
+  project           ResearchProject           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fromEntity        ResearchEntity            @relation("ResearchRelationFrom", fields: [fromEntityId], references: [id], onDelete: Cascade)
+  toEntity          ResearchEntity            @relation("ResearchRelationTo", fields: [toEntityId], references: [id], onDelete: Cascade)
+  relationType      RelationType?             @relation(fields: [relationTypeId], references: [id], onDelete: SetNull)
+  claims            ResearchRelationClaim[]
+  acceptedProposals ResearchFindingProposal[] @relation("ConvertedRelationProposal")
+
+  @@index([projectId, reviewState])
+  @@index([fromEntityId])
+  @@index([toEntityId])
+  @@index([relationTypeId])
+}
+
+model ResearchRelationClaim {
+  relationId String
+  claimId    String
+
+  relation ResearchRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  claim    ResearchClaim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@id([relationId, claimId])
+  @@index([claimId])
+}
+
+/// Legacy compatibility only: migrated to ResearchClaim and never written or exposed by active flows.
+model ResearchFinding {
+  id               String                @id @default(cuid())
+  projectId        String
+  promotedEntityId String?
+  title            String
+  kind             String?
+  summary          String?
+  status           ResearchFindingStatus @default(PROPOSED)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  project            ResearchProject           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  promotedEntity     Entity?                   @relation("ResearchFindingPromotedEntity", fields: [promotedEntityId], references: [id], onDelete: SetNull)
+  evidence           ResearchFindingEvidence[]
+  decisions          ResearchDecision[]
+  convertedProposals ResearchFindingProposal[] @relation("ConvertedFindingProposal")
+
+  @@index([projectId, status])
+  @@index([promotedEntityId])
+  @@index([updatedAt])
+}
+
+model ResearchFindingEvidence {
+  findingId  String
+  evidenceId String
+
+  finding  ResearchFinding  @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  evidence ResearchEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([findingId, evidenceId])
+  @@index([evidenceId])
+}
+
+model ResearchDecision {
+  id        String                 @id @default(cuid())
+  projectId String
+  findingId String? // Legacy compatibility only
+  claimId   String?
+  actorId   String?
+  action    ResearchDecisionAction
+  note      String?
+  createdAt DateTime               @default(now())
+
+  project ResearchProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  finding ResearchFinding? @relation(fields: [findingId], references: [id], onDelete: SetNull)
+  claim   ResearchClaim?   @relation(fields: [claimId], references: [id], onDelete: SetNull)
+  actor   User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([findingId])
+  @@index([claimId])
+  @@index([actorId])
+}
+
+model ResearchJob {
+  id                String            @id @default(cuid())
+  projectId         String
+  sourceId          String?
+  materialVersionId String?
+  type              ResearchJobType
+  status            ResearchJobStatus @default(QUEUED)
+  inputFingerprint  String
+  attempts          Int               @default(0)
+  maxAttempts       Int               @default(3)
+  progressCurrent   Int               @default(0)
+  progressTotal     Int               @default(0)
+  lastError         String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  project          ResearchProject           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  source           Source?                   @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  materialVersion  LibraryMaterialVersion?   @relation(fields: [materialVersionId], references: [id], onDelete: SetNull)
+  aiExecutions     AIExecution[]
+  findingProposals ResearchFindingProposal[]
+
+  @@unique([projectId, type, inputFingerprint])
+  @@index([projectId, status])
+  @@index([sourceId])
+  @@index([materialVersionId])
+}
+
+model AIExecution {
+  id              String   @id @default(cuid())
+  jobId           String?
+  projectId       String?
+  task            String
+  provider        String
+  model           String
+  providerVersion String?
+  input           Json
+  output          Json?
+  durationMs      Int?
+  costCents       Int?
+  error           String?
+  createdAt       DateTime @default(now())
+
+  job              ResearchJob?              @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  project          ResearchProject?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  findingProposals ResearchFindingProposal[]
+
+  @@index([jobId])
+  @@index([projectId, createdAt])
+  @@index([task, createdAt])
+}
+
+model ResearchFindingProposal {
+  id                  String                      @id @default(cuid())
+  projectId           String
+  jobId               String?
+  aiExecutionId       String
+  convertedFindingId  String? // Legacy compatibility only
+  convertedClaimId    String?
+  convertedEntityId   String?
+  convertedRelationId String?
+  type                ResearchFindingProposalType @default(LEGACY)
+  proposalKey         String?
+  resultFingerprint   String?
+  title               String
+  summary             String?
+  kind                String?
+  claimKind           ResearchClaimKind?
+  entityKind          KnowledgeEntityKind?
+  relationFromKey     String?
+  relationToKey       String?
+  relationTypeId      String?
+  explanation         String?
+  subjectRole         String?
+  targetStatus        String?
+  targetConfidence    Float?
+  supportSpan         String?
+  targetReason        String?
+  alternateTargets    Json?
+  identityDisposition String?
+  duplicateCandidates Json?
+  reviewState         ResearchProposalReviewState @default(PENDING)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @default(now()) @updatedAt
+
+  project           ResearchProject                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  job               ResearchJob?                      @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  aiExecution       AIExecution                       @relation(fields: [aiExecutionId], references: [id], onDelete: Cascade)
+  relationType      RelationType?                     @relation(fields: [relationTypeId], references: [id], onDelete: SetNull)
+  convertedFinding  ResearchFinding?                  @relation("ConvertedFindingProposal", fields: [convertedFindingId], references: [id], onDelete: SetNull)
+  convertedClaim    ResearchClaim?                    @relation("ConvertedClaimProposal", fields: [convertedClaimId], references: [id], onDelete: SetNull)
+  convertedEntity   ResearchEntity?                   @relation("ConvertedEntityProposal", fields: [convertedEntityId], references: [id], onDelete: SetNull)
+  convertedRelation ResearchRelation?                 @relation("ConvertedRelationProposal", fields: [convertedRelationId], references: [id], onDelete: SetNull)
+  evidence          ResearchFindingProposalEvidence[]
+  decisions         ResearchProposalDecision[]
+
+  @@index([projectId, reviewState])
+  @@index([jobId])
+  @@index([aiExecutionId])
+  @@index([relationTypeId])
+  @@index([convertedClaimId])
+  @@index([convertedFindingId])
+  @@index([convertedEntityId])
+  @@index([convertedRelationId])
+  @@index([projectId, type, reviewState])
+  @@index([targetStatus])
+  @@index([identityDisposition])
+}
+
+model ResearchProposalDecision {
+  id         String   @id @default(cuid())
+  proposalId String
+  action     String
+  actorId    String?
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  proposal ResearchFindingProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  actor    User?                   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([proposalId, createdAt])
+  @@index([action, createdAt])
+}
+
+model ResearchFindingProposalEvidence {
+  proposalId String
+  evidenceId String
+
+  proposal ResearchFindingProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  evidence ResearchEvidence        @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([proposalId, evidenceId])
+  @@index([evidenceId])
+}
+
+model ResearchClaim {
+  id             String              @id @default(cuid())
+  projectId      String
+  kind           ResearchClaimKind
+  title          String
+  summary        String?
+  subjectClaimId String?
+  objectClaimId  String?
+  status         ResearchClaimStatus @default(DRAFT)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  project            ResearchProject           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  evidence           ResearchClaimEvidence[]
+  subject            ResearchClaim?            @relation("ResearchClaimSubject", fields: [subjectClaimId], references: [id], onDelete: SetNull)
+  subjectOf          ResearchClaim[]           @relation("ResearchClaimSubject")
+  object             ResearchClaim?            @relation("ResearchClaimObject", fields: [objectClaimId], references: [id], onDelete: SetNull)
+  objectOf           ResearchClaim[]           @relation("ResearchClaimObject")
+  relations          ResearchRelationClaim[]
+  decisions          ResearchDecision[]
+  convertedProposals ResearchFindingProposal[] @relation("ConvertedClaimProposal")
+
+  @@index([projectId, kind])
+  @@index([subjectClaimId])
+  @@index([objectClaimId])
+  @@index([updatedAt])
+}
+
+model ResearchClaimEvidence {
+  claimId    String
+  evidenceId String
+
+  claim    ResearchClaim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  evidence ResearchEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([claimId, evidenceId])
+  @@index([evidenceId])
 }
 
 model CuratorNote {
@@ -165,7 +1586,7 @@ model CuratorNote {
   body      String
   createdAt DateTime @default(now())
 
-  entity    Entity   @relation(fields: [entityId], references: [id])
+  entity Entity @relation(fields: [entityId], references: [id])
 
   @@index([entityId])
 }
@@ -174,55 +1595,489 @@ model Contributor {
   id       String @id @default(cuid())
   entityId String
 
-  name     String
-  role     String // curator | advisor | restorer | composer | ...
-  note     String?
+  name String
+  role String // curator | advisor | restorer | composer | ...
+  note String?
 
-  entity   Entity  @relation(fields: [entityId], references: [id])
+  entity Entity @relation(fields: [entityId], references: [id])
 
   @@index([entityId])
 }
 
 model ArtworkDetails {
-  entityId      String @id
-  authorNation  String?
+  entityId     String  @id
+  authorNation String?
 
-  technique     String?
-  materials     String?
-  dimensions    String?
+  technique  String?
+  materials  String?
+  dimensions String?
 
-  location      String? // museum/gallery/current location
-  collection    String?
-  state         String? // restored, destroyed, unfinished...
+  location   String? // museum/gallery/current location
+  collection String?
+  state      String? // restored, destroyed, unfinished...
 
-  entity        Entity @relation(fields: [entityId], references: [id])
+  entity       Entity                      @relation(fields: [entityId], references: [id])
+  translations ArtworkDetailsTranslation[]
 }
 
 model ArtistDetails {
-  entityId     String @id
+  entityId String @id
 
-  country      String?
-  city         String?
-  birthYear    Int?
-  deathYear    Int?
+  country   String?
+  city      String?
+  birthYear Int?
+  deathYear Int?
 
-  disciplines  String? // simple string list for now
-  bioShort     String?
-  links        String? // simple string list for now
+  disciplines String? // simple string list for now
+  bioShort    String?
+  links       String? // simple string list for now
 
-  entity       Entity @relation(fields: [entityId], references: [id])
+  entity       Entity                     @relation(fields: [entityId], references: [id])
+  translations ArtistDetailsTranslation[]
 }
 
 model ConceptDetails {
-  entityId   String @id
+  entityId   String  @id
   definition String?
 
-  entity     Entity @relation(fields: [entityId], references: [id])
+  entity       Entity                      @relation(fields: [entityId], references: [id])
+  translations ConceptDetailsTranslation[]
 }
 
 model PeriodDetails {
-  entityId   String @id
+  entityId   String  @id
   definition String?
 
-  entity     Entity @relation(fields: [entityId], references: [id])
+  entity       Entity                     @relation(fields: [entityId], references: [id])
+  translations PeriodDetailsTranslation[]
+}
+
+model ArtworkDetailsTranslation {
+  id           String   @id @default(cuid())
+  entityId     String
+  locale       String
+  authorNation String?
+  technique    String?
+  materials    String?
+  dimensions   String?
+  location     String?
+  collection   String?
+  state        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  details ArtworkDetails @relation(fields: [entityId], references: [entityId], onDelete: Cascade)
+
+  @@unique([entityId, locale])
+  @@index([locale])
+}
+
+model ArtistDetailsTranslation {
+  id          String   @id @default(cuid())
+  entityId    String
+  locale      String
+  country     String?
+  city        String?
+  disciplines String?
+  bioShort    String?
+  links       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  details ArtistDetails @relation(fields: [entityId], references: [entityId], onDelete: Cascade)
+
+  @@unique([entityId, locale])
+  @@index([locale])
+}
+
+model ConceptDetailsTranslation {
+  id         String   @id @default(cuid())
+  entityId   String
+  locale     String
+  definition String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  details ConceptDetails @relation(fields: [entityId], references: [entityId], onDelete: Cascade)
+
+  @@unique([entityId, locale])
+  @@index([locale])
+}
+
+model PeriodDetailsTranslation {
+  id         String   @id @default(cuid())
+  entityId   String
+  locale     String
+  definition String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  details PeriodDetails @relation(fields: [entityId], references: [entityId], onDelete: Cascade)
+
+  @@unique([entityId, locale])
+  @@index([locale])
+}
+
+model User {
+  editorialAlerts EditorialAlert[]
+  commerceCustomers CommerceCustomer[]
+  testPurchases TestPurchase[]
+  testSubscription TestSubscription?
+  evidenceDecisions ResearchEvidenceDecision[]
+  id              String        @id @default(cuid())
+  email           String        @unique
+  passwordHash    String
+  name            String?
+  avatarUrl       String?
+  role            UserRole      @default(USER)
+  plan            UserPlan      @default(FREE)
+  isBeta          Boolean       @default(false)
+  authVersion     Int           @default(0)
+  emailVerifiedAt DateTime?
+  accountStatus   AccountStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  savedResearchPublications SavedResearchPublication[]
+  savedEntities             SavedEntity[]
+  collections               Collection[]
+  discoverySignals          UserDiscoverySignal[]
+  researchDecisions         ResearchDecision[]
+  researchProposalDecisions ResearchProposalDecision[]
+  ownedResearch             ResearchProject[]          @relation("ResearchProjectOwner")
+  archivedResearch          ResearchProject[]          @relation("ResearchProjectArchivedBy")
+  researchDraftRevisions    ResearchDraftRevision[]
+  passwordResetTokens       PasswordResetToken[]
+  emailVerificationTokens   EmailVerificationToken[]
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model UserDiscoverySignal {
+  id        String                  @id @default(cuid())
+  userId    String
+  kind      UserDiscoverySignalKind
+  query     String                  @default("")
+  entityId  String?
+  createdAt DateTime                @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entity Entity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  @@index([userId, kind, createdAt])
+  @@index([entityId])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SavedEntity {
+  id        String   @id @default(cuid())
+  userId    String
+  entityId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entityId])
+  @@index([userId])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model Collection {
+  id           String  @id @default(cuid())
+  userId       String
+  name         String
+  description  String?
+  notes        String?
+  coverMediaId String?
+  isDefault    Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coverMedia Media?             @relation("CollectionCoverMedia", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  items      CollectionEntity[]
+  researchItems CollectionResearchPublication[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@index([coverMediaId])
+}
+
+model CollectionEntity {
+  id           String   @id @default(cuid())
+  collectionId String
+  entityId     String
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  entity     Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, entityId])
+  @@index([collectionId])
+  @@index([collectionId, sortOrder])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model HomeDeck {
+  id           String          @id @default(cuid())
+  surface      HomeDeckSurface @default(HOME)
+  slug         String          @unique
+  title        String
+  subtitle     String?
+  description  String?
+  ctaLabel     String?
+  ctaUrl       String?
+  ctaRoute     String?
+  imageUrl     String?
+  imageMediaId String?
+  sortOrder    Int             @default(0)
+  isActive     Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  imageMedia   Media?                @relation("HomeDeckCoverMedia", fields: [imageMediaId], references: [id], onDelete: SetNull)
+  items        HomeDeckItem[]
+  translations HomeDeckTranslation[]
+
+  @@index([surface, isActive, sortOrder])
+  @@index([imageMediaId])
+}
+
+model HomeDeckTranslation {
+  id          String   @id @default(cuid())
+  homeDeckId  String
+  locale      String
+  title       String
+  subtitle    String?
+  description String?
+  ctaLabel    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  homeDeck HomeDeck @relation(fields: [homeDeckId], references: [id], onDelete: Cascade)
+
+  @@unique([homeDeckId, locale])
+  @@index([homeDeckId])
+  @@index([locale])
+}
+
+model HomeDeckItem {
+  id        String   @id @default(cuid())
+  deckId    String
+  entityId  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  deck   HomeDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  entity Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([deckId, entityId])
+  @@index([deckId])
+  @@index([deckId, sortOrder])
+  @@index([entityId])
+}
+
+model ResearchOutlineSectionExcerpt {
+  sectionId        String
+  libraryExcerptId String
+  sortOrder        Int
+  createdAt        DateTime @default(now())
+
+  section        ResearchOutlineSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  libraryExcerpt LibraryExcerpt         @relation(fields: [libraryExcerptId], references: [id], onDelete: Cascade)
+
+  @@id([sectionId, libraryExcerptId])
+  @@index([libraryExcerptId])
+  @@index([sectionId, sortOrder])
+}
+
+model ResearchOutlineSectionMaterial {
+  sectionId         String
+  materialVersionId String
+  sortOrder         Int
+  createdAt         DateTime @default(now())
+
+  section         ResearchOutlineSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  materialVersion LibraryMaterialVersion @relation(fields: [materialVersionId], references: [id], onDelete: Cascade)
+
+  @@id([sectionId, materialVersionId])
+  @@index([materialVersionId])
+  @@index([sectionId, sortOrder])
+}
+
+model SavedResearchPublication {
+  userId String
+  researchId String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  research ResearchProject @relation(fields: [researchId], references: [id], onDelete: Cascade)
+  @@id([userId, researchId])
+  @@index([researchId])
+}
+model CollectionResearchPublication {
+  collectionId String
+  researchId String
+  createdAt DateTime @default(now())
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  research ResearchProject @relation(fields: [researchId], references: [id], onDelete: Cascade)
+  @@id([collectionId, researchId])
+  @@index([researchId])
+}
+
+model CommerceCustomer {
+  id String @id @default(uuid())
+  realm String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  stripeId String? @unique
+  orders CommerceOrder[]
+  createdAt DateTime @default(now())
+  @@unique([realm, userId])
+}
+
+model CommerceOrder {
+  nextSync DateTime @default(now())
+  syncFailed Boolean @default(false)
+  @@index([nextSync])
+  id String @id @default(uuid())
+  customerId String
+  customer CommerceCustomer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  kind String
+  versionId Int?
+  version PublicationVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  priceId String
+  amount Int
+  locale String
+  terms String
+  consentAt DateTime @default(now())
+  reservation String? @unique
+  sessionId String? @unique
+  subscriptionId String? @unique
+  state String @default("pending")
+  paidUntil DateTime?
+  cancelling Boolean @default(false)
+  syncedAt DateTime?
+  payments CommercePayment[]
+  notices CommerceNotice[]
+  @@index([customerId, kind, state])
+  @@index([syncedAt])
+}
+
+model CommercePayment {
+  id String @id
+  orderId String
+  order CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  invoiceId String?
+  receipt String?
+  invoice String?
+  gross Int
+  tax Int?
+  fees Int?
+  refunded Int
+  disputed Boolean
+  paidAt DateTime
+  periodEnd DateTime?
+  @@index([orderId])
+}
+
+model CommerceEvent {
+  id String @id
+  realm String
+  type String
+  resource String
+  stripeCustomer String?
+  receivedAt DateTime @default(now())
+  processedAt DateTime?
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  error String?
+  @@index([realm, processedAt, nextAttempt])
+}
+
+model CommerceNotice {
+  id String @id
+  orderId String
+  order CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  kind String
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  attempts Int @default(0)
+  retryAt DateTime @default(now())
+  @@index([sentAt, retryAt])
+}
+
+model CommerceAudit {
+  id String @id @default(uuid())
+  realm String
+  actor String
+  action String
+  createdAt DateTime @default(now())
+}
+
+model CommerceMetric {
+  id String @id
+  realm String
+  name String
+  createdAt DateTime @default(now())
+  @@index([realm, name])
+}
+
+model AffiliateLink {
+  slug String @id
+  url String
+  es String
+  en String
+  enabled Boolean @default(false)
+  expiresAt DateTime
+}
+
+model EditorialAlert {
+  realm String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locale String
+  consentAt DateTime @default(now())
+  lastEdition Int
+  enabled Boolean
+  updatedAt DateTime @updatedAt
+  nextCheck DateTime @default(now())
+  @@id([realm,userId])
+  @@index([realm,enabled,nextCheck])
 }

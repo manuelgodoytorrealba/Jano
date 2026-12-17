@@ -1,0 +1,52 @@
+<section class="research-claim" aria-label="Formular una afirmación privada">
+  <header>
+    <p>Razonar desde esta Section</p>
+    <h2>¿Qué puedes afirmar con estas evidencias?</h2>
+  </header>
+
+  @if (evidence.length) {
+    <form (ngSubmit)="save()">
+      <input
+        name="claimTitle"
+        [(ngModel)]="title"
+        placeholder="Formula una afirmación privada"
+        required
+      />
+      <textarea
+        name="claimSummary"
+        [(ngModel)]="summary"
+        placeholder="Matiz editorial opcional"
+      ></textarea>
+
+      <fieldset>
+        <legend>Elige sólo las evidencias que sostienen esta afirmación</legend>
+        @for (item of evidence; track item.id) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="isSelected(item.id)"
+              (change)="toggleEvidence(item.id, $any($event.target).checked)"
+            />
+            <span>
+              <strong>{{ evidenceLabel(item) }}</strong>
+              <small
+                >{{ item.locator }} · {{ item.quote || 'Extracto documental disponible' }}</small
+              >
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      @if (error) {
+        <p class="research-claim__error">{{ error }}</p>
+      }
+      <button type="submit" [disabled]="busy || !title.trim() || !selectedEvidenceIds.length">
+        {{ busy ? 'Guardando…' : 'Guardar afirmación en borrador' }}
+      </button>
+    </form>
+  } @else {
+    <p class="research-claim__empty">
+      Selecciona extractos y registra sus evidencias antes de formular una afirmación.
+    </p>
+  }
+</section>

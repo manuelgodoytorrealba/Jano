@@ -1,0 +1,454 @@
+@if (fullscreenFailed()) {
+  <p role="alert">{{ i18n.t('workspace.fullscreenFailed') }}</p>
+}
+@if (error()) {
+  <div class="explorer-state explorer-state--error">{{ i18n.t(error()!) }}</div>
+} @else if (graph(); as graphData) {
+  <section
+    class="explorer-shell"
+    [class.explorer-shell--mode-split]="workspaceMode === 'split'"
+    [class.explorer-shell--mode-image]="workspaceMode === 'image'"
+    [class.explorer-shell--mode-graph]="workspaceMode === 'graph'"
+    [class.explorer-shell--graph-only]="hideImagePane"
+    [class.explorer-shell--focused]="workspaceFocused"
+    [class.explorer-shell--transitioning]="workspaceTransitioning"
+    [class.explorer-shell--artwork-arrival]="!hideImagePane && artworkRouteArrivalActive()"
+    [class.explorer-shell--artwork-arrival-complete]="
+      hideImagePane || !artworkTransition.shouldMaskDestinationArtwork(slug)
+    "
+    [class.explorer-shell--artwork-arrival-controls]="
+      !hideImagePane && artworkTransition.shouldRevealControls(slug)
+    "
+    [class.explorer-shell--artwork-arrival-graph]="
+      hideImagePane || artworkTransition.shouldRevealGraph(slug)
+    "
+  >
+    <div class="explorer-canvas">
+      @if (!hideImagePane) {
+        <section
+          class="explorer-image-pane"
+          [class.explorer-pane--collapsed]="workspaceMode === 'graph' && !workspaceFocused"
+          [attr.aria-hidden]="workspaceMode === 'graph' && !workspaceFocused ? 'true' : null"
+        >
+          <div
+            #imageStage
+            class="image-stage"
+            [class.image-stage--arrival-masked]="
+              artworkTransition.shouldMaskDestinationArtwork(slug)
+            "
+            (wheel)="onImageWheel($event)"
+            (pointerdown)="onImagePointerDown($event)"
+            (pointermove)="onImagePointerMove($event)"
+            (pointerup)="onImagePointerUp($event)"
+            (pointercancel)="onImagePointerCancel($event)"
+          >
+            @if (hasImageSource()) {
+              <div
+                class="image-stage__backdrop"
+                [style.background-image]="imageBackdrop()"
+                aria-hidden="true"
+              ></div>
+              @if (imageLoading()) {
+                <div class="image-stage__loading" aria-hidden="true">
+                  <div class="image-stage__loading-label"></div>
+                  <div class="image-stage__loading-frame"></div>
+                </div>
+              }
+              <div class="image-stage__asset" [style.transform]="imageTransform()">
+                <img
+                  class="image-stage__img"
+                  [class.is-loading]="imageLoading()"
+                  [src]="imagePresentation().src ?? imageUrl!"
+                  [alt]="imageAlt || entityTitle"
+                  loading="eager"
+                  decoding="async"
+                  draggable="false"
+                  (load)="onImageLoaded($event)"
+                />
+              </div>
+            } @else {
+              <div class="image-stage__empty">
+                <span>{{ i18n.t('graph.noImage') }}</span>
+              </div>
+            }
+
+            @if (isMobileViewport && entityInfo) {
+              <button
+                type="button"
+                class="image-info-toggle"
+                (pointerdown)="$event.stopPropagation()"
+                (click)="openImageInfo()"
+                [attr.aria-label]="i18n.t('graph.info') + ' ' + entityInfo.title"
+              >
+                <span aria-hidden="true">i</span>
+              </button>
+
+              <button
+                type="button"
+                class="image-info-backdrop"
+                [class.is-hidden]="!imageInfoOpen()"
+                (pointerdown)="closeImageInfo(); $event.preventDefault(); $event.stopPropagation()"
+                [attr.aria-hidden]="!imageInfoOpen()"
+                tabindex="-1"
+              >
+                <span class="sr-only">{{ i18n.t('button.close') }}</span>
+              </button>
+
+              <aside
+                class="image-info-sheet"
+                [class.is-hidden]="!imageInfoOpen()"
+                [attr.aria-hidden]="!imageInfoOpen()"
+                (pointerdown)="$event.stopPropagation()"
+                (pointermove)="$event.stopPropagation()"
+                (pointerup)="$event.stopPropagation()"
+                (wheel)="$event.preventDefault(); $event.stopPropagation()"
+              >
+                <div class="image-info-sheet__head">
+                  <div class="image-info-sheet__eyebrow">{{ i18n.t('graph.info') }}</div>
+                  <button
+                    type="button"
+                    class="image-info-sheet__close"
+                    (pointerdown)="
+                      closeImageInfo(); $event.preventDefault(); $event.stopPropagation()
+                    "
+                    [attr.aria-label]="i18n.t('button.close')"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </div>
+
+                <h2 class="image-info-sheet__title">{{ entityInfo.title }}</h2>
+                @if (entityInfo.subtitle) {
+                  <p class="image-info-sheet__subtitle">{{ entityInfo.subtitle }}</p>
+                }
+                @if (entityInfo.badges.length) {
+                  <div class="image-info-sheet__meta">
+                    @for (badge of entityInfo.badges; track badge) {
+                      <span>{{ badge }}</span>
+                    }
+                  </div>
+                }
+                @if (entityInfo.summary) {
+                  <p class="image-info-sheet__summary">{{ entityInfo.summary }}</p>
+                }
+              </aside>
+            }
+
+            @if (detailLayout || isMobileViewport) {
+              <button
+                type="button"
+                class="stage-focus-toggle"
+                [class.is-active]="
+                  (isMobileViewport && workspaceFocused) ||
+                  (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+                "
+                (pointerdown)="$event.stopPropagation()"
+                (click)="togglePanelFullscreen('image', $event)"
+                [attr.aria-label]="
+                  (isMobileViewport && workspaceFocused) ||
+                  (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+                    ? i18n.t('workspace.exitFullscreen')
+                    : i18n.t('workspace.fullscreen')
+                "
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  @if (
+                    (isMobileViewport && workspaceFocused) ||
+                    (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+                  ) {
+                    <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
+                    <path d="M9 9 4 4M15 9l5-5M9 15l-5 5M15 15l5 5" />
+                  } @else {
+                    <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+                    <path d="M10 10 4 4M14 10l6-6M10 14l-6 6M14 14l6 6" />
+                  }
+                </svg>
+              </button>
+            }
+          </div>
+          <app-image-controls
+            [ready]="!!imageAsset()"
+            [scalePercent]="imageZoomPercent()"
+            [meta]="imageMeta"
+            (zoom)="adjustImageZoom($event)"
+            (resetView)="resetImageView()"
+          />
+        </section>
+      }
+
+      <section
+        class="explorer-graph-pane"
+        [class.explorer-graph-pane--without-controls]="!showControls"
+        [class.explorer-graph-pane--arrival-hidden]="
+          !hideImagePane && !artworkTransition.shouldRevealGraph(slug)
+        "
+        [class.explorer-pane--collapsed]="workspaceMode === 'image' && !workspaceFocused"
+        [class.explorer-graph-pane--inspector-hidden]="!inspectorVisible()"
+        [attr.aria-hidden]="workspaceMode === 'image' && !workspaceFocused ? 'true' : null"
+      >
+        @if (showControls) {
+          <app-graph-controls-bar
+            [detailLayout]="detailLayout"
+            [labelsMode]="labelsMode()"
+            [imagesEnabled]="imagesEnabled()"
+            [nodeCount]="graphDerived().filteredNodes.length"
+            [edgeCount]="graphDerived().filteredEdges.length"
+            [scalePercent]="+(graphViewport().scale * 100).toFixed(0)"
+            [graphReady]="!!graphData"
+            [inspectorVisible]="inspectorVisible()"
+            [isMobileViewport]="isMobileViewport"
+            (labelsModeChange)="setLabelsMode($event)"
+            (toggleImages)="toggleGraphImages()"
+            (centerSelection)="centerSelection()"
+            (graphZoom)="adjustGraphZoom($event)"
+            (resetGraphView)="restartExploration()"
+            (toggleInspector)="toggleInspector()"
+          />
+        }
+
+        @if (detailLayout || isMobileViewport) {
+          <button
+            type="button"
+            class="stage-focus-toggle"
+            [class.is-active]="
+              (isMobileViewport && workspaceFocused) ||
+              (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+            "
+            (pointerdown)="$event.stopPropagation()"
+            (click)="togglePanelFullscreen('graph', $event)"
+            [attr.aria-label]="
+              (isMobileViewport && workspaceFocused) ||
+              (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+                ? i18n.t('workspace.exitFullscreen')
+                : i18n.t('workspace.fullscreen')
+            "
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (
+                (isMobileViewport && workspaceFocused) ||
+                (detailLayout ? fullscreenPanel() !== null : workspaceFocused)
+              ) {
+                <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" />
+                <path d="M9 9 4 4M15 9l5-5M9 15l-5 5M15 15l5 5" />
+              } @else {
+                <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+                <path d="M10 10 4 4M14 10l6-6M10 14l-6 6M14 14l6 6" />
+              }
+            </svg>
+          </button>
+        }
+
+        <div
+          #graphStage
+          class="graph-stage"
+          [class.graph-stage--initializing]="isMobileViewport && !initialGraphViewportReady()"
+          (wheel)="onGraphWheel($event)"
+          (pointerdown)="onGraphStagePointerDown($event)"
+          (pointermove)="onGraphStagePointerMove($event)"
+          (pointerup)="onGraphStagePointerUp($event)"
+          (pointercancel)="onGraphStagePointerUp($event)"
+        >
+          <app-graph-scene
+            [ambientFields]="ambientFields()"
+            [markerDefs]="graphDerived().relationMarkerDefs"
+            [viewportTransform]="graphViewportTransform()"
+            [viewportScale]="graphScale()"
+            [renderedEdges]="renderedEdges()"
+            [renderedNodes]="renderedNodes()"
+            [edgeLabelVisibility]="activeEdgeLabelVisibility()"
+            [nodeLabelVisibility]="activeNodeLabelVisibility()"
+            [interactionActive]="graphInteractionActive()"
+            [arrivalNodeIds]="arrivalNodeIds()"
+            [tooltip]="tooltip()"
+            [tooltipAnchorId]="hoveredNodeId() ?? hoveredEdgeId()"
+            (nodePointerDown)="onNodePointerDown($event.event, $event.nodeId)"
+            (nodePointerMove)="onNodePointerMove($event)"
+            (nodePointerUp)="onNodePointerUp($event.event)"
+            (nodePointerCancel)="onNodePointerCancel($event)"
+            (nodeHover)="onNodeHover($event.event, $event.nodeId)"
+            (edgeHover)="onEdgeHover($event.event, $event.edge)"
+            (edgeActivate)="onEdgeActivate($event.event, $event.edge)"
+            (retainTooltip)="onTooltipMove()"
+            (dismissTooltip)="dismissTooltip()"
+            (clearHover)="clearHover()"
+          />
+        </div>
+
+        @if (showControls) {
+          <app-graph-controls-bar
+            [footerOnly]="true"
+            [isMobileViewport]="isMobileViewport"
+            [labelsMode]="labelsMode()"
+            [nodeCount]="graphDerived().filteredNodes.length"
+            [edgeCount]="graphDerived().filteredEdges.length"
+            [scalePercent]="+(graphViewport().scale * 100).toFixed(0)"
+            [graphReady]="!!graph()"
+            (centerSelection)="centerSelection()"
+            (graphZoom)="adjustGraphZoom($event)"
+            (resetGraphView)="restartExploration()"
+          >
+            @if (isMobileViewport || hasMoreRelationships() || canShowFewerRelationships()) {
+              <div class="graph-progressive-disclosure">
+                <span>
+                  {{
+                    isMobileViewport
+                      ? graphDerived().filteredNodes.length + ' ' + i18n.t('graph.visibleEntities')
+                      : relationshipProgressLabel()
+                  }}
+                </span>
+                @if (isMobileViewport) {
+                  <span role="status" class="sr-only">{{
+                    i18n.t(
+                      expandingNodeId()
+                        ? 'graph.expandingNode'
+                        : hasMoreRelationships()
+                          ? 'graph.explorationAvailable'
+                          : 'graph.explorationComplete'
+                    )
+                  }}</span>
+                }
+                <div class="graph-progressive-disclosure__actions">
+                  @if (isMobileViewport || hasMoreRelationships()) {
+                    <button
+                      type="button"
+                      class="graph-progressive-disclosure__button graph-progressive-disclosure__button--primary"
+                      [attr.aria-label]="
+                        relationshipExpansionLabel() + ' ' + i18n.t('graph.entities')
+                      "
+                      [disabled]="!hasMoreRelationships() || !!expandingNodeId()"
+                      (click)="showMoreRelationships()"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      {{ relationshipExpansionLabel() }}
+                    </button>
+                  }
+                  @if (isMobileViewport || canShowFewerRelationships()) {
+                    <button
+                      type="button"
+                      class="graph-progressive-disclosure__button"
+                      [attr.aria-label]="
+                        i18n.t('graph.fewerEntities') +
+                        ' ' +
+                        (explorationBatches().at(-1)?.length ?? 0) +
+                        ' ' +
+                        i18n.t('graph.entities')
+                      "
+                      [disabled]="!canShowFewerRelationships() || !!expandingNodeId()"
+                      (click)="showFewerRelationships()"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+                      {{ i18n.t(isMobileViewport ? 'graph.fewerEntities' : 'graph.showLess') }}
+                      @if (isMobileViewport) {
+                        {{ explorationBatches().at(-1)?.length ?? 0 }}
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </app-graph-controls-bar>
+        }
+
+        @if (showInspector && inspectorVisible()) {
+          <app-graph-inspector-panel
+            [filtersOnly]="true"
+            [explorationLayers]="explorationLayers()"
+            [hiddenDepths]="hiddenDepths()"
+            (toggleExplorationLayer)="toggleExplorationLayer($event)"
+            [isMobileViewport]="isMobileViewport"
+            (closeInspector)="toggleInspector()"
+            [nodeCount]="graphDerived().filteredNodes.length"
+            [edgeCount]="graphDerived().filteredEdges.length"
+            [selectedNode]="graphDerived().contextualNode"
+            [selectedNodeMeta]="graphDerived().contextualNodeMeta"
+            [centerNode]="graphDerived().centerNode"
+            [focusedNodeIsCenter]="inspectorFocusedNodeIsCenter()"
+            [contextualEdges]="graphDerived().contextualEdges"
+            [allEdges]="graph()?.edges ?? []"
+            [nodeMap]="graphDerived().nodeMap"
+            [entityTypes]="graphData.entityTypes"
+            [relationTypes]="graphData.relationTypes"
+            [entityTypeFilters]="entityTypeFilters()"
+            [relationTypeFilters]="relationTypeFilters()"
+            [entityTypeMeta]="graphDerived().entityTypeMeta"
+            [relationTypeMeta]="graphDerived().relationTypeMeta"
+            (openSelectedEntity)="openSelectedEntity()"
+            (setAllEntityTypes)="setAllEntityTypes($event)"
+            (toggleEntityType)="toggleEntityType($event)"
+            (setAllRelationTypes)="setAllRelationTypes($event)"
+            (toggleRelationType)="toggleRelationType($event)"
+          >
+          </app-graph-inspector-panel>
+        }
+
+        @if (
+          detailLayout && contextVisible() && !inspectorVisible() && graphDerived().selectedNode;
+          as node
+        ) {
+          <app-graph-inspector-panel
+            class="graph-context-panel"
+            [contextOnly]="true"
+            [canExpand]="canExpandSelectedNode()"
+            [remainingConnections]="remainingSelectedConnections()"
+            (pointerdown)="$event.stopPropagation()"
+            (pointerup)="$event.stopPropagation()"
+            (pointermove)="$event.stopPropagation()"
+            [expanding]="!!expandingNodeId()"
+            [expansionFailed]="expansionError()"
+            (expandNode)="expandSelectedNode()"
+            [isMobileViewport]="true"
+            [selectedNode]="graphDerived().selectedNode"
+            [selectedNodeMeta]="graphDerived().contextualNodeMeta"
+            [centerNode]="contextOriginNode()"
+            [contextualEdges]="graphDerived().contextualEdges"
+            [nodeMap]="graphDerived().nodeMap"
+            [entityTypeMeta]="graphDerived().entityTypeMeta"
+            [relationTypeMeta]="graphDerived().relationTypeMeta"
+            [focusedNodeIsCenter]="false"
+            (closeInspector)="contextVisible.set(false)"
+            (openSelectedEntity)="openSelectedEntity()"
+          >
+          </app-graph-inspector-panel>
+        }
+      </section>
+    </div>
+  </section>
+} @else {
+  <section
+    class="explorer-shell explorer-shell--loading"
+    [class.explorer-shell--mode-split]="workspaceMode === 'split'"
+    [class.explorer-shell--mode-image]="workspaceMode === 'image'"
+    [class.explorer-shell--mode-graph]="workspaceMode === 'graph'"
+    [class.explorer-shell--graph-only]="hideImagePane"
+    [class.explorer-shell--focused]="workspaceFocused"
+    aria-hidden="true"
+  >
+    <div class="explorer-canvas">
+      @if (!hideImagePane) {
+        <section class="explorer-image-pane explorer-pane-skeleton explorer-pane-skeleton--light">
+          <div class="explorer-pane-skeleton__pill"></div>
+          <div class="explorer-pane-skeleton__stage explorer-pane-skeleton__stage--light"></div>
+          <div class="explorer-pane-skeleton__chip"></div>
+        </section>
+      }
+
+      <section class="explorer-graph-pane explorer-pane-skeleton explorer-pane-skeleton--dark">
+        <div class="explorer-pane-skeleton__toolbar">
+          <div class="explorer-pane-skeleton__line explorer-pane-skeleton__line--short"></div>
+          <div class="explorer-pane-skeleton__actions">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+        <div class="explorer-pane-skeleton__stage explorer-pane-skeleton__stage--dark"></div>
+        <div class="explorer-pane-skeleton__copy">
+          <div class="explorer-pane-skeleton__line explorer-pane-skeleton__line--title"></div>
+          <div class="explorer-pane-skeleton__line explorer-pane-skeleton__line--body"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+}
