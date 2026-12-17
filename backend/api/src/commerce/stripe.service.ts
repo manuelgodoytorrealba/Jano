@@ -10,6 +10,7 @@ import type { CommerceOrder } from '@prisma/client';
 import Stripe from 'stripe';
 import { PrismaService } from '../prisma/prisma.service';
 import { commerceSettings, priceFor } from './catalog';
+import { portalProblems, priceProblems } from './stripe-policy';
 
 export type Selection = {
   kind: 'membership' | 'edition';
@@ -59,29 +60,7 @@ export class StripeService {
     const { id, amount } = priceFor(input.kind);
     const price = await this.stripe.prices.retrieve(id, { expand: ['product'] });
     const monthly = input.kind === 'membership';
-    const product = price.product;
-    assertStripe(
-      price.id === id &&
-        price.active &&
-        price.livemode === production &&
-        price.unit_amount === amount &&
-        typeof product === 'object' &&
-        !product.deleted &&
-        product.active &&
-        ((!production && !product.metadata.jano_realm) || product.metadata.jano_realm === realm) &&
-        ((!production && !product.metadata.jano_kind) ||
-          product.metadata.jano_kind === input.kind) &&
-        price.currency === 'eur' &&
-        (!this.config.tax || price.tax_behavior === 'inclusive') &&
-        !price.transform_quantity &&
-        price.billing_scheme === 'per_unit' &&
-        (monthly
-          ? price.recurring?.interval === 'month' &&
-            price.recurring.interval_count === 1 &&
-            price.recurring.usage_type === 'licensed' &&
-            !price.recurring.trial_period_days
-          : price.type === 'one_time'),
-    );
+    assertStripe(!priceProblems(price, input.kind, id, this.config).length);
     const customer = await this.db.commerceCustomer.upsert({
       where: { realm_userId: { realm, userId } },
       create: { realm, userId },
@@ -178,19 +157,9 @@ export class StripeService {
       where: { realm_userId: { realm, userId } },
     });
     if (!customer?.stripeId) throw new NotFoundException();
-    const configuration = await this.stripe.billingPortal.configurations.retrieve(
-      process.env.STRIPE_PORTAL_CONFIG!,
-    );
-    const features = configuration.features;
-    assertStripe(
-      configuration.active &&
-        configuration.livemode === this.config.production &&
-        features.subscription_cancel.enabled &&
-        features.subscription_cancel.mode === 'at_period_end' &&
-        !features.subscription_update.enabled &&
-        features.payment_method_update.enabled &&
-        features.invoice_history.enabled,
-    );
+    const id = process.env.STRIPE_PORTAL_CONFIG!;
+    const configuration = await this.stripe.billingPortal.configurations.retrieve(id);
+    assertStripe(!portalProblems(configuration, id, this.config.production).length);
     const { url } = await this.stripe.billingPortal.sessions.create({
       configuration: configuration.id,
       customer: customer.stripeId,

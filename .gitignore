@@ -1,6 +1,10 @@
 .DS_Store
 .env
 infra/.env.production
+infra/.env.production.*
+!infra/.env.production.example
+infra/.env.production~
+infra/..env.production.sw*
 .deploy/
 .worktrees/
 artifacts/*

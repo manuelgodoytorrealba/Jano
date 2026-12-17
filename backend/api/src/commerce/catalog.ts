@@ -1,6 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 
-export const prices = { purchaseCents: 300, monthlyCents: 800 } as const;
+import { prices, stripeKeyMatches } from './stripe-policy';
+export { prices };
 
 function publicLink(value?: string) {
   if (!value) return null;
@@ -36,11 +37,11 @@ export function commerceSettings(env = process.env) {
   const terms = env.JANO_TERMS_VERSION?.trim();
   if (
     enabled &&
-    (!env.STRIPE_SECRET_KEY?.startsWith(production ? 'sk_live_' : 'sk_test_') ||
-      !env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_') ||
-      !env.STRIPE_PORTAL_CONFIG?.startsWith('bpc_') ||
-      !env.STRIPE_EDITION_PRICE?.startsWith('price_') ||
-      !env.STRIPE_MEMBERSHIP_PRICE?.startsWith('price_') ||
+    (!stripeKeyMatches(env.STRIPE_SECRET_KEY, production) ||
+      !/^whsec_[A-Za-z0-9_-]+$/.test(env.STRIPE_WEBHOOK_SECRET || '') ||
+      !/^bpc_[A-Za-z0-9]+$/.test(env.STRIPE_PORTAL_CONFIG || '') ||
+      !/^price_[A-Za-z0-9]+$/.test(env.STRIPE_EDITION_PRICE || '') ||
+      !/^price_[A-Za-z0-9]+$/.test(env.STRIPE_MEMBERSHIP_PRICE || '') ||
       env.STRIPE_EDITION_PRICE === env.STRIPE_MEMBERSHIP_PRICE ||
       new URL(origin).origin !== origin ||
       (!origin.startsWith('https://') && !/^http:\/\/localhost(:\d+)?$/.test(origin)) ||

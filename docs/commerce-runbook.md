@@ -1,6 +1,6 @@
 # JANO · Operación comercial
 
-**READY FOR STAGING.** Se ha validado el sandbox desde desarrollo local. La instalación de staging está pendiente. [Resultados y evidencias](commerce-release.md). No hay permiso para desplegar en producción ni para activar pagos reales.
+El [informe del sandbox](commerce-release.md) recoge la validación inicial. La aplicación base está en producción con ventas cerradas. Esta revisión de claves restringidas requiere autorización de despliegue. Los cobros requieren una autorización independiente.
 
 ## Conectar el sandbox de Manuel
 
@@ -14,7 +14,7 @@ Si responde `active`, ya está escuchando. Para detener el reenvío temporal usa
 
 El archivo local es `/home/manuel/Desarrollos/Jano/infra/.env`. Pertenece a Manuel, tiene permisos 600 y está excluido de Git y del contexto de Docker. El backend se configura desde `infra/docker-compose.yml`. El archivo de Prisma `backend/api/.env` y el de producción `infra/.env.production` tienen otras funciones. Nunca envíes credenciales en el chat, por Git, como argumento de una orden, en capturas o en la salida de `docker compose config`. El acceso al daemon de Docker equivale a acceso a las variables del contenedor.
 
-1. En el [Dashboard de Stripe](https://dashboard.stripe.com/) selecciona el sandbox de JANO y comprueba que ves los dos Price ID. Abre Desarrolladores → Claves de API. Guarda la clave **secreta de pruebas** que empieza por `sk_test_` en `STRIPE_SECRET_KEY=`. El navegador se redirige al Checkout alojado. Esta integración no utiliza la clave publicable. [Claves y separación de entornos](https://docs.stripe.com/keys).
+1. En el [Dashboard de Stripe](https://dashboard.stripe.com/) selecciona el sandbox de JANO y comprueba que ves los dos Price ID. Abre Desarrolladores → Claves de API. Guarda la clave **secreta de pruebas** que empieza por `rk_test_` o `sk_test_` en `STRIPE_SECRET_KEY=`. El navegador se redirige al Checkout alojado. Esta integración no utiliza la clave publicable. [Claves y separación de entornos](https://docs.stripe.com/keys).
 2. Deja `STRIPE_WEBHOOK_SECRET` y `STRIPE_PORTAL_CONFIG` vacíos la primera vez. Las claves de API y el secreto de firma tienen funciones distintas. La [CLI de Stripe](https://docs.stripe.com/cli/listen) proporciona un secreto local para los eventos que reenvía.
 3. En una terminal local ejecuta lo siguiente desde la raíz. El primer comando de Node comprueba formato, permisos y CLI sin contactar con Stripe. El segundo requiere la clave y solo admite el entorno de desarrollo y una clave de prueba.
 
@@ -60,7 +60,7 @@ install -Dm755 "$directorio/stripe" "$HOME/bin/stripe"
 | JANO_TEST_CHECKOUT                                     | false. La demo heredada solo se admite en desarrollo sin Stripe                                                                                        |
 | STRIPE_EDITION_PRICE                                   | price_1UnTkzFG2B3IOgf8CNTtrxgB en el sandbox de JANO                                                                                                   |
 | STRIPE_MEMBERSHIP_PRICE                                | price_1UnTlhFG2B3IOgf8KcIsQXTJ en ese sandbox                                                                                                          |
-| STRIPE_SECRET_KEY                                      | Clave del servidor de ese entorno                                                                                                                      |
+| STRIPE_SECRET_KEY                                      | Clave del servidor de ese entorno. Preferir una clave restringida                                                                                      |
 | STRIPE_WEBHOOK_SECRET                                  | Firma del listener local o del destino específico en Workbench                                                                                         |
 | STRIPE_PORTAL_CONFIG                                   | Configuración del portal en la misma cuenta                                                                                                            |
 | JANO_STRIPE / JANO_CHECKOUT                            | false inicialmente. Procesamiento de proveedor y apertura de nuevas ventas, respectivamente                                                            |
@@ -75,6 +75,43 @@ install -Dm755 "$directorio/stripe" "$HOME/bin/stripe"
 | MAIL_PROVIDER / RESEND_API_KEY / MAIL_FROM             | Resend y remitente verificado en producción. En desarrollo las verificaciones quedan en ficheros privados temporales del contenedor, sin URLs en logs  |
 
 Los productos se comprueban en servidor por importe, moneda, actividad y frecuencia. En producción cada Product debe tener metadatos `jano_realm=production` y `jano_kind=edition` o `membership`, y los precios deben ser inclusivos. En prueba se admiten metadatos ausentes, nunca contradictorios. No reutilizar estos dos identificadores del sandbox en producción.
+
+## Comprobación de Stripe sin crear operaciones
+
+Desde el PC de operaciones con las dependencias del repositorio, Node 22.23.4 y el alias SSH de confianza `server` en zsh, ejecutar desde la raíz de JANO el comando del entorno que se quiere revisar.
+
+```bash
+bash infra/scripts/stripe-audit.sh sandbox
+bash infra/scripts/stripe-audit.sh remote
+```
+
+El primer comando solo lee el sandbox local. El segundo envía el verificador en memoria por SSH y utiliza el SDK del backend en ejecución. Las credenciales permanecen en el servidor. No escribe archivos ni cambia el contenedor. Tras desplegar el verificador también se puede ejecutar `bash infra/scripts/stripe-audit.sh production` desde la raíz en el servidor. En los tres casos se usan únicamente GET de Stripe. Un resultado 0 confirma las comprobaciones automatizadas. El código 1 pide revisar una lectura o condición. El 2 indica configuración inválida o ejecución interrumpida. Una conexión SSH fallida también puede devolver 255.
+
+### Credenciales y rotación
+
+En el host de producción el archivo privado es `/srv/apps/jano/infra/.env.production`. Debe tener propietario correcto y modo 600, estar excluido de Git, sin enlaces ni líneas duplicadas. El script de producción carga el archivo como shell. Usar asignaciones literales sin espacios. Nunca ejecutar con trazas, mostrar el archivo, imprimir el Compose resuelto ni pasar secretos como argumentos. Desde una terminal privada se pueden cambiar solo las líneas necesarias con este comando.
+
+```bash
+cd /srv/apps/jano
+set +x
+umask 077
+git check-ignore -q infra/.env.production && vim -Nu NONE -i NONE -n infra/.env.production
+```
+
+- `STRIPE_SECRET_KEY` usa una clave restringida Live del servidor para la auditoría. El backend conserva compatibilidad con las claves estándar y separa los prefijos de pruebas y producción. No usar la clave publicable. Ante exposición, revocar la clave anterior, revisar Workbench y usar una nueva con mínimos privilegios. Restringir por IP si hay salida fija verificada. [Gestión de claves](https://docs.stripe.com/keys-best-practices).
+- `STRIPE_WEBHOOK_SECRET` debe proceder del destino Live exacto. Rotarlo por separado. El secreto de stripe listen es exclusivo del sandbox. Los GET no verifican la firma. [Secretos y firmas](https://docs.stripe.com/webhooks).
+- `STRIPE_EDITION_PRICE`, `STRIPE_MEMBERSHIP_PRICE` y `STRIPE_PORTAL_CONFIG` identifican dos precios y una configuración del mismo entorno. No cambian al rotar claves.
+- Mantener `JANO_STRIPE=false`, `JANO_CHECKOUT=false`, `JANO_LIVE_AUTHORIZED=false` y `JANO_TEST_CHECKOUT=false` en preparación. Guardar el fichero no recrea servicios. Para autorizar únicamente recepción y conciliación, planificar por separado el despliegue con el procesador de Stripe encendido y los otros tres indicadores en falso.
+
+### Qué comprueba la auditoría
+
+[La política compartida](../backend/api/src/commerce/stripe-policy.ts) define los importes, valida productos y Portal y enumera los eventos esperados. [El verificador](../backend/api/scripts/stripe-audit.ts) comprueba las lecturas e informa de incompatibilidades sin mostrar objetos de clientes, identificadores ni mensajes de error del proveedor. Para comprobar acceso a recursos financieros solicita una ventana anterior a la existencia de Stripe. Esto comprueba los permisos de listado. Todavía hay que probar expansiones y escrituras con una clave equivalente de sandbox.
+
+En Workbench revisar los permisos para crear Customers, Checkout Sessions y sesiones del Customer Portal. Confirmar los permisos adicionales que Stripe precise para facturación, suscripciones, Stripe Tax y métodos de pago en esos flujos. No conceder acceso de escritura global, administración de claves, transferencias o reembolsos por comodidad. Los permisos de lectura de destinos y configuración fiscal sirven a la auditoría. [Claves y permisos](https://docs.stripe.com/keys).
+
+Comparar el destino Snapshot de la cuenta propia con `https://janoarchive.com/api/commerce/stripe` y la versión del SDK instalado. Verificar los nombres incluso cuando coincidan los totales. `charge.refund.updated` cubre solo algunos métodos. Se esperan `refund.created`, `refund.updated`, `refund.failed` y `charge.refunded`. El receptor admite notificaciones adicionales de las familias compatibles. La conciliación vuelve a consultar el estado financiero antes de actualizar permisos. [Eventos de Stripe](https://docs.stripe.com/api/events/types).
+
+El Portal debe admitir facturas, actualización de método de pago y baja al final del periodo. Desactivar los cambios de plan y las pausas de suscripción. Revisar la clasificación fiscal de cada producto y la vigencia de los registros reales con asesoría. El precio debe declarar `tax_behavior=inclusive` aunque la cuenta use un valor automático por moneda. [Precios e impuestos](https://docs.stripe.com/tax/products-prices-tax-codes-tax-behavior).
 
 ## Repetir la verificación de navegador sin credenciales
 
@@ -103,7 +140,7 @@ Usar una base y archivos aislados, servidor HTTPS, valores propios de `APP_PUBLI
 
 ## Despliegue con ventas cerradas
 
-**Exige autorización de despliegue.** No se ejecutó en producción. Una segunda autorización distinta sería necesaria para cualquier cobro real.
+**Exige autorización de despliegue.** Mantener los cobros cerrados hasta la autorización específica de venta.
 
 - Preparar una versión Git revisada que incluya código y migraciones, sin backups ni secretos. Consultar el historial de migraciones del destino en modo lectura. Si no existen las dos migraciones anteriores de ediciones y simulador, revisar también su backfill y triggers antes del despliegue. No aplicar el SQL editorial independiente en un despliegue comercial.
 - Documentar el impacto con el propietario del sitio. Todas las investigaciones actuales y futuras requieren compra o suscripción incluso si se cierran las ventas. Verificar los resúmenes y créditos públicos. Invalidar respuestas antiguas del catálogo y del lector en cualquier caché desplegada. No volver a una versión del servidor que exponga capítulos sin comprobar los derechos.

@@ -6,35 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const file = root + '/infra/.env';
-const Stripe = createRequire(root + '/backend/api/package.json')('stripe');
-const events = [
-  'checkout.session.completed',
-  'checkout.session.expired',
-  'checkout.session.async_payment_succeeded',
-  'checkout.session.async_payment_failed',
-  'payment_intent.succeeded',
-  'payment_intent.payment_failed',
-  'payment_intent.canceled',
-  'customer.subscription.created',
-  'customer.subscription.updated',
-  'customer.subscription.deleted',
-  'customer.subscription.paused',
-  'customer.subscription.resumed',
-  'invoice.paid',
-  'invoice.payment_failed',
-  'invoice.payment_action_required',
-  'invoice.voided',
-  'invoice.marked_uncollectible',
-  'charge.refunded',
-  'refund.created',
-  'refund.updated',
-  'refund.failed',
-  'charge.dispute.created',
-  'charge.dispute.updated',
-  'charge.dispute.closed',
-  'charge.dispute.funds_withdrawn',
-  'charge.dispute.funds_reinstated',
-];
+const fromBackend = createRequire(root + '/backend/api/package.json');
+const Stripe = fromBackend('stripe');
+const { stripeEvents, stripeKeyMatches, priceProblems, portalProblems } = fromBackend(
+  './src/commerce/stripe-policy.ts',
+);
 let stage = 'archivo infra/.env privado (chmod 600) y excluido de Git';
 function check(ok) {
   if (!ok) throw new Error();
@@ -69,13 +45,13 @@ async function run() {
   if (process.argv[2] === '--check') {
     console.log(
       'CLI, permisos, entorno y formato de los dos Price ID correctos. Clave de pruebas ' +
-        (env.STRIPE_SECRET_KEY?.startsWith('sk_test_') ? 'presente' : 'pendiente') +
+        (stripeKeyMatches(env.STRIPE_SECRET_KEY, false) ? 'presente' : 'pendiente') +
         '. Sin conexión a Stripe.',
     );
     return;
   }
   stage = 'STRIPE_SECRET_KEY del sandbox de JANO';
-  check(/^sk_test_[A-Za-z0-9]{12,}$/.test(env.STRIPE_SECRET_KEY));
+  check(stripeKeyMatches(env.STRIPE_SECRET_KEY, false) && env.STRIPE_SECRET_KEY.length >= 20);
   cli.STRIPE_API_KEY = env.STRIPE_SECRET_KEY;
   const stripe = new Stripe(env.STRIPE_SECRET_KEY, { timeout: 10000, maxNetworkRetries: 1 });
   stage = 'precios y productos del sandbox';
@@ -83,26 +59,13 @@ async function run() {
     const p = await stripe.prices.retrieve(env['STRIPE_' + kind + '_PRICE'], {
       expand: ['product'],
     });
-    check(!p.product.metadata.jano_realm || p.product.metadata.jano_realm === 'development');
-    check(!p.product.metadata.jano_kind || p.product.metadata.jano_kind === kind.toLowerCase());
     check(
-      !p.livemode &&
-        p.active &&
-        p.currency === 'eur' &&
-        p.product.active &&
-        p.billing_scheme === 'per_unit' &&
-        !p.transform_quantity,
+      !priceProblems(p, kind.toLowerCase(), env['STRIPE_' + kind + '_PRICE'], {
+        realm: 'development',
+        production: false,
+        tax: env.JANO_STRIPE_TAX === 'true',
+      }).length,
     );
-    check(
-      kind === 'EDITION'
-        ? p.unit_amount === 300 && p.type === 'one_time'
-        : p.unit_amount === 800 &&
-            p.recurring?.interval === 'month' &&
-            p.recurring.interval_count === 1 &&
-            p.recurring.usage_type === 'licensed' &&
-            !p.recurring.trial_period_days,
-    );
-    if (env.JANO_STRIPE_TAX === 'true') check(p.tax_behavior === 'inclusive');
   }
   console.log('Precios verificados en el sandbox de Stripe.');
   stage = 'firma de stripe listen';
@@ -129,16 +92,7 @@ async function run() {
         },
         { idempotencyKey: 'jano-sandbox-portal-v1' },
       );
-  const f = portal.features;
-  check(
-    !portal.livemode &&
-      portal.active &&
-      f.subscription_cancel.enabled &&
-      f.subscription_cancel.mode === 'at_period_end' &&
-      !f.subscription_update.enabled &&
-      f.invoice_history.enabled &&
-      f.payment_method_update.enabled,
-  );
+  check(!portalProblems(portal, env.STRIPE_PORTAL_CONFIG || portal.id, false).length);
   stage = 'actualización privada de infra/.env';
   let output = source;
   for (const [key, value] of Object.entries({
@@ -192,7 +146,7 @@ async function run() {
     [
       'listen',
       '--events',
-      events.join(','),
+      stripeEvents.join(','),
       '--forward-to',
       'http://127.0.0.1:3000/api/commerce/stripe',
     ],

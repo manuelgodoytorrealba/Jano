@@ -64,8 +64,12 @@ describe('Commerce with simulated provider responses', () => {
         tax_behavior: 'inclusive',
         billing_scheme: 'per_unit',
         type: id === price(true) ? 'recurring' : 'one_time',
-        recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' },
+        recurring:
+          id === price(true)
+            ? { interval: 'month', interval_count: 1, usage_type: 'licensed' }
+            : null,
         product: {
+          livemode: false,
           active: true,
           metadata: {
             jano_realm: 'test',
@@ -164,7 +168,12 @@ describe('Commerce with simulated provider responses', () => {
       livemode: false,
       type,
       created: 1,
-      data: { object: { id: customer, customer } },
+      data: {
+        object:
+          type.startsWith('refund.') || type === 'charge.refund.updated'
+            ? { id: 're_' + key, charge: 'ch_' + key + 'pi_edition' }
+            : { id: customer, customer },
+      },
     });
     const signature = stripe.stripe.webhooks.generateTestHeaderString({ payload, secret });
     await request(app.getHttpServer())
@@ -186,7 +195,7 @@ describe('Commerce with simulated provider responses', () => {
       JANO_CHECKOUT: 'true',
       JANO_FREE_COLLECTIONS: '1',
       JANO_TERMS_VERSION: 'qa-v2',
-      STRIPE_SECRET_KEY: 'sk_test_fixture',
+      STRIPE_SECRET_KEY: 'rk_test_fixture',
       STRIPE_WEBHOOK_SECRET: secret,
       STRIPE_PORTAL_CONFIG: 'bpc_fixture',
       STRIPE_EDITION_PRICE: price(false),
@@ -250,7 +259,9 @@ describe('Commerce with simulated provider responses', () => {
     process.env = original;
     if (db && userId) {
       const owner = { customer: { userId } };
-      await db.commerceEvent.deleteMany({ where: { stripeCustomer: customer } });
+      await db.commerceEvent.deleteMany({
+        where: { OR: [{ stripeCustomer: customer }, { resource: 'ch_' + key + 'pi_edition' }] },
+      });
       await db.commerceNotice.deleteMany({ where: { order: owner } });
       await db.commercePayment.deleteMany({ where: { order: owner } });
       await db.commerceOrder.deleteMany({ where: owner });
@@ -474,10 +485,16 @@ describe('Commerce with simulated provider responses', () => {
       .get(path + '?edition=' + versionId)
       .expect(404);
     state.refund = 100;
+    await event('refund.created');
+    await event('charge.refund.updated');
     await event('charge.refunded');
     await agent.get(path + '?edition=' + versionId).expect(200);
     state.refund = 300;
-    await event('charge.refunded');
+    const updated = await event('refund.updated');
+    expect((await db.commerceEvent.findUniqueOrThrow({ where: { id: updated } })).resource).toBe(
+      'ch_' + key + 'pi_edition',
+    );
+
     await agent.get(path + '?edition=' + versionId).expect(404);
   });
 });
