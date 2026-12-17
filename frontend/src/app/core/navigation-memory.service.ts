@@ -112,8 +112,7 @@ export class NavigationMemoryService {
     const key = this.visit().key;
     return (
       ((this.transientData.get(key)?.[slot] ?? this.visits.get(key)?.data[slot]) as
-        | T
-        | undefined) ?? null
+        T | undefined) ?? null
     );
   }
 

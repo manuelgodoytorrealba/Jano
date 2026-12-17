@@ -532,8 +532,7 @@ export class AdminGlobalGraphComponent implements AfterViewInit, OnChanges, OnDe
 
   private fitGraph(): void {
     const layout = this.graphGroup?.userData['layout'] as
-      | ReturnType<typeof createAdminGlobalGraphLayout>
-      | undefined;
+      ReturnType<typeof createAdminGlobalGraphLayout> | undefined;
     if (!this.graphGroup || !layout) return;
     const padding = 72;
     this.zoom = Math.min(

@@ -207,21 +207,19 @@ export class AdminResearchComponent {
 
       if (detailMode && selectedId) {
         return this.api.getById(selectedId).pipe(
-          map(
-            (selectedProject): ResearchListVm => ({
-              state: 'ready',
-              projects: [],
-              selected: null,
-              selectedProject,
-              selectedError: '',
-              total: 0,
-              error: '',
-              detailMode,
-              createMode,
-              libraryMode: false,
-              libraryMaterials: [],
-            }),
-          ),
+          map((selectedProject): ResearchListVm => ({
+            state: 'ready',
+            projects: [],
+            selected: null,
+            selectedProject,
+            selectedError: '',
+            total: 0,
+            error: '',
+            detailMode,
+            createMode,
+            libraryMode: false,
+            libraryMaterials: [],
+          })),
           catchError(() =>
             of<ResearchListVm>({
               state: 'ready',

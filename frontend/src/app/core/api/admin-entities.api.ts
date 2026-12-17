@@ -322,13 +322,7 @@ export type AdminUpdateRelationPayload = {
 };
 
 export type AdminMediaRole =
-  | 'PRIMARY_LEGACY'
-  | 'HERO'
-  | 'CARD'
-  | 'DETAIL'
-  | 'THUMBNAIL'
-  | 'EXPLORER_3D'
-  | 'GALLERY';
+  'PRIMARY_LEGACY' | 'HERO' | 'CARD' | 'DETAIL' | 'THUMBNAIL' | 'EXPLORER_3D' | 'GALLERY';
 
 export type AdminMediaDisplayMode = 'COVER' | 'CONTAIN';
 

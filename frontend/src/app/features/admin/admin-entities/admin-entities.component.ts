@@ -22,15 +22,7 @@ import { JanoMediaComponent } from '../../../shared/media/jano-media.component';
 import { getEntityTypeConfig } from '../../graph/graph.config';
 
 type AdminType =
-  | ''
-  | 'ARTWORK'
-  | 'ARTIST'
-  | 'ARTICLE'
-  | 'CONCEPT'
-  | 'MOVEMENT'
-  | 'PERIOD'
-  | 'TEXT'
-  | 'PLACE';
+  '' | 'ARTWORK' | 'ARTIST' | 'ARTICLE' | 'CONCEPT' | 'MOVEMENT' | 'PERIOD' | 'TEXT' | 'PLACE';
 type AdminKind = '' | PublicKnowledgeEntityKind;
 type AdminStatus = '' | 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED';
 

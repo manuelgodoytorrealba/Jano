@@ -7,12 +7,7 @@ export type TargetStatus =
   | 'MULTI_ENTITY_VALID';
 
 export type TargetSubjectRole =
-  | 'PRIMARY_SUBJECT'
-  | 'ABOUT'
-  | 'SUPPORTS_RELATION'
-  | 'CONTEXT_FOR'
-  | 'MENTION'
-  | 'UNRESOLVED';
+  'PRIMARY_SUBJECT' | 'ABOUT' | 'SUPPORTS_RELATION' | 'CONTEXT_FOR' | 'MENTION' | 'UNRESOLVED';
 
 export type TargetCandidate = {
   id: string;

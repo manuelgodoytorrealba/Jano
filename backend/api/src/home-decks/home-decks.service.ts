@@ -299,15 +299,13 @@ export class HomeDecksService {
 
   private normalizeDeckTranslations(dto: CreateHomeDeckDto | UpdateHomeDeckDto) {
     const incoming = (dto.translations ?? [])
-      .map(
-        (item): NormalizedDeckTranslation => ({
-          locale: normalizeLocale(item?.locale),
-          title: item?.title?.trim(),
-          subtitle: this.optionalTrim(item?.subtitle),
-          description: this.optionalTrim(item?.description),
-          ctaLabel: this.optionalTrim(item?.ctaLabel),
-        }),
-      )
+      .map((item): NormalizedDeckTranslation => ({
+        locale: normalizeLocale(item?.locale),
+        title: item?.title?.trim(),
+        subtitle: this.optionalTrim(item?.subtitle),
+        description: this.optionalTrim(item?.description),
+        ctaLabel: this.optionalTrim(item?.ctaLabel),
+      }))
       .filter((item) => !!item.title);
 
     const hasSpanish = incoming.some((item) => item.locale === 'es');

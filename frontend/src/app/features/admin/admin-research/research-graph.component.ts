@@ -24,9 +24,7 @@ import { GraphComponent } from '../../graph/graph.component';
 import { adaptResearchKnowledgeToGraphData } from './research-knowledge-visual-adapter';
 
 type SelectedContext =
-  | { kind: 'entity'; entityId: string }
-  | { kind: 'proposal'; proposalId: string }
-  | null;
+  { kind: 'entity'; entityId: string } | { kind: 'proposal'; proposalId: string } | null;
 
 @Component({
   standalone: true,

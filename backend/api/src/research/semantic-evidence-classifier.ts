@@ -1,10 +1,5 @@
 export type RelevanceRole =
-  | 'PRIMARY_SUBJECT'
-  | 'ABOUT'
-  | 'CONTEXT_FOR'
-  | 'SUPPORTS_RELATION'
-  | 'MENTION'
-  | 'UNRELATED';
+  'PRIMARY_SUBJECT' | 'ABOUT' | 'CONTEXT_FOR' | 'SUPPORTS_RELATION' | 'MENTION' | 'UNRELATED';
 export type EvidenceDecision = 'KEEP' | 'REVIEW' | 'REJECT';
 export type UnsupportedAdditionSeverity = 'NONE' | 'MINOR' | 'MAJOR' | 'CRITICAL';
 export type DeterministicDecisionClass = 'SAFE_KEEP' | 'UNCERTAIN' | 'HARD_REJECT';

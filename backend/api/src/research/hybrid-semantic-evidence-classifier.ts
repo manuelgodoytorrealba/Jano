@@ -35,11 +35,7 @@ export type SemanticModelOutput = {
 };
 
 export type SupportQuoteStatus =
-  | 'VALID_EXACT'
-  | 'VALID_NORMALIZED'
-  | 'AMBIGUOUS'
-  | 'INVALID'
-  | 'MISSING';
+  'VALID_EXACT' | 'VALID_NORMALIZED' | 'AMBIGUOUS' | 'INVALID' | 'MISSING';
 export type SupportQuoteResolution = {
   status: SupportQuoteStatus;
   span: { start: number; end: number; text: string } | null;
@@ -288,7 +284,7 @@ function parseSemanticModelOutput(value: unknown): SemanticModelOutput {
 
 function occurrences(value: string, search: string): number[] {
   const matches: number[] = [];
-  for (let cursor = 0; search && cursor <= value.length - search.length; ) {
+  for (let cursor = 0; search && cursor <= value.length - search.length;) {
     const index = value.indexOf(search, cursor);
     if (index < 0) break;
     matches.push(index);

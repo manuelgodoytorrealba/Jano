@@ -30,11 +30,7 @@ export type EntityProposal = {
 };
 
 type NamingClass =
-  | 'EXACT_CANONICAL'
-  | 'KNOWN_ALIAS'
-  | 'POSSIBLE_ALIAS_REVIEW'
-  | 'POOR_NAME'
-  | 'FALSE_ENTITY';
+  'EXACT_CANONICAL' | 'KNOWN_ALIAS' | 'POSSIBLE_ALIAS_REVIEW' | 'POOR_NAME' | 'FALSE_ENTITY';
 
 const normalize = (value: string) =>
   value

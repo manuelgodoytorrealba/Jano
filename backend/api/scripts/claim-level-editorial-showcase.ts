@@ -434,26 +434,24 @@ async function main() {
         .filter(
           (item, index, all) => all.findIndex((candidate) => candidate.id === item.id) === index,
         )
-        .map(
-          (item): EditorialLinkableEntity => ({
-            id: item.id,
-            slug: item.slug,
-            canonicalName: item.title,
-            type: item.type,
-            aliases: item.aliases?.map((alias) => alias.value),
-            reasonAllowed: [
-              ...new Set(
-                accepted
-                  .filter((claim) =>
-                    claim.provenanceRefs.some((ref) =>
-                      unitById.get(ref)?.entityIds.includes(item.id),
-                    ),
-                  )
-                  .flatMap((claim) => claim.provenanceRefs),
-              ),
-            ].join(','),
-          }),
-        );
+        .map((item): EditorialLinkableEntity => ({
+          id: item.id,
+          slug: item.slug,
+          canonicalName: item.title,
+          type: item.type,
+          aliases: item.aliases?.map((alias) => alias.value),
+          reasonAllowed: [
+            ...new Set(
+              accepted
+                .filter((claim) =>
+                  claim.provenanceRefs.some((ref) =>
+                    unitById.get(ref)?.entityIds.includes(item.id),
+                  ),
+                )
+                .flatMap((claim) => claim.provenanceRefs),
+            ),
+          ].join(','),
+        }));
 
       const realized = [] as MappedSentence[];
       const realizationAttempts: Array<Record<string, unknown>> = [];
