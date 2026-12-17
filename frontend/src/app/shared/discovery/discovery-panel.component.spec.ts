@@ -62,7 +62,7 @@ describe('responsive discovery panel', () => {
     methods.forEach((name, index) => {
       if (original[index])
         Object.defineProperty(HTMLDialogElement.prototype, name, original[index]);
-      else delete (HTMLDialogElement.prototype as any)[name];
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
     });
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

@@ -44,6 +44,6 @@ import { AUTH_TOKEN_TTL_SECONDS } from './auth.constants';
       useClass: GlobalAuthGuard,
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, MailService],
 })
 export class AuthModule {}

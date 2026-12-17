@@ -1,3 +1,4 @@
+import { publicationCard, publicationCardSelect } from '../research/publication-card';
 import { DiscoveryService } from '../discovery/discovery.service';
 import { VisualSearchService } from '../discovery/visual-search.service';
 import { cosine, paletteScore, readVisualIndex } from '../discovery/image-features';
@@ -678,19 +679,30 @@ export class SearchService {
     const projects = await this.prisma.researchProject.findMany({
       where: {
         status: 'PUBLISHED',
-        OR: queries.flatMap((value) => [
-          { title: { contains: value, mode: 'insensitive' } },
-          { objective: { contains: value, mode: 'insensitive' } },
-          { scope: { contains: value, mode: 'insensitive' } },
-        ]),
+        publicationVersions: {
+          some: {
+            OR: queries.flatMap((value) => [
+              { title: { contains: value, mode: 'insensitive' } },
+              { objective: { contains: value, mode: 'insensitive' } },
+            ]),
+          },
+        },
       },
-      select: { id: true, title: true, objective: true, scope: true, publishedAt: true },
+      select: publicationCardSelect,
       orderBy: { publishedAt: 'desc' },
-      take: limit,
     });
 
-    const normalized = queries[0].toLocaleLowerCase();
+    // An older edition can match the database filter. Only the current public card may appear.
+    const normalized = queries.map((q) => q.toLocaleLowerCase());
     return projects
+      .flatMap((row) => publicationCard(row) ?? [])
+      .filter((p) =>
+        normalized.some(
+          (q) =>
+            p.title.toLocaleLowerCase().includes(q) || p.objective?.toLocaleLowerCase().includes(q),
+        ),
+      )
+      .slice(0, limit)
       .map((project) => ({
         id: project.id,
         resultType: 'RESEARCH' as const,
@@ -698,9 +710,9 @@ export class SearchService {
         type: 'RESEARCH',
         kind: null,
         title: project.title,
-        summary: project.objective || project.scope || null,
+        summary: project.objective || null,
         publishedAt: project.publishedAt,
-        score: project.title.toLocaleLowerCase() === normalized ? 100 : 20,
+        score: project.title.toLocaleLowerCase() === normalized[0] ? 100 : 20,
       }))
       .sort((left, right) => Number(right.score) - Number(left.score));
   }

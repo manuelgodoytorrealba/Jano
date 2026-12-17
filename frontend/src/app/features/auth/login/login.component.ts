@@ -1,3 +1,4 @@
+import { returnTarget } from '../../../core/auth/return-target';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -215,8 +216,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private redirectTarget() {
+  redirectTarget() {
     const redirectTo = (this.route.snapshot.queryParamMap.get('redirectTo') ?? '').trim();
-    return redirectTo.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : '/my-space';
+    return returnTarget(redirectTo);
   }
 }

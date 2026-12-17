@@ -1,4 +1,9 @@
-import { publicationBookmarkSelect } from '../research/research-bookmarks.service';
+import { addWithinLimit } from '../commerce/entitlements';
+import {
+  publicationCardSelect,
+  publicationBookmarks,
+  type BookmarkRecord,
+} from '../research/publication-card';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCollectionDto } from './dto/create-collection.dto';
@@ -15,7 +20,7 @@ type CollectionItemWithEntity = {
 } & Record<string, unknown>;
 
 type CollectionRecord = {
-  researchItems?: unknown[];
+  researchItems?: BookmarkRecord[];
   items?: CollectionItemWithEntity[] | null;
 } & Record<string, unknown>;
 
@@ -47,14 +52,16 @@ export class CollectionsService {
       select: {
         researchId: true,
         createdAt: true,
-        research: { select: publicationBookmarkSelect },
+        research: { select: publicationCardSelect },
       },
     },
     coverMedia: true,
     items: {
+      where: { entity: { status: 'PUBLISHED' as const } },
       orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
       include: {
         entity: {
+          omit: { content: true as const },
           include: this.entityWithMediaInclude,
         },
       },
@@ -67,10 +74,12 @@ export class CollectionsService {
       entity: item.entity ? attachResolvedMedia(item.entity) : item.entity,
     }));
 
+    const researchItems = publicationBookmarks(collection.researchItems ?? []);
     return {
       ...collection,
+      researchItems,
       items,
-      itemCount: items.length + (collection.researchItems?.length ?? 0),
+      itemCount: items.length + researchItems.length,
       graph,
     };
   }
@@ -145,17 +154,19 @@ export class CollectionsService {
       throw new ConflictException('Collection name already exists');
     }
 
-    const collection = await this.prisma.collection.create({
-      data: {
-        userId,
-        name: dto.name.trim(),
-        description: dto.description?.trim() || null,
-        notes: dto.notes?.trim() || null,
-        coverMediaId: dto.coverMediaId?.trim() || null,
-        isDefault: count === 0,
-      },
-      include: this.collectionInclude,
-    });
+    const collection = await addWithinLimit(this.prisma, userId, 'collections', (tx) =>
+      tx.collection.create({
+        data: {
+          userId,
+          name: dto.name.trim(),
+          description: dto.description?.trim() || null,
+          notes: dto.notes?.trim() || null,
+          coverMediaId: dto.coverMediaId?.trim() || null,
+          isDefault: count === 0,
+        },
+        include: this.collectionInclude,
+      }),
+    );
 
     return this.serializeCollection(collection);
   }
@@ -220,7 +231,7 @@ export class CollectionsService {
     }
 
     const entity = await this.prisma.entity.findUnique({
-      where: { id: entityId },
+      where: { id: entityId, status: 'PUBLISHED' },
       select: { id: true },
     });
 
@@ -253,6 +264,7 @@ export class CollectionsService {
       },
       include: {
         entity: {
+          omit: { content: true as const },
           include: this.entityWithMediaInclude,
         },
       },

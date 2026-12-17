@@ -23,7 +23,11 @@
         [attr.aria-hidden]="!card.active"
         [attr.data-index]="card.index"
         [attr.role]="card.active ? 'group' : 'presentation'"
-        [attr.aria-label]="card.active ? i18n.t(openActionKey) + ' ' + card.item.title : null"
+        [attr.aria-label]="
+          card.active
+            ? i18n.t(card.item.locked ? 'shop.unlock' : openActionKey) + ' ' + card.item.title
+            : null
+        "
       >
         <span class="explorer-totem__card-shell">
           <a
@@ -31,9 +35,15 @@
             draggable="false"
             (dragstart)="$event.preventDefault()"
             (click)="onLinkClick($event)"
-            [routerLink]="card.active ? [routePrefix, card.item.slug] : null"
+            [attr.aria-haspopup]="card.item.locked ? 'dialog' : null"
+            [attr.role]="card.item.locked ? 'button' : null"
+            (keydown.enter)="card.item.locked && openActive()"
+            (keydown.space)="card.item.locked && openActive()"
+            [routerLink]="card.active && !card.item.locked ? [routePrefix, card.item.slug] : null"
             [attr.tabindex]="card.active ? 0 : -1"
-            [attr.aria-label]="i18n.t(openActionKey) + ' ' + card.item.title"
+            [attr.aria-label]="
+              i18n.t(card.item.locked ? 'shop.unlock' : openActionKey) + ' ' + card.item.title
+            "
           >
             <app-jano-media
               [entity]="card.item"
@@ -43,6 +53,9 @@
               [lazy]="false"
               [priority]="card.active ? 'high' : 'low'"
             ></app-jano-media>
+            @if (card.item.locked) {
+              <app-publication-lock />
+            }
             @if (card.active) {
               <span class="explorer-totem__card-caption" aria-hidden="true">
                 <span class="explorer-totem__card-type">{{ typeLabel(card.item.type) }}</span>
@@ -106,9 +119,20 @@
           <p class="explorer-totem__summary">{{ cleanWiki(active.summary) }}</p>
         }
 
-        <a class="ds-btn explorer-totem__cta" [routerLink]="[routePrefix, active.slug]">
-          {{ i18n.t(openActionKey) }}
-        </a>
+        @if (active.locked) {
+          <button
+            type="button"
+            class="ds-btn explorer-totem__cta"
+            aria-haspopup="dialog"
+            (click)="openPanelItem()"
+          >
+            {{ i18n.t('shop.unlock') }}
+          </button>
+        } @else {
+          <a class="ds-btn explorer-totem__cta" [routerLink]="[routePrefix, active.slug]">
+            {{ i18n.t(openActionKey) }}
+          </a>
+        }
       </div>
     </aside>
   }

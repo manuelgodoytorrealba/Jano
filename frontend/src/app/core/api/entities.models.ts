@@ -24,6 +24,7 @@ export interface PublicEntityMediaAsset {
   sortOrder?: number | null;
   isPrimary?: boolean | null;
   source?: string | null;
+  sourcePageUrl?: string | null;
   photoBy?: string | null;
   license?: string | null;
   width?: number | null;
@@ -208,6 +209,9 @@ export interface PublicEntityTranslationMeta {
 }
 
 export interface PublicEntity {
+  locked?: boolean;
+  continuation?: { projectId: string; chapterId: string; title: string; question: string };
+  affiliate?: { title: string; url: string; merchant: string } | null;
   id: string;
   slug: string;
   title: string;

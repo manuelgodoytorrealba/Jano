@@ -36,10 +36,8 @@ export function normalizeStoredUploadUrl(value: string | null | undefined): stri
     return null;
   }
 
-  if (/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/uploads\//i.test(trimmed)) {
-    const normalized = trimmed.replace(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/i, '');
-    return normalized.startsWith('/') ? normalized : `/${normalized}`;
-  }
-
-  return trimmed;
+  return trimmed.replace(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|jano\.manuelgodoy\.eu)(?::\d+)?(?=\/uploads\/)/i,
+    '',
+  );
 }

@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -15,6 +16,7 @@ describe('ResearchPublicationsComponent', () => {
     TestBed.configureTestingModule({
       imports: [ResearchPublicationsComponent],
       providers: [
+        provideHttpClient(),
         provideRouter([]),
         {
           provide: ResearchApi,
@@ -109,6 +111,31 @@ describe('ResearchPublicationsComponent', () => {
       [['/research', 'research-2']],
       [['/research', 'research-3']],
     ]);
+  });
+
+  it('opens the offer in place for locked editions from the cover, title and list', () => {
+    const project = { id: 'new', title: 'New edition', offer: { locked: true } };
+    TestBed.overrideProvider(ResearchApi, { useValue: { listPublished: () => of([project]) } });
+    const component = TestBed.runInInjectionContext(() => new ResearchPublicationsComponent());
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    const card = component.items()![0];
+    expect(card.locked).toBe(true);
+    for (const target of [
+      card,
+      'new',
+      {
+        slug: 'new',
+        title: 'New edition',
+        imageUrl: '/cover.jpg',
+        sourceBounds: { left: 0, top: 0, width: 1, height: 1 },
+        sourceSurface: 'explorer3d' as const,
+      },
+    ]) {
+      component.open(target);
+      expect(component.selected()).toBe(project);
+      component.selected.set(null);
+    }
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('keeps the information panel closed when returning to Explorer', () => {

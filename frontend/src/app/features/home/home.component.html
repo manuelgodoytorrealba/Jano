@@ -12,7 +12,7 @@
   <div class="archive-page__content">
     <h1 class="sr-only">{{ i18n.t('nav.explore') }}</h1>
     @if (loadState() === 'ready') {
-      <div class="archive-page__controls" (keydown.escape)="closeTypes()">
+      <div class="archive-page__controls" tabindex="-1" (keydown.escape)="closeTypes()">
         <div class="archive-page__controls-label">
           <span>{{ i18n.t('archive.moreWays') }}</span>
           <span class="archive-page__count"

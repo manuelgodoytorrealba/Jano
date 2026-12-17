@@ -1,3 +1,4 @@
+import { externalSourceLink } from '../knowledge-discovery/external-source-link';
 import { Component, Input, inject } from '@angular/core';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { JanoMediaComponent } from '../media/jano-media.component';
@@ -25,6 +26,7 @@ import { MediaLike, mediaDisplayUrl } from '../media/media.utils';
         </button>
         <dialog
           #coverViewer
+          tabindex="-1"
           class="image-viewer"
           [attr.aria-label]="media.alt || title"
           (keydown.escape)="$event.stopPropagation()"
@@ -37,10 +39,15 @@ import { MediaLike, mediaDisplayUrl } from '../media/media.utils';
         </dialog>
         <figcaption>
           {{ media.alt }}
-          @if (media.photoBy || media.license) {
+          @if (media.photoBy || media.license || media.sourcePageUrl) {
             <details>
               <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
               <p>{{ media.photoBy }} {{ media.license }}</p>
+              @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                  i18n.t('entity.imageSource')
+                }}</a>
+              }
             </details>
           }
         </figcaption>
@@ -139,6 +146,7 @@ import { MediaLike, mediaDisplayUrl } from '../media/media.utils';
   ],
 })
 export class ArticleHeroComponent {
+  readonly externalSourceLink = externalSourceLink;
   readonly i18n = inject(I18nService);
   readonly imageUrl = mediaDisplayUrl;
   @Input() title = '';

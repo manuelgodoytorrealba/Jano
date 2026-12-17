@@ -55,6 +55,17 @@ type GraphEdgePayload = {
   justification: string | null;
 };
 
+function graphImage(media: ResolvedMediaPayload) {
+  return [
+    media.thumbnail,
+    media.card,
+    media.detail,
+    media.hero,
+    media.explorer3d,
+    media.primary,
+  ].find((item) => resolvedMediaUrl(item));
+}
+
 @Injectable()
 export class EntityGraphService {
   constructor(private readonly prisma: PrismaService) {}
@@ -71,13 +82,8 @@ export class EntityGraphService {
 
   private toGraphNodePayload(node: GraphEntityNodeRecord, locale?: string): GraphNodePayload {
     const resolvedNode = resolveLocalizedEntity(node, locale);
-    const image =
-      resolvedMediaUrl(resolvedNode.resolvedMedia.thumbnail) ??
-      resolvedMediaUrl(resolvedNode.resolvedMedia.card) ??
-      resolvedMediaUrl(resolvedNode.resolvedMedia.detail) ??
-      resolvedMediaUrl(resolvedNode.resolvedMedia.hero) ??
-      resolvedMediaUrl(resolvedNode.resolvedMedia.explorer3d) ??
-      resolvedMediaUrl(resolvedNode.resolvedMedia.primary);
+    const selected = graphImage(resolvedNode.resolvedMedia);
+    const image = resolvedMediaUrl(selected);
 
     return {
       id: node.id,
@@ -85,9 +91,10 @@ export class EntityGraphService {
       type: node.type,
       kind: node.kind ?? null,
       slug: node.slug,
-      image: image?.startsWith('/uploads/')
-        ? `/api/entities/${encodeURIComponent(node.slug)}/graph-thumbnail`
-        : (image ?? null),
+      image:
+        selected && image?.startsWith('/uploads/')
+          ? `/api/entities/${encodeURIComponent(node.slug)}/graph-thumbnail?v=${encodeURIComponent(selected.id)}`
+          : (image ?? null),
       resolvedMedia: resolvedNode.resolvedMedia,
       metadata: {
         summary: resolvedNode.summary ?? null,
@@ -125,14 +132,7 @@ export class EntityGraphService {
     });
     if (!entity) throw new NotFoundException('Entity not found');
     const resolved = resolveLocalizedEntity(entity);
-    const media = resolved.resolvedMedia;
-    const image =
-      resolvedMediaUrl(media.thumbnail) ??
-      resolvedMediaUrl(media.card) ??
-      resolvedMediaUrl(media.detail) ??
-      resolvedMediaUrl(media.hero) ??
-      resolvedMediaUrl(media.explorer3d) ??
-      resolvedMediaUrl(media.primary);
+    const image = resolvedMediaUrl(graphImage(resolved.resolvedMedia));
     if (!image) throw new NotFoundException('Image not found');
     try {
       return await graphThumbnail(image);

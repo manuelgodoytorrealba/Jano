@@ -20,7 +20,7 @@ describe('inline article image enlargement', () => {
     );
     fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
-    dialog.showModal = vi.fn();
+    Object.defineProperty(dialog, 'showModal', { value: vi.fn(), configurable: true });
     const button = fixture.nativeElement.querySelector('.image-button') as HTMLButtonElement;
     expect(button.querySelector('.image-expand')).not.toBeNull();
     button.click();

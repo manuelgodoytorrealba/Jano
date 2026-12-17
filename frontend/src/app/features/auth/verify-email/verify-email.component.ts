@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -14,9 +15,17 @@ import { I18nService } from '../../../core/i18n/i18n.service';
       <h1>{{ i18n.t('auth.verifyEmailTitle') }}</h1>
       <p>{{ message() }}</p>
       @if (success()) {
-        <a routerLink="/home">{{ i18n.t('auth.continueToJano') }}</a>
+        <a [routerLink]="destination" [queryParams]="accessParams">{{
+          i18n.t('auth.continueToJano')
+        }}</a>
       } @else {
-        <a routerLink="/login">{{ i18n.t('auth.login') }}</a>
+        <a
+          routerLink="/login"
+          [queryParams]="{
+            redirectTo: accessParams ? destination + '?access=' + accessParams.access : destination,
+          }"
+          >{{ i18n.t('auth.login') }}</a
+        >
       }
     </section>
   </main>`,
@@ -56,10 +65,26 @@ export class VerifyEmailComponent {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
+  private readonly publication = this.route.snapshot.queryParamMap.get('publication');
+  readonly destination =
+    this.publication && /^[a-zA-Z0-9_-]{1,160}$/.test(this.publication)
+      ? '/research/' + this.publication
+      : '/home';
+  private readonly access = this.route.snapshot.queryParamMap.get('access');
+  readonly accessParams =
+    this.destination !== '/home' && (this.access === 'edition' || this.access === 'membership')
+      ? { access: this.access }
+      : null;
   readonly success = signal(false);
   readonly message = signal(this.i18n.t('auth.verifyEmailChecking'));
   constructor() {
-    const token = (this.route.snapshot.queryParamMap.get('token') ?? '').trim();
+    afterNextRender(() => this.verify());
+  }
+  private verify() {
+    const { fragment, queryParamMap } = this.route.snapshot;
+    const token = (fragment || queryParamMap.get('token') || '').trim();
+    this.location.replaceState('/verify-email');
     if (!token) {
       this.message.set(this.i18n.t('auth.verifyEmailInvalid'));
       return;

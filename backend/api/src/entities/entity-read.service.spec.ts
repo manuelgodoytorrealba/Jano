@@ -14,6 +14,7 @@ describe('EntityReadService.list filters', () => {
   let editorialService: EntityEditorialService;
 
   const prisma = {
+    affiliateLink: { findUnique: jest.fn() },
     $transaction: jest.fn(),
     entityTypeDefinition: {
       findMany: jest.fn(),

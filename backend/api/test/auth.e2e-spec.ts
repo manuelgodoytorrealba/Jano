@@ -150,14 +150,20 @@ describe('authentication (e2e)', () => {
   it('verifies a newly registered email, rejects invalid and expired links, and reflects verification through /auth/me', async () => {
     const verificationAgent = request.agent(app.getHttpServer());
     await verificationAgent
-      .post('/api/auth/register')
+      .post('/api/auth/register?publication=qa-edition&locale=en&access=edition')
       .send({ email: verificationEmail, password })
       .expect(201);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: verificationEmail } });
     expect(user.emailVerifiedAt).toBeNull();
 
     const url = mailService.getLatestTestEmailVerification()?.verificationUrl;
-    const token = new URL(url!).searchParams.get('token')!;
+    const link = new URL(url!);
+    expect(link.searchParams.has('token')).toBe(false);
+    expect(link.searchParams.get('publication')).toBe('qa-edition');
+    expect(link.searchParams.get('access')).toBe('edition');
+    expect(link.searchParams.get('lang')).toBe('en');
+    const token = link.hash.slice(1);
+    expect(token).toBeTruthy();
     const stored = await prisma.emailVerificationToken.findFirstOrThrow({
       where: { userId: user.id },
     });
@@ -189,11 +195,15 @@ describe('authentication (e2e)', () => {
     await resendAgent.post('/api/auth/register').send({ email: statusEmail, password }).expect(201);
     const tokenA = new URL(
       mailService.getLatestTestEmailVerification()!.verificationUrl,
-    ).searchParams.get('token')!;
-    await resendAgent.post('/api/auth/resend-verification').send({}).expect(201);
-    const tokenB = new URL(
-      mailService.getLatestTestEmailVerification()!.verificationUrl,
-    ).searchParams.get('token')!;
+    ).hash.slice(1);
+    await resendAgent
+      .post('/api/auth/resend-verification?publication=%2F%2Fexample.test&access=membership')
+      .send({})
+      .expect(201);
+    const link = new URL(mailService.getLatestTestEmailVerification()!.verificationUrl);
+    expect(link.searchParams.has('publication')).toBe(false);
+    expect(link.searchParams.has('access')).toBe(false);
+    const tokenB = link.hash.slice(1);
     expect(tokenA).not.toBe(tokenB);
     await request(app.getHttpServer())
       .post('/api/auth/verify-email')

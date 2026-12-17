@@ -479,7 +479,7 @@ export class EntityCatalogService {
     locale: string,
     publicOnly: boolean,
   ) {
-    const localized = resolveLocalizedEntity(item, locale);
+    const localized = resolveLocalizedEntity(item, locale, publicOnly ? 'card' : 'admin');
     if (publicOnly) {
       return localized;
     }

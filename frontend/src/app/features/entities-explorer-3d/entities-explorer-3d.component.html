@@ -16,13 +16,18 @@
       #activeLink
       class="explorer3d__active-link"
       draggable="false"
-      [class.is-visible]="!infoOpen && sceneEntryReady"
-      [attr.tabindex]="!infoOpen && sceneEntryReady ? 0 : -1"
-      [attr.aria-hidden]="infoOpen || !sceneEntryReady"
+      [class.is-visible]="!infoOpen && sceneEntryReady()"
+      [attr.tabindex]="!infoOpen && sceneEntryReady() ? 0 : -1"
+      [attr.aria-hidden]="infoOpen || !sceneEntryReady()"
       [href]="entityHref(active)"
       (click)="onEntityLinkClick($event)"
-      [attr.aria-label]="i18n.t('entity.open') + ' ' + active.title"
-    ></a>
+      [attr.aria-label]="i18n.t(active.locked ? 'shop.unlock' : openActionKey) + ' ' + active.title"
+      [attr.aria-haspopup]="active.locked ? 'dialog' : null"
+    >
+      @if (active.locked && !infoOpen) {
+        <app-publication-lock />
+      }
+    </a>
     @if (!infoOpen) {
       <nav
         class="explorer3d__navigation ds-panel"
@@ -36,7 +41,12 @@
         >
           ‹
         </button>
-        <a [href]="entityHref(active)" (click)="onEntityLinkClick($event)">{{ active.title }}</a>
+        <a
+          [attr.aria-haspopup]="active.locked ? 'dialog' : null"
+          [href]="entityHref(active)"
+          (click)="onEntityLinkClick($event)"
+          >{{ active.title }}</a
+        >
         <button
           type="button"
           (click)="next()"
@@ -107,24 +117,22 @@
         <p class="explorer3d__summary">{{ cleanWiki(active.summary) }}</p>
       }
 
+      @if (active.slug === 'rapto-de-las-sabinas') {
+        <p class="explorer3d__summary">{{ i18n.t('explorer3d.raptoQuestion') }}</p>
+      }
       @if (showOpenAction) {
         <a
           class="ds-btn explorer3d__cta"
+          [attr.aria-haspopup]="active.locked ? 'dialog' : null"
           [href]="entityHref(active)"
           (click)="onEntityLinkClick($event)"
         >
-          {{ i18n.t(openActionKey) }}
+          {{ i18n.t(active.locked ? 'shop.unlock' : openActionKey) }}
         </a>
       }
 
-      @if (formatDate(active.createdAt) || tags(active).length || collection(active)) {
+      @if (tags(active).length || collection(active)) {
         <dl class="explorer3d__details">
-          @if (formatDate(active.createdAt); as createdAt) {
-            <div class="explorer3d__detail">
-              <dt>{{ i18n.t('explorer3d.created') }}</dt>
-              <dd>{{ createdAt }}</dd>
-            </div>
-          }
           @if (tags(active).length) {
             <div class="explorer3d__detail">
               <dt>{{ i18n.t('explorer3d.tags') }}</dt>

@@ -45,6 +45,7 @@ function cookieValue(cookieHeader: string | undefined, name: string): string | n
 
 function requiresSsrAuth(pathname: string): boolean {
   return (
+    pathname === '/membership' ||
     pathname === '/my-space' ||
     pathname.startsWith('/collections/') ||
     pathname === '/profile' ||
@@ -83,7 +84,15 @@ app.set('trust proxy', true);
 app.disable('x-powered-by');
 
 app.use((req, res, next) => {
-  if (req.path === '/search') res.setHeader('Cache-Control', 'private, no-store');
+  const personal =
+    requiresSsrAuth(req.path) ||
+    /^\/(login|register|verify-email|reset-password|forgot-password|checkout|blocked|api)(\/|$)/.test(
+      req.path,
+    ) ||
+    'edition' in req.query;
+  if (personal) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (personal || req.headers.cookie || req.path === '/search' || req.path.startsWith('/research/'))
+    res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -91,6 +100,29 @@ app.use((req, res, next) => {
   next();
 });
 
+const site = new URL(process.env['APP_PUBLIC_URL'] || 'http://localhost:4200').origin;
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: ' + site + '/sitemap.xml\n');
+});
+app.get('/sitemap.xml', async (_req, res) => {
+  try {
+    const response = await fetch(backendOrigin + '/api/commerce/public-paths', {
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) throw new Error();
+    const paths = (await response.json()) as string[];
+    const urls = paths.map((path) => '<url><loc>' + site + path + '</loc></url>').join('');
+    res
+      .type('application/xml')
+      .send(
+        '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+          urls +
+          '</urlset>',
+      );
+  } catch {
+    res.sendStatus(503);
+  }
+});
 app.get('/healthz', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });

@@ -14,7 +14,7 @@ import { MetricsService } from './observability/metrics';
 async function bootstrap() {
   // Pass the adapter explicitly: npm workspaces may install this backend-owned
   // package below backend/api while @nestjs/core is hoisted to the repository root.
-  const app = await NestFactory.create(AppModule, new ExpressAdapter());
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(), { rawBody: true });
   const expressInstance = app.getHttpAdapter().getInstance() as express.Express;
   const configService = app.get(ConfigService);
   const metrics = app.get(MetricsService);
@@ -37,6 +37,25 @@ async function bootstrap() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  });
+
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const path = req.path.toLowerCase();
+    if (
+      req.headers.cookie ||
+      /^\/api\/(me|auth|commerce|admin|research|library|collections|saved)(\/|$)/.test(path)
+    )
+      res.setHeader('Cache-Control', 'private, no-store');
+    if (!['GET', 'OPTIONS', 'HEAD'].includes(req.method) && path !== '/api/commerce/stripe') {
+      if (
+        (req.headers.origin && !corsOrigins.includes(req.headers.origin)) ||
+        (path.includes('/commerce/') && req.headers['x-jano-request'] !== '1')
+      ) {
+        res.sendStatus(403);
+        return;
+      }
+    }
     next();
   });
 

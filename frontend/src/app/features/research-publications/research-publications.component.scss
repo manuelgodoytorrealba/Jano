@@ -2,3 +2,13 @@
 @use '../entities/entities-list-desktop';
 @use '../entities/entities-list-mobile';
 @use '../entities/entities-list-mobile-totem';
+
+.entity-card__thumb {
+  position: relative;
+}
+
+@media (min-width: 721px) {
+  .entities-stage-shell--list {
+    padding-top: calc(var(--entities-shell-top-offset) + 104px);
+  }
+}

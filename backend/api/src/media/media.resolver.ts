@@ -198,16 +198,13 @@ export function resolveEntityMedia(
   }
 
   if (usage === 'primary') {
+    const marked = selectLegacyPrimary(links);
+    if (marked) return toResolvedMediaItem(marked);
     for (const role of PRIMARY_ROLE_ORDER) {
       const candidate = firstByRole(links, role);
       if (candidate) {
         return toResolvedMediaItem(candidate);
       }
-    }
-
-    const legacyPrimary = selectLegacyPrimary(links);
-    if (legacyPrimary) {
-      return toResolvedMediaItem(legacyPrimary);
     }
 
     const best = selectBestAvailable(links, entity?.type ?? null);
@@ -377,7 +374,23 @@ export function firstByRole(
   links: NormalizedMediaLink[],
   role: string,
 ): NormalizedMediaLink | null {
-  return links.find((link) => link.role === role) ?? null;
+  const candidate = links.find((link) => link.role === role);
+  if (!candidate) return null;
+  // A previous import can leave its derivatives at the same role and position.
+  // Keep a deliberate independent crop, but never mix two generations of an image.
+  const primary = links.find((link) => link.isPrimary);
+  if (
+    primary &&
+    candidate.media.derivedFromMediaId &&
+    candidate.media.derivedFromMediaId !== primary.media.id
+  ) {
+    return (
+      links.find(
+        (link) => link.role === role && link.media.derivedFromMediaId === primary.media.id,
+      ) ?? candidate
+    );
+  }
+  return candidate;
 }
 
 function selectLegacyMediaLinkWithSource(
@@ -391,6 +404,8 @@ function selectLegacyMediaLinkWithSource(
   }
 
   if (usage === 'primary') {
+    const marked = selectLegacyPrimary(links);
+    if (marked) return { link: marked, source: 'explicit' };
     for (const role of PRIMARY_ROLE_ORDER) {
       const candidate = firstByRole(links, role);
       if (candidate) {

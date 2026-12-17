@@ -20,6 +20,7 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { PublicationLockComponent } from '../commerce/publication-lock.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { entityTypeLabel } from '../../core/i18n/domain-labels';
 import { PublicEntityListItem } from '../../core/api/entities.models';
@@ -49,7 +50,7 @@ type RibbonCard = {
 @Component({
   standalone: true,
   selector: 'app-entities-explorer-totem',
-  imports: [NgStyle, JanoMediaComponent, RouterLink],
+  imports: [PublicationLockComponent, NgStyle, JanoMediaComponent, RouterLink],
   templateUrl: './entities-explorer-totem.component.html',
   styleUrl: './entities-explorer-totem.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -321,6 +322,9 @@ export class EntitiesExplorerTotemComponent implements AfterViewInit, OnChanges,
   onLinkClick(event: MouseEvent): void {
     if (event.detail > 0 && (this.isSettling || performance.now() < this.clickSuppressedUntil)) {
       event.preventDefault();
+    } else if (this.activeItem?.locked) {
+      event.preventDefault();
+      this.openActive();
     }
   }
 

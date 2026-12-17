@@ -18,8 +18,10 @@ import { I18nService } from '../../core/i18n/i18n.service';
   template: `
     <dialog
       #panel
+      tabindex="-1"
       [attr.aria-label]="i18n.t('discovery.filters')"
       (cancel)="$event.preventDefault(); dismiss()"
+      (keydown.escape)="$event.stopPropagation()"
       (click)="backdrop($event)"
     >
       <header>

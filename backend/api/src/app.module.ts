@@ -1,3 +1,4 @@
+import { CommerceModule } from './commerce/commerce.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER } from '@nestjs/core';
@@ -40,6 +41,7 @@ import { MetricsService } from './observability/metrics';
     EntitiesModule,
     UsersModule,
     AuthModule,
+    CommerceModule,
     SavedModule,
     CollectionsModule,
     AppSettingsModule,

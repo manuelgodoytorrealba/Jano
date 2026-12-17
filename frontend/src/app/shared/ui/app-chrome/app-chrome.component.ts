@@ -358,6 +358,15 @@ export class AppChromeComponent {
   logout(): void {
     this.closeAccountMenu();
     this.auth.logout();
+    const url = this.currentUrl();
+    if (
+      url.startsWith('/research') ||
+      url === '/membership' ||
+      url === '/jano' ||
+      url === '/admin/commerce'
+    ) {
+      void this.router.navigateByUrl('/home', { replaceUrl: true });
+    }
   }
 
   toggleTheme(): void {

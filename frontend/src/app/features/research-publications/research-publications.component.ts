@@ -1,3 +1,5 @@
+import { I18nService } from '../../core/i18n/i18n.service';
+import { SeoService } from '../../core/seo/seo.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +10,9 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { map } from 'rxjs';
+import { PublicationLockComponent } from '../commerce/publication-lock.component';
+import { PublicationAccessComponent } from '../commerce/publication-access.component';
+import { record } from '../../core/api/commerce.api';
 import { PublicEntityListItem } from '../../core/api/entities.models';
 import { ResearchApi, ResearchProjectSummary } from '../../core/api/research.api';
 import { JanoMediaComponent } from '../../shared/media/jano-media.component';
@@ -27,21 +31,27 @@ type ViewMode = 'explore' | 'list';
     EntitiesExplorerTotemComponent,
     EntitiesListFilterRailComponent,
     JanoMediaComponent,
+    PublicationLockComponent,
+    PublicationAccessComponent,
   ],
   templateUrl: './research-publications.component.html',
   styleUrl: './research-publications.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResearchPublicationsComponent {
+  readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
-  private readonly publications = toSignal(
-    inject(ResearchApi)
-      .listPublished()
-      .pipe(
-        map((publications) => publications.map((publication) => this.toExplorerItem(publication))),
-      ),
-    { initialValue: null },
-  );
+  constructor() {
+    inject(SeoService).setPageMeta({
+      title: this.i18n.t('shop.editorial') + ' | JANO',
+      description: this.i18n.t('shop.a7'),
+      path: '/research',
+    });
+  }
+  private readonly publications = toSignal(inject(ResearchApi).listPublished(), {
+    initialValue: null,
+  });
+  readonly selected = signal<ResearchProjectSummary | null>(null);
   readonly activeIndex = signal(0);
   readonly filtersOpen = signal(false);
   readonly infoOpen = signal(false);
@@ -50,7 +60,7 @@ export class ResearchPublicationsComponent {
   readonly isMobile = signal(typeof window !== 'undefined' && window.innerWidth <= 720);
   readonly items = computed(() => {
     const publications = this.publications();
-    return publications ? this.filtered(publications) : null;
+    return publications ? this.filtered(publications.map((p) => this.toExplorerItem(p))) : null;
   });
   viewMode: ViewMode = 'explore';
 
@@ -101,6 +111,12 @@ export class ResearchPublicationsComponent {
         : 'id' in publication
           ? publication.id
           : publication.slug;
+    const project = this.publications()?.find((p) => p.id === id);
+    if (project?.offer?.locked) {
+      this.selected.set(project);
+      record('preview');
+      return;
+    }
     void this.router.navigate(['/research', id]);
   }
 
@@ -131,6 +147,7 @@ export class ResearchPublicationsComponent {
       slug: publication.id,
       title: publication.title,
       type: 'RESEARCH',
+      locked: publication.offer?.locked,
       kind: 'WORK',
       summary: publication.objective,
       status: 'PUBLISHED',

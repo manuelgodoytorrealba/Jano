@@ -7,33 +7,38 @@ describe('home personalization', () => {
     id: `item-${i}`,
     type: i % 2 ? 'ARTWORK' : 'FASHION_PIECE',
   }));
-  let prisma: any, queries: any, service: DiscoveryPersonalizationService;
-  beforeEach(() => {
-    prisma = {
+  function database() {
+    return {
       userDiscoverySignal: {
-        findMany: jest.fn(async () => []),
-        findFirst: jest.fn(async () => null),
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
         deleteMany: jest.fn(),
       },
       savedEntity: { findMany: jest.fn(async () => [{ entityId: 'item-30' }]) },
       entity: {
         findMany: jest.fn(async () => [{ id: 'item-30', tags: [] }]),
-        findFirst: jest.fn(async () => ({ id: 'item-30' })),
+        findFirst: jest.fn().mockResolvedValue({ id: 'item-30' }),
       },
-      relation: { findMany: jest.fn(async () => [{ fromId: 'item-30', toId: 'item-31' }]) },
-      entityTag: { findMany: jest.fn(async () => []) },
+      relation: { findMany: jest.fn().mockResolvedValue([{ fromId: 'item-30', toId: 'item-31' }]) },
+      entityTag: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    queries = { search: jest.fn(async () => []) };
+  }
+  let prisma: ReturnType<typeof database>;
+  let queries: { search: jest.Mock };
+  let service: DiscoveryPersonalizationService;
+  beforeEach(() => {
+    prisma = database();
+    queries = { search: jest.fn().mockResolvedValue([]) };
     service = new DiscoveryPersonalizationService(
-      prisma as PrismaService,
-      queries as SearchQueryRepository,
+      prisma as unknown as PrismaService,
+      queries as unknown as SearchQueryRepository,
     );
   });
 
   it('uses favorites to discover connections without dropping saved items or the rest', async () => {
     const ordered = await service.order(items, 'first', 'user-a');
-    const profile = await (service as any).profile('user-a', 'first', 'es');
+    const profile = await service['profile']('user-a', 'first', 'es');
     expect(profile.scores.has('item-30')).toBe(false);
     expect(profile.scores.get('item-31')).toBeGreaterThan(0);
     expect(ordered).toContain('item-30');
@@ -60,8 +65,9 @@ describe('home personalization', () => {
 
   it('uses recent searches and weaker visits with the existing public search engine', async () => {
     prisma.savedEntity.findMany.mockResolvedValue([]);
-    prisma.userDiscoverySignal.findMany.mockImplementation(async ({ where }: any) =>
-      where.kind === 'SEARCH_SUBMITTED' ? [{ query: 'architecture' }] : [{ entityId: 'item-20' }],
+    prisma.userDiscoverySignal.findMany.mockImplementation(
+      async ({ where }: { where: { kind: string } }) =>
+        where.kind === 'SEARCH_SUBMITTED' ? [{ query: 'architecture' }] : [{ entityId: 'item-20' }],
     );
     queries.search.mockResolvedValue([{ id: 'item-10' }]);
     prisma.entity.findMany.mockResolvedValue([
@@ -69,8 +75,8 @@ describe('home personalization', () => {
       { id: 'item-20', tags: [] },
     ]);
     const ordered = await service.order(items, 'signals', 'user-a');
-    const profile = await (service as any).profile('user-a', 'signals', 'es');
-    expect(profile.scores.get('item-10')).toBeGreaterThan(profile.scores.get('item-20'));
+    const profile = await service['profile']('user-a', 'signals', 'es');
+    expect(profile.scores.get('item-10')).toBeGreaterThan(profile.scores.get('item-20')!);
     expect(ordered).toHaveLength(items.length);
     expect(queries.search).toHaveBeenCalledWith(
       'architecture',

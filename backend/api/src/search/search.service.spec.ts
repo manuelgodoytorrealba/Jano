@@ -244,10 +244,19 @@ describe('SearchService', () => {
     prisma.researchProject.findMany.mockResolvedValue([
       {
         id: 'research-1',
-        title: 'Goya y las Pinturas negras',
-        objective: 'Una investigación publicada.',
-        scope: null,
-        publishedAt: new Date('2026-08-13T10:00:00.000Z'),
+        title: 'Private draft',
+        publicationVersions: [
+          {
+            title: 'Goya y las Pinturas negras',
+            objective: 'Una investigación publicada.',
+            coverImageUrl: null,
+            publishedAt: new Date('2026-08-13T10:00:00.000Z'),
+          },
+        ],
+      },
+      {
+        id: 'old-match',
+        publicationVersions: [{ title: 'Otra lectura', objective: null, coverImageUrl: null }],
       },
     ]);
 
@@ -256,6 +265,7 @@ describe('SearchService', () => {
     expect(prisma.researchProject.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ status: 'PUBLISHED' }) }),
     );
+    expect(JSON.stringify(result.sections)).not.toMatch(/Private draft|old-match/);
     expect(result.sections).toContainEqual(
       expect.objectContaining({
         key: 'research',

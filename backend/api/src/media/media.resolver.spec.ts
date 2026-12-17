@@ -70,6 +70,20 @@ describe('media.resolver', () => {
     },
   });
 
+  it('uses the marked image and its own thumbnail after replacing an illustration', () => {
+    const old = createLink({ id: 'a', mediaId: 'old', role: 'PRIMARY_LEGACY', isPrimary: false });
+    const hero = createLink({ id: 'b', mediaId: 'new', role: 'HERO', isPrimary: true });
+    const thumb = (id: string, parent: string) => {
+      const entry = createLink({ id, mediaId: id, role: 'THUMBNAIL', isPrimary: false });
+      return { ...entry, media: { ...entry.media, derivedFromMediaId: parent } };
+    };
+    const resolved = buildResolvedMedia({
+      type: 'CONCEPT',
+      mediaLinks: [old, hero, thumb('c', 'old'), thumb('d', 'new')],
+    });
+    expect(resolved.primary?.id).toBe('new');
+    expect(resolved.thumbnail?.id).toBe('d');
+  });
   it('prefers explicit role matches before legacy primary fallbacks', () => {
     const entity = {
       type: 'ARTWORK',

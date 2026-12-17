@@ -59,13 +59,20 @@ export class AuthService {
       .pipe(tap((res) => this.persistSession(res)));
   }
 
-  register(data: { name: string; email: string; password: string }): Observable<AuthResponse> {
+  register(
+    data: { name: string; email: string; password: string },
+    destination?: string,
+  ): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.baseUrl}/register`, {
-        ...data,
-        name: data.name.trim(),
-        email: data.email.trim().toLowerCase(),
-      })
+      .post<AuthResponse>(
+        `${this.baseUrl}/register`,
+        {
+          ...data,
+          name: data.name.trim(),
+          email: data.email.trim().toLowerCase(),
+        },
+        this.verificationOptions(destination),
+      )
       .pipe(tap((res) => this.persistSession(res)));
   }
 
@@ -83,8 +90,21 @@ export class AuthService {
     return this.http.post<{ status: string }>(`${this.baseUrl}/verify-email`, { token });
   }
 
-  resendVerification(): Observable<{ status: string }> {
-    return this.http.post<{ status: string }>(`${this.baseUrl}/resend-verification`, {});
+  private verificationOptions(destination?: string) {
+    const publication = destination?.match(/^\/research\/([a-zA-Z0-9_-]{1,160})(?:[?#]|$)/)?.[1];
+    if (!publication || !destination) return {};
+    const access = new URLSearchParams(destination.split('?')[1]).get('access');
+    const params: Record<string, string> = { publication };
+    if (access === 'edition' || access === 'membership') params['access'] = access;
+    return { params };
+  }
+
+  resendVerification(destination?: string): Observable<{ status: string }> {
+    return this.http.post<{ status: string }>(
+      `${this.baseUrl}/resend-verification`,
+      {},
+      this.verificationOptions(destination),
+    );
   }
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
@@ -95,7 +115,7 @@ export class AuthService {
 
   me(): Observable<AuthUser> {
     return this.http
-      .get<SessionUser>(`${this.baseUrl}/me`)
+      .get<SessionUser>(`${this.baseUrl}/me`, { transferCache: false })
       .pipe(map((user) => this.normalizeSessionUser(user)));
   }
 

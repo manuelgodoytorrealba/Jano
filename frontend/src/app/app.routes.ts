@@ -10,6 +10,17 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'jano',
+    loadComponent: () =>
+      import('./features/commerce/landing.component').then((m) => m.LandingComponent),
+  },
+  {
+    path: 'membership',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/commerce/library.component').then((m) => m.LibraryComponent),
+  },
+  {
     path: 'home',
     data: { discoveryFeed: true },
     loadComponent: () =>
@@ -126,6 +137,11 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [adminGuard],
     children: [
+      {
+        path: 'commerce',
+        loadComponent: () =>
+          import('./features/commerce/admin.component').then((m) => m.CommerceAdminComponent),
+      },
       {
         path: '',
         loadComponent: () =>

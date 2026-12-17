@@ -1,3 +1,8 @@
+import { SeoService } from '../../core/seo/seo.service';
+import { PublicationAccessComponent } from '../commerce/publication-access.component';
+import { OfferComponent } from '../commerce/offer.component';
+import { record } from '../../core/api/commerce.api';
+import { TestCheckoutComponent } from './test-checkout.component';
 import { HostListener } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { SavedCollectionsFacade } from '../../shared/saved-content/saved-collections.facade';
@@ -69,6 +74,9 @@ type PublicationView =
     TranslatePipe,
     GraphComponent,
     RichTextComponent,
+    TestCheckoutComponent,
+    OfferComponent,
+    PublicationAccessComponent,
     ArticleReadingComponent,
   ],
   templateUrl: './research-publication.component.html',
@@ -81,6 +89,8 @@ type PublicationView =
 export class ResearchPublicationComponent implements OnDestroy {
   readonly hasArticleImages = hasArticleImages;
   readonly auth = inject(AuthService);
+  private readonly seo = inject(SeoService);
+  readonly track = record;
   readonly saved = inject(SavedCollectionsFacade);
 
   savePublication(id: string): void {
@@ -98,7 +108,11 @@ export class ResearchPublicationComponent implements OnDestroy {
     this.saved.toggleCollectionsPanel();
   }
   private authenticateForPublication(id: string): void {
-    void this.router.navigate(['/login'], { queryParams: { redirectTo: '/research/' + id } });
+    void this.router.navigate(['/login'], {
+      queryParams: {
+        redirectTo: this.router.url?.startsWith('/research/') ? this.router.url : '/research/' + id,
+      },
+    });
   }
   @HostListener('document:click', ['$event'])
   closeCollectionsOutside(event: Event): void {
@@ -174,48 +188,80 @@ export class ResearchPublicationComponent implements OnDestroy {
   ]).pipe(
     tap(() => this.closeOverlay()),
     switchMap(([params]) =>
-      this.api.getPublished(params.get('id') ?? '').pipe(
-        map((publication): PublicationView => {
-          const graph = this.graphData(publication);
-          return { status: 'ready', publication, graph, previewGraph: this.previewGraph(graph) };
-        }),
-        tap((view) => {
-          if (view.status !== 'ready') return;
-          const publication = view.publication;
-          if (this.publicationId !== publication.id) {
-            this.closeOverlay();
-            this.publicationId = publication.id;
-            this.saved.reset();
-            this.saved.resolveSavedStatus(publication.id);
-            this.activeTab.set('content');
-            this.activeChapterId.set(this.route.snapshot.queryParamMap.get('chapter'));
-            this.readingScroll = null;
-            this.shareFeedback.set('');
-            const saved = this.navigation.read<ReadingVisit>('research-reading');
-            if (saved?.publicationId === publication.id) {
-              this.activeChapterId.set(saved.chapterId);
-              this.activeTab.set(
-                this.tabs.some((tab) => tab.id === saved.tab) ? saved.tab : 'content',
-              );
-              this.pendingReadingTop = Number.isFinite(saved.top) ? Math.max(0, saved.top) : 0;
-              this.afterRender(() => this.restoreReadingPosition());
+      this.api
+        .getPublished(params.get('id') ?? '', this.route.snapshot.queryParamMap.get('edition'))
+        .pipe(
+          map((publication): PublicationView => {
+            const graph = this.graphData(publication);
+            return { status: 'ready', publication, graph, previewGraph: this.previewGraph(graph) };
+          }),
+          tap((view) => {
+            if (view.status !== 'ready') return;
+            const publication = view.publication;
+            this.seo.setPageMeta({
+              title: publication.title + ' | JANO',
+              description: publication.objective || publication.title,
+              image: publication.coverImageUrl,
+              path: '/research/' + publication.id,
+              article: true,
+              paid: !!publication.offer || !!publication.checkout,
+              robots: this.route.snapshot.queryParamMap.has('edition')
+                ? 'noindex,nofollow'
+                : 'index,follow',
+            });
+            if (this.publicationId !== publication.id) {
+              record('publication');
+              if (publication.offer?.owned) record('read');
+              else if (publication.offer?.locked) record('preview');
+              this.closeOverlay();
+              this.publicationId = publication.id;
+              this.saved.reset();
+              this.saved.resolveSavedStatus(publication.id);
+              this.activeTab.set('content');
+              this.activeChapterId.set(this.route.snapshot.queryParamMap.get('chapter'));
+              this.readingScroll = null;
+              this.shareFeedback.set('');
+              const saved = this.navigation.read<ReadingVisit>('research-reading');
+              if (
+                saved?.publicationId === publication.id &&
+                (!this.activeChapterId() || this.activeChapterId() === saved.chapterId)
+              ) {
+                this.activeChapterId.set(saved.chapterId);
+                this.activeTab.set(
+                  this.tabs.some((tab) => tab.id === saved.tab) ? saved.tab : 'content',
+                );
+                this.pendingReadingTop = Number.isFinite(saved.top) ? Math.max(0, saved.top) : 0;
+                this.afterRender(() => this.restoreReadingPosition());
+              }
             }
-          }
-          this.chromeRail.setContextualRail({
-            kind: 'publication',
-            onShare: () => void this.sharePublication(publication.title, publication.objective),
-            onFocus: () => this.startReading(),
-          });
-        }),
-        catchError((error: unknown) => {
-          this.chromeRail.clearContextualRail();
-          return of<PublicationView>({
-            status:
-              error instanceof HttpErrorResponse && error.status === 404 ? 'unavailable' : 'error',
-          });
-        }),
-        startWith<PublicationView>({ status: 'loading' }),
-      ),
+            if (this.focusAfterAccessChange) {
+              this.focusAfterAccessChange = false;
+              this.afterRender(() => {
+                this.scrollToReading();
+                this.chapterTitle?.nativeElement.focus({ preventScroll: true });
+              });
+            }
+            if (publication.offer?.locked) {
+              this.chromeRail.clearContextualRail();
+              return;
+            }
+            this.chromeRail.setContextualRail({
+              kind: 'publication',
+              onShare: () => void this.sharePublication(publication.title, publication.objective),
+              onFocus: () => this.startReading(),
+            });
+          }),
+          catchError((error: unknown) => {
+            this.chromeRail.clearContextualRail();
+            return of<PublicationView>({
+              status:
+                error instanceof HttpErrorResponse && error.status === 404
+                  ? 'unavailable'
+                  : 'error',
+            });
+          }),
+          startWith<PublicationView>({ status: 'loading' }),
+        ),
     ),
   );
 
@@ -262,6 +308,24 @@ export class ResearchPublicationComponent implements OnDestroy {
   cancelReadingRestore(): void {
     this.pendingReadingTop = null;
   }
+
+  openTestAccess(): void {
+    this.setTab('content');
+    this.afterRender(() => {
+      const panel = this.host.nativeElement.querySelector<HTMLElement>(
+        'app-test-checkout, app-offer',
+      );
+      panel?.scrollIntoView({ block: 'center' });
+      panel?.focus({ preventScroll: true });
+    });
+  }
+
+  refreshAccess(): void {
+    this.cancelReadingRestore();
+    this.focusAfterAccessChange = true;
+    this.reload.next();
+  }
+  private focusAfterAccessChange = false;
 
   retry(): void {
     this.reload.next();
@@ -434,7 +498,10 @@ export class ResearchPublicationComponent implements OnDestroy {
         label: entity.canonicalEntity?.title ?? entity.title,
         type: entity.canonicalEntity?.type ?? entity.kind,
         image: entity.canonicalEntity?.imageUrl
-          ? `/api/entities/${encodeURIComponent(entity.canonicalEntity.slug)}/graph-thumbnail`
+          ? `/api/entities/${encodeURIComponent(entity.canonicalEntity.slug)}/graph-thumbnail` +
+            (entity.canonicalEntity.imageId
+              ? '?v=' + encodeURIComponent(entity.canonicalEntity.imageId)
+              : '')
           : undefined,
         metadata: { summary: entity.summary },
         state: 'confirmed',

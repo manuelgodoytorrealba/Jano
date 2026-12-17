@@ -7,7 +7,12 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { RegisterComponent } from './register.component';
 
 describe('RegisterComponent', () => {
-  it('registers and enters JANO without a second login', () => {
+  it.each([
+    [null, '/my-space'],
+    ['/research/review?chapter=3', '/research/review?chapter=3'],
+    ['//external.example', '/my-space'],
+    ['/\\outside', '/my-space'],
+  ])('returns safely after registration from %s', (value, destination) => {
     const auth = { register: vi.fn(() => of({ user: { id: 'user-1' } })) };
     const router = { navigateByUrl: vi.fn() };
     TestBed.configureTestingModule({
@@ -15,7 +20,10 @@ describe('RegisterComponent', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: {} },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: () => value } } },
+        },
         { provide: I18nService, useValue: { t: (key: string) => key } },
       ],
     });
@@ -28,11 +36,14 @@ describe('RegisterComponent', () => {
 
     component.submit();
 
-    expect(auth.register).toHaveBeenCalledWith({
-      name: 'New user',
-      email: 'new@example.com',
-      password: 'password-123',
-    });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/my-space');
+    expect(auth.register).toHaveBeenCalledWith(
+      {
+        name: 'New user',
+        email: 'new@example.com',
+        password: 'password-123',
+      },
+      destination,
+    );
+    expect(router.navigateByUrl).toHaveBeenCalledWith(destination);
   });
 });

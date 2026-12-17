@@ -41,7 +41,9 @@
 
     <p class="beta-auth-foot">
       {{ i18n.t('auth.registerExisting') }}
-      <a routerLink="/login">{{ i18n.t('auth.registerLoginLink') }}</a
+      <a routerLink="/login" [queryParams]="{ redirectTo: destination }">{{
+        i18n.t('auth.registerLoginLink')
+      }}</a
       >.
     </p>
   </section>

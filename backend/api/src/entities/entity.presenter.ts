@@ -144,18 +144,26 @@ export function localizeEntityDetails<T extends EntityTypedDetailsRecord>(
 export function resolveLocalizedEntity<T extends LocalizedEntityRecord>(
   entity: T,
   locale?: string,
+  view: 'card' | 'article' | 'admin' = 'card',
 ): T & {
   resolvedMedia: ResolvedMediaPayload;
   content: string | null;
   translationMeta: ReturnType<typeof resolveEntityTranslation>['translationMeta'];
 } {
-  return attachResolvedMedia(resolveEntityTranslation(entity, locale));
+  const localized = attachResolvedMedia(resolveEntityTranslation(entity, locale));
+  if (view !== 'admin') {
+    // The resolved text is public. Working essays and translation notes are not.
+    delete localized.translations;
+    if (view === 'card' && 'slug' in entity && entity.slug === 'moda-masculina-atlas')
+      localized.content = null;
+  }
+  return localized;
 }
 
 export function resolveLocalizedEntityWithDetails<
   T extends LocalizedEntityRecord & EntityTypedDetailsRecord,
->(entity: T, locale?: string) {
-  return localizeEntityDetails(resolveLocalizedEntity(entity, locale), locale);
+>(entity: T, locale?: string, view: 'card' | 'article' = 'card') {
+  return localizeEntityDetails(resolveLocalizedEntity(entity, locale, view), locale);
 }
 
 const RELATION_LABELS: Record<string, string> = {

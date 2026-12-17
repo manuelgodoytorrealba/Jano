@@ -231,12 +231,12 @@ export class ResearchService {
     return this.projectLifecycle.listOwned(ownerId);
   }
 
-  async listPublishedProjects() {
-    return this.projectLifecycle.listPublished();
+  async listPublishedProjects(userId?: string) {
+    return this.projectLifecycle.listPublished(userId);
   }
 
-  async getPublishedProject(id: string) {
-    return this.publicationReader.get(id);
+  async getPublishedProject(id: string, userId?: string, edition?: number) {
+    return this.publicationReader.get(id, userId, edition);
   }
 
   async publishProject(projectId: string) {

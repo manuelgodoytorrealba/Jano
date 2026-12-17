@@ -1,3 +1,4 @@
+import { externalSourceLink } from '../knowledge-discovery/external-source-link';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -28,17 +29,12 @@ type InlineToken =
   | { kind: 'text'; value: string }
   | { kind: 'strong'; value: string }
   | { kind: 'em'; value: string }
+  | { kind: 'external'; href: string; label: string; raw: string }
   | { kind: 'break' }
   | { kind: 'link'; slug: string; label: string };
 
 type RichTextFormat =
-  | 'heading'
-  | 'bold'
-  | 'italic'
-  | 'bullet-list'
-  | 'number-list'
-  | 'quote'
-  | 'link';
+  'heading' | 'bold' | 'italic' | 'bullet-list' | 'number-list' | 'quote' | 'link';
 
 type Block =
   | { kind: 'heading'; level: 1 | 2 | 3; tokens: InlineToken[] }
@@ -839,7 +835,8 @@ function parseBlocks(input: string): Block[] {
 
 function parseWikilinks(input: string): InlineToken[] {
   const tokens: InlineToken[] = [];
-  const re = /\[\[([^\]|]+)(\|([^\]]+))?\]\]/g;
+  const re =
+    /\[\[([^\]|]+)(\|([^\]]+))?\]\]|\[([^[\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^()\s]*\))+)\)/gi;
 
   let last = 0;
   let m: RegExpExecArray | null;
@@ -849,6 +846,16 @@ function parseWikilinks(input: string): InlineToken[] {
       tokens.push(...parseInlineMarks(input.slice(last, m.index)));
     }
 
+    if (m[4]) {
+      const url = externalSourceLink(m[5]);
+      tokens.push(
+        url
+          ? { kind: 'external', href: url.href, label: m[4], raw: m[0] }
+          : { kind: 'text', value: m[0] },
+      );
+      last = re.lastIndex;
+      continue;
+    }
     const slug = (m[1] ?? '').trim();
     const label = (m[3] ?? m[1] ?? '').trim();
 

@@ -1,3 +1,4 @@
+import { addWithinLimit } from '../commerce/entitlements';
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { attachResolvedMedia } from '../media/media.resolver';
@@ -8,10 +9,11 @@ export class SavedService {
 
   async listSaved(userId: string) {
     const rows = await this.prisma.savedEntity.findMany({
-      where: { userId },
+      where: { userId, entity: { status: 'PUBLISHED' } },
       orderBy: { createdAt: 'desc' },
       include: {
         entity: {
+          omit: { content: true as const },
           include: {
             mediaLinks: {
               include: { media: true },
@@ -31,7 +33,7 @@ export class SavedService {
 
   async saveEntity(userId: string, entityId: string) {
     const entity = await this.prisma.entity.findUnique({
-      where: { id: entityId },
+      where: { id: entityId, status: 'PUBLISHED' },
       select: { id: true },
     });
 
@@ -52,22 +54,25 @@ export class SavedService {
       throw new ConflictException('Entity already saved');
     }
 
-    const saved = await this.prisma.savedEntity.create({
-      data: {
-        userId,
-        entityId,
-      },
-      include: {
-        entity: {
-          include: {
-            mediaLinks: {
-              include: { media: true },
-              orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    const saved = await addWithinLimit(this.prisma, userId, 'saves', (tx) =>
+      tx.savedEntity.create({
+        data: {
+          userId,
+          entityId,
+        },
+        include: {
+          entity: {
+            omit: { content: true as const },
+            include: {
+              mediaLinks: {
+                include: { media: true },
+                orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+              },
             },
           },
         },
-      },
-    });
+      }),
+    );
 
     return {
       ...saved,

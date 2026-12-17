@@ -30,7 +30,7 @@ describe('article cover', () => {
     );
     expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Dante');
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
-    dialog.showModal = vi.fn();
+    Object.defineProperty(dialog, 'showModal', { value: vi.fn(), configurable: true });
     (fixture.nativeElement.querySelector('.image-button') as HTMLButtonElement).click();
     expect(dialog.showModal).toHaveBeenCalledOnce();
     expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/uploads/dante.jpg');

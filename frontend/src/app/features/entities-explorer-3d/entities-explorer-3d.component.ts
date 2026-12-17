@@ -12,11 +12,13 @@ import {
   OnDestroy,
   Output,
   PLATFORM_ID,
+  signal,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { inject } from '@angular/core';
+import { PublicationLockComponent } from '../commerce/publication-lock.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { contentLevelLabel, entityTypeLabel, statusLabel } from '../../core/i18n/domain-labels';
 import { PublicEntityListItem } from '../../core/api/entities.models';
@@ -29,6 +31,7 @@ type NavDirection = -1 | 1;
 
 @Component({
   standalone: true,
+  imports: [PublicationLockComponent],
   selector: 'app-entities-explorer-3d',
   templateUrl: './entities-explorer-3d.component.html',
   styleUrls: ['./entities-explorer-3d.component.scss'],
@@ -67,8 +70,13 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
   private readonly isBrowser: boolean;
   readonly i18n = inject(I18nService);
 
+  readonly sceneEntryReady = signal(false);
   private readonly scene = new Explorer3dScene(
-    () => this.zone.run(() => this.syncCanvasInteractionState()),
+    () =>
+      this.zone.run(() => {
+        this.sceneEntryReady.set(true);
+        this.syncCanvasInteractionState();
+      }),
     (type) => this.typeLabel(type),
   );
   private canvasInteractionsAttached = false;
@@ -199,19 +207,6 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
     return item.artwork?.collection?.trim() || null;
   }
 
-  formatDate(value: string | null | undefined): string {
-    if (!value) return '';
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-
-    return new Intl.DateTimeFormat(this.i18n.locale() === 'es' ? 'es-ES' : 'en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(date);
-  }
-
   typeLabel(type: string | null | undefined): string {
     return entityTypeLabel(type, this.i18n);
   }
@@ -335,7 +330,7 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
       this.infoToggleFrame = requestAnimationFrame(syncPosition);
     };
 
-    this.infoToggleFrame = requestAnimationFrame(syncPosition);
+    syncPosition();
   }
 
   private attachCanvasInteractions(): void {
@@ -662,10 +657,6 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
     this.scene.setDragging(false);
     this.scene.setHoveredIndex(null);
   };
-
-  get sceneEntryReady(): boolean {
-    return !this.isEntryInteractionLocked();
-  }
 
   private isEntryInteractionLocked(): boolean {
     return this.scene.isEntryAnimationRunning;

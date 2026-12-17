@@ -1,0 +1,256 @@
+<div class="sheet">
+  <header>
+    <h1>{{ 'shop.library' | t }}</h1>
+    @if (data()?.sandbox) {
+      <span class="sandbox">{{ 'shop.test' | t }}</span>
+    }
+  </header>
+  @if (error()) {
+    <p role="alert">{{ 'shop.error' | t }}</p>
+  }
+  @if (data(); as info) {
+    @let plan = membership();
+    @let offer = info.membershipOffer;
+    @let pending = plan?.state === 'pending';
+    @let recover = info.renewalFailed || plan?.state === 'disputed' || plan?.state === 'refunded';
+    <section class="status" aria-live="polite">
+      <div>
+        <small>{{ 'shop.currentPlan' | t }}</small>
+        <h2>{{ info.activeUntil ? 'JANO Membership' : 'JANO Free' }}</h2>
+      </div>
+      <div>
+        @if (info.activeUntil) {
+          <strong>{{ (plan?.cancelling ? 'shop.cancelled' : 'shop.renewing') | t }}</strong>
+          @if (plan && !plan.cancelling) {
+            <span> · {{ plan.amount / 100 }} €{{ 'shop.month' | t }}</span>
+          }
+          <p>{{ 'shop.until' | t }} {{ info.activeUntil | date: 'dd/MM/yyyy HH:mm' }}.</p>
+        } @else if (info.renewalFailed) {
+          <p role="alert">{{ 'shop.renewalFailed' | t }}</p>
+        } @else if (recover) {
+          <p>{{ 'shop.reviewAccess' | t }}</p>
+        } @else if (pending) {
+          <strong>{{ 'shop.pendingPlan' | t }}</strong>
+          <p>{{ (checking() ? 'shop.confirmingPlan' : 'shop.pendingPlanText') | t }}</p>
+        } @else {
+          @if (plan?.state === 'failed') {
+            <strong>{{ 'shop.signupFailed' | t }}</strong>
+          }
+          @if (plan && plan.state === 'expired') {
+            <strong>{{
+              (plan.payments.length ? 'shop.ended' : 'shop.checkoutExpired') | t
+            }}</strong>
+          }
+          <p>{{ 'shop.freeAccess' | t }}</p>
+        }
+        @if (message()) {
+          <strong>{{ message() | t }}</strong>
+        }
+        @let purchase = returned();
+        @if (
+          purchase &&
+          purchase.state === 'paid' &&
+          purchase.version &&
+          (purchase.kind === 'edition' || info.activeUntil)
+        ) {
+          <p>
+            <a
+              [routerLink]="['/research', purchase.version.projectId]"
+              [queryParams]="purchase.kind === 'edition' ? { edition: purchase.version.id } : null"
+              >{{ purchase.version.title }} →</a
+            >
+          </p>
+        }
+      </div>
+      <button class="refresh" (click)="load()" [disabled]="loading()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3" />
+        </svg>
+        {{ 'shop.refresh' | t }}
+      </button>
+    </section>
+    @if (info.activeUntil || recover) {
+      @if (info.activeUntil) {
+        <p>{{ 'shop.cancelText' | t }}</p>
+        <p>{{ 'shop.keepEdition' | t }} {{ offer.purchaseCents / 100 }} €.</p>
+      }
+      <nav>
+        @if (info.portal) {
+          <button class="action" (click)="portal()">
+            {{ (info.renewalFailed ? 'shop.resolve' : 'shop.manage') | t }} ↗
+          </button>
+        }
+        <a routerLink="/research">{{ 'shop.catalog' | t }} →</a>
+        <a routerLink="/my-space">{{ 'nav.mySpace' | t }} →</a>
+      </nav>
+      @if (info.activeUntil) {
+        <section>
+          <h2>{{ 'shop.includedResearch' | t }}</h2>
+          <div class="shelf">
+            @for (edition of editions(); track edition.id) {
+              <a [routerLink]="['/research', edition.id]">
+                @if (edition.coverImageUrl) {
+                  <img loading="lazy" [src]="edition.coverImageUrl" alt="" />
+                }
+                {{ edition.title }}
+              </a>
+            }
+          </div>
+        </section>
+      }
+    } @else {
+      <div class="plans">
+        <section class="premium">
+          <small>{{ 'shop.premium' | t }}</small>
+          <h2>JANO Membership</h2>
+          <p class="price">
+            {{ offer.monthlyCents / 100 }} €<span>{{ 'shop.month' | t }}</span>
+          </p>
+          <ul>
+            <li>{{ 'shop.allResearch' | t }}</li>
+            <li>{{ 'shop.newResearch' | t }}</li>
+            <li>{{ 'shop.unlimited' | t }}</li>
+          </ul>
+          <p class="fine">{{ 'shop.autoRenew' | t }}</p>
+          @if (offer.enabled && !checking()) {
+            <button
+              type="button"
+              class="action subscribe"
+              aria-haspopup="dialog"
+              (click)="joining.set(true); checkout.showModal()"
+            >
+              {{ (pending ? 'shop.resume' : 'shop.upgrade') | t }} →
+            </button>
+            <dialog
+              #checkout
+              aria-labelledby="membership-title"
+              (pointerdown)="$event.target === checkout && checkout.close()"
+              (close)="joining.set(false)"
+            >
+              <div>
+                <button
+                  class="close"
+                  type="button"
+                  [attr.aria-label]="'button.close' | t"
+                  (click)="checkout.close()"
+                >
+                  ×
+                </button>
+                <small>{{ 'shop.premium' | t }}</small>
+                <h2 id="membership-title">JANO Membership</h2>
+                <p class="price">
+                  {{ offer.monthlyCents / 100 }} €<span>{{ 'shop.month' | t }}</span>
+                </p>
+                <p>{{ 'shop.memberText' | t }}</p>
+                @if (joining()) {
+                  <app-offer [offer]="offer" />
+                }
+              </div>
+            </dialog>
+          } @else if (!offer.enabled) {
+            <p class="fine">{{ 'shop.closed' | t }}</p>
+          }
+          <div class="covers" aria-hidden="true">
+            @for (edition of editions().slice(0, 3); track edition.id) {
+              @if (edition.coverImageUrl) {
+                <img [src]="edition.coverImageUrl" alt="" />
+              }
+            }
+          </div>
+        </section>
+        <section class="single">
+          <small>{{ 'shop.oneTime' | t }}</small>
+          <h2>{{ 'shop.single' | t }}</h2>
+          <p class="price">
+            {{ offer.purchaseCents / 100 }} €<span> {{ 'shop.perEdition' | t }}</span>
+          </p>
+          <p>{{ 'shop.singleIntro' | t }}</p>
+          <p class="fine">{{ 'shop.futureEditions' | t }}</p>
+          <a class="pick" routerLink="/research">{{ 'shop.pick' | t }} →</a>
+        </section>
+      </div>
+      @if (info.portal) {
+        <nav>
+          <button class="billing" (click)="portal()">{{ 'shop.billing' | t }} ↗</button>
+        </nav>
+      }
+    }
+    @if (info.alerts || (info.alertsAvailable && auth.currentUser?.emailVerifiedAt)) {
+      <section>
+        <label
+          ><input type="checkbox" [checked]="info.alerts" (change)="alerts($any($event.target))" />
+          {{ 'shop.alerts' | t }}</label
+        >
+      </section>
+    }
+    <section>
+      <h2>{{ 'shop.history' | t }}</h2>
+      <p>{{ 'shop.historyText' | t }}</p>
+      @for (o of info.orders; track o.id) {
+        <article>
+          <div>
+            <small
+              >{{ o.consentAt | date: 'dd/MM/yyyy' }} ·
+              {{ (o.kind === 'edition' ? 'shop.single' : 'shop.subscription') | t }} ·
+              {{ o.amount / 100 }} €</small
+            >
+            <h3>{{ o.kind === 'edition' ? o.version?.title : 'JANO Membership' }}</h3>
+            <p>
+              {{
+                (o.kind === 'membership' && o.state === 'failed' && o.payments.length
+                  ? 'shop.unpaid'
+                  : o.kind === 'membership' && o.state === 'failed'
+                    ? 'shop.signupFailed'
+                    : o.state === 'expired' && !o.payments.length
+                      ? 'shop.checkoutExpired'
+                      : 'shop.' + o.state
+                ) | t
+              }}
+              @if (o.cancelling) {
+                · {{ 'shop.cancelled' | t }}
+              }
+              @if (o.paidUntil && o.state === 'paid') {
+                · {{ 'shop.until' | t }} {{ o.paidUntil | date: 'dd/MM/yyyy HH:mm' }}
+              }
+            </p>
+          </div>
+          @if (o.version && o.kind === 'edition') {
+            @if (o.state === 'paid') {
+              <a
+                class="action"
+                [routerLink]="['/research', o.version.projectId]"
+                [queryParams]="{ edition: o.version.id }"
+                >{{ 'shop.read' | t }} {{ o.version.id }} →</a
+              >
+            } @else {
+              <a [routerLink]="['/research', o.version.projectId]">{{ o.version.title }} →</a>
+            }
+          }
+          @for (payment of o.payments; track $index) {
+            <p class="actions">
+              {{ payment.paidAt | date: 'dd/MM/yyyy' }} · {{ payment.gross / 100 }} €
+              @if (payment.refunded) {
+                − {{ payment.refunded / 100 }} €
+              }
+              @if (payment.disputed) {
+                {{ 'shop.disputed' | t }}
+              }
+              @if (payment.invoice) {
+                <a [href]="payment.invoice" target="_blank" rel="noopener noreferrer"
+                  >{{ 'shop.invoice' | t }} ↗</a
+                >
+              }
+              @if (payment.receipt) {
+                <a [href]="payment.receipt" target="_blank" rel="noopener noreferrer"
+                  >{{ 'shop.receipt' | t }} ↗</a
+                >
+              }
+            </p>
+          }
+        </article>
+      } @empty {
+        <p>{{ 'shop.empty' | t }}</p>
+      }
+    </section>
+  }
+</div>

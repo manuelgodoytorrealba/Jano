@@ -3,7 +3,7 @@
   [class.entities-page--immersive]="viewMode === 'explore'"
   [class.entities-page--list-shell]="viewMode === 'list'"
 >
-  <h1 class="sr-only">Publicaciones de Research</h1>
+  <h1 class="sr-only">{{ i18n.t('shop.editorial') }}</h1>
   <section
     class="entities-explorer-layout"
     [class.is-list]="viewMode === 'list'"
@@ -13,9 +13,9 @@
   >
     <header class="entities-hud" aria-label="Explorador de publicaciones">
       <nav class="entities-breadcrumbs ds-panel" aria-label="Miga de pan">
-        <span class="entities-breadcrumbs__link">Inicio</span>
+        <span class="entities-breadcrumbs__link">{{ i18n.t('nav.discover') }}</span>
         <span class="entities-breadcrumbs__sep" aria-hidden="true">/</span>
-        <span class="entities-breadcrumbs__current">Investigaciones</span>
+        <span class="entities-breadcrumbs__current">{{ i18n.t('nav.research') }}</span>
       </nav>
       <div class="entities-hud__controls">
         <button
@@ -50,7 +50,7 @@
               [class.is-active]="viewMode === 'explore'"
               (click)="setView('explore')"
             >
-              Explorar
+              {{ i18n.t('discovery.explore') }}
             </button>
             <button
               type="button"
@@ -60,7 +60,7 @@
               [class.is-active]="viewMode === 'list'"
               (click)="setView('list')"
             >
-              Lista
+              {{ i18n.t('explorer.view.list') }}
             </button>
           </div>
         </div>
@@ -117,6 +117,7 @@
                 <article
                   class="entity-card ds-card"
                   role="button"
+                  [attr.aria-haspopup]="publication.locked ? 'dialog' : null"
                   tabindex="0"
                   (click)="open(publication)"
                   (keydown.enter)="open(publication)"
@@ -124,9 +125,16 @@
                 >
                   <div class="entity-card__thumb">
                     <app-jano-media [entity]="publication" usage="card" [alt]="publication.title" />
+                    @if (publication.locked) {
+                      <app-publication-lock />
+                    }
                   </div>
                   <div class="entity-card__body">
-                    <div class="entity-card__badges"><span class="ds-badge">Research</span></div>
+                    <div class="entity-card__badges">
+                      <span class="ds-badge">{{
+                        i18n.t(publication.locked ? 'shop.unlock' : 'research.publication.open')
+                      }}</span>
+                    </div>
                     <div class="entity-card__title">{{ publication.title }}</div>
                     <div class="entity-card__summary">{{ publication.summary }}</div>
                   </div>
@@ -137,9 +145,12 @@
         }
       } @else {
         <div class="entities-stage-shell entities-stage-shell--empty">
-          <p>No hay publicaciones que coincidan.</p>
+          <p>{{ i18n.t('search.noResults') }}</p>
         </div>
       }
     }
   </section>
 </div>
+@if (selected(); as publication) {
+  <app-publication-access [publication]="publication" (dismissed)="selected.set(null)" />
+}

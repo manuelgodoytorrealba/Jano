@@ -1,3 +1,5 @@
+import { articleReading, affiliateRecommendation } from './reading-paths';
+import { readingText, readingReferences, readingSummary } from './public-reading';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EntityStatus, KnowledgeAssertionStatus } from '@prisma/client';
@@ -223,8 +225,24 @@ export class EntityReadService {
 
     const detailedEntity = entity as AdminEntityDetailRecord;
 
+    const localized = resolveLocalizedEntityWithDetails(detailedEntity, locale, 'article');
+    const language = localized.translationMeta.resolvedLocale;
+    const link = await this.prisma.affiliateLink.findUnique({ where: { slug } });
+    const summary = readingSummary(localized.summary, localized.content);
+    const content = readingText(summary, localized.content);
     return {
-      ...resolveLocalizedEntityWithDetails(detailedEntity, locale),
+      ...localized,
+      summary,
+      ...(await articleReading(this.prisma, slug, content, language)),
+      affiliate: link
+        ? link.enabled && link.expiresAt > new Date()
+          ? affiliateRecommendation(slug, language, JSON.stringify({ [slug]: link }))
+          : null
+        : affiliateRecommendation(slug, language),
+      sourceRefs: readingReferences(
+        entity.sourceRefs ?? [],
+        localized.resolvedMedia.detail?.sourcePageUrl,
+      ),
 
       attributes: detailedEntity.attributes ?? [],
       outgoing: (detailedEntity.outgoing ?? []).map((relation) => ({

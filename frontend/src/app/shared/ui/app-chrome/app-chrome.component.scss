@@ -2,16 +2,9 @@
   display: contents;
 }
 
-:host-context(.app-stage-immersive) .app-chrome__header,
-:host-context(.app-stage-immersive) .app-chrome__header-toggle,
-:host-context(.app-stage-immersive) .app-chrome__utility,
-:host-context(body.app-stage-immersive) .app-chrome__header,
-:host-context(body.app-stage-immersive) .app-chrome__header-toggle,
-:host-context(body.app-stage-immersive) .app-chrome__utility {
+:host-context(.app-stage-immersive)
+  :is(.app-chrome__header, .app-chrome__header-toggle, .app-chrome__utility) {
   display: none !important;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(8px);
 }
 
 .app-chrome__header {

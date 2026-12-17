@@ -12,8 +12,7 @@
   @if (view$ | async; as view) {
     @if (view.status === 'ready') {
       @let publication = view.publication;
-      @let chapterIndex = this.chapterIndex(publication);
-      @let section = publication.outlineSections[chapterIndex];
+      @let section = publication.outlineSections[this.chapterIndex(publication)];
       <header class="publication__context publication__surface">
         <div>
           <p class="publication__eyebrow">{{ 'research.publication.published' | t }}</p>
@@ -29,6 +28,24 @@
                 >{{ publication.outlineSections.length }}
                 {{ 'research.publication.chapters' | t }}</span
               >
+            }
+            @if (publication.offer && section) {
+              <button type="button" class="publication__access" (click)="openTestAccess()">
+                {{
+                  (publication.offer.owned
+                    ? 'shop.owned'
+                    : publication.offer.activeUntil
+                      ? 'shop.included'
+                      : 'shop.preview'
+                  ) | t
+                }}
+                ↓
+              </button>
+            }
+            @if (publication.checkout && section) {
+              <button type="button" class="publication__access" (click)="openTestAccess()">
+                {{ 'pilot.title' | t }} ↓
+              </button>
             }
           </p>
         </div>
@@ -53,7 +70,24 @@
           <p class="publication__feedback" role="status">{{ shareFeedback() | t }}</p>
         }
       </header>
-
+    }
+    @if (view.status === 'ready' && view.publication.offer?.locked) {
+      <app-publication-access [publication]="view.publication" [detail]="true" />
+    } @else if (
+      view.status === 'ready' &&
+      view.publication.checkout &&
+      !view.publication.checkout.activeUntil &&
+      !view.publication.checkout.ownedVersion
+    ) {
+      <app-test-checkout
+        [projectId]="view.publication.id"
+        [access]="view.publication.checkout"
+        (changed)="refreshAccess()"
+      />
+    } @else if (view.status === 'ready') {
+      @let publication = view.publication;
+      @let chapterIndex = this.chapterIndex(publication);
+      @let section = publication.outlineSections[chapterIndex];
       <ng-template #knowledgeMap>
         <app-graph
           [slug]="publication.id + (overlayKind() === 'map' ? '-map' : '-preview')"
@@ -207,7 +241,7 @@
                 @if (chapterIndex === 0 && publication.objective) {
                   <p class="publication__introduction">{{ publication.objective }}</p>
                 }
-                <article class="publication__chapter">
+                <article class="publication__chapter paid-section">
                   <div
                     class="publication__opening"
                     [class.publication__opening--text-only]="!section.imageUrl"
@@ -246,6 +280,7 @@
                       </figure>
                       <dialog
                         #chapterImage
+                        tabindex="-1"
                         class="publication__image-viewer image-viewer"
                         [attr.aria-label]="section.title"
                         (keydown.escape)="$event.stopPropagation()"
@@ -265,12 +300,23 @@
                     } @else {
                       <app-rich-text [text]="content" />
                     }
-                  } @else if (section.objective || section.notes) {
+                  } @else if (section.objective) {
                     <p class="publication__section-summary">
-                      {{ section.objective || section.notes }}
+                      {{ section.objective }}
                     </p>
                   } @else {
                     <p class="publication__empty">{{ 'research.publication.noContent' | t }}</p>
+                  }
+                  @if (publication.offer) {
+                    <app-offer tabindex="-1" [offer]="publication.offer" />
+                  }
+                  @if (publication.checkout) {
+                    <app-test-checkout
+                      tabindex="-1"
+                      [projectId]="publication.id"
+                      [access]="publication.checkout"
+                      (changed)="refreshAccess()"
+                    />
                   }
                 </article>
                 <nav
@@ -399,6 +445,7 @@
             @for (item of publication.related; track item.id) {
               <a
                 class="publication__entity publication__surface"
+                (click)="track('related')"
                 [routerLink]="['/research', item.id]"
               >
                 @if (item.coverImageUrl) {

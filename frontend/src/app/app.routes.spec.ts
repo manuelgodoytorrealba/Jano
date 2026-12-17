@@ -8,6 +8,7 @@ describe('route access policy', () => {
 
   it('leaves discovery routes public', () => {
     for (const path of [
+      'jano',
       'home',
       'search',
       'entities',
@@ -20,7 +21,7 @@ describe('route access policy', () => {
   });
 
   it('keeps personal routes authenticated and admin routes admin-only', () => {
-    for (const path of ['my-space', 'collections/:id', 'profile', 'settings']) {
+    for (const path of ['membership', 'my-space', 'collections/:id', 'profile', 'settings']) {
       expect(route(path)?.canActivate).toEqual([authGuard]);
     }
     expect(route('admin')?.canActivate).toEqual([adminGuard]);

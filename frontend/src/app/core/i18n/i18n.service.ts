@@ -10,7 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { isPlatformBrowser, isPlatformServer } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { catchError, forkJoin, map, of, tap } from 'rxjs';
 import { I18N_RELEASE } from './i18n-release';
 
@@ -47,7 +47,9 @@ export class I18nService {
     this.locale() === 'es' ? 'Texto editorial disponible pronto.' : 'Editorial text coming soon.',
   );
 
+  private document = inject(DOCUMENT);
   load() {
+    this.document.documentElement.lang = this.locale();
     if (isPlatformBrowser(this.platformId) && this.transferState.hasKey(DICTIONARIES_STATE)) {
       this.dictionaries.set(this.transferState.get(DICTIONARIES_STATE, { es: {}, en: {} }));
       this.transferState.remove(DICTIONARIES_STATE);
@@ -125,6 +127,15 @@ export class I18nService {
   }
 
   private readInitialLocale(): AppLocale {
+    const url = isPlatformBrowser(this.platformId) ? window.location.href : this.request?.url;
+    const requested = url ? new URL(url, 'http://localhost').searchParams.get('lang') : null;
+    if (requested === 'es' || requested === 'en') {
+      if (isPlatformBrowser(this.platformId)) {
+        document.documentElement.lang = requested;
+        window.localStorage.setItem(STORAGE_KEY, requested);
+      }
+      return requested;
+    }
     if (!isPlatformBrowser(this.platformId)) {
       const language = this.request?.headers.get('accept-language')?.split(',')[0];
       return this.normalizeLocale(language);

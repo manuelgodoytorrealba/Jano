@@ -25,6 +25,7 @@ import { AppLoadingComponent } from '../ui/app-loading/app-loading.component';
   imports: [NgTemplateOutlet, AppLoadingComponent, DiscoveryImageIconComponent],
   template: `<dialog
     #dialog
+    tabindex="-1"
     class="visual-dialog"
     [class.color-mode]="showColors()"
     aria-labelledby="visual-search-title"

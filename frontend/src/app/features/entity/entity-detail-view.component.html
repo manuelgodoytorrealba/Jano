@@ -80,10 +80,15 @@
           </button>
           <figcaption>{{ visualAlt(entity) }}</figcaption>
           @if (detailMedia(entity); as media) {
-            @if (media.photoBy || media.source || media.license) {
+            @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
               <details class="entity-mobile-media__credits">
                 <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
                 <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
+                @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                  <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                    i18n.t('entity.imageSource')
+                  }}</a>
+                }
               </details>
             }
           }
@@ -330,6 +335,7 @@
                 </div>
               }
             }
+            <app-reading-links [entity]="entity" />
             @let gallery = contextGallery(entity);
             @if (gallery.length) {
               <div class="entity-context-gallery">
@@ -342,10 +348,15 @@
                       placeholderMode="none"
                     />
                     <figcaption>{{ media.alt || entity.title }}</figcaption>
-                    @if (media.photoBy || media.source || media.license) {
+                    @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
                       <details>
                         <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
                         <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
+                        @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                          <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                            i18n.t('entity.imageSource')
+                          }}</a>
+                        }
                       </details>
                     }
                   </figure>
@@ -733,11 +744,11 @@
                   }
                 </ol>
               </section>
-            } @else {
+            } @else if (!externalSourceLink(detailMedia(entity)?.sourcePageUrl)) {
               <p class="text-muted">{{ i18n.t('entity.noSources') }}</p>
             }
             @if (detailMedia(entity); as media) {
-              @if (media.source || media.photoBy || media.license) {
+              @if (media.source || media.photoBy || media.license || media.sourcePageUrl) {
                 <section class="source-reference source-reference--credit">
                   <span class="source-reference__icon" aria-hidden="true">
                     <svg class="source-reference__symbol" viewBox="0 0 32 32">
@@ -759,6 +770,11 @@
                     }
                     @if (media.photoBy) {
                       <p>{{ media.photoBy }}</p>
+                    }
+                    @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                      <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                        i18n.t('entity.imageSource')
+                      }}</a>
                     }
                     @if (media.license) {
                       <p>{{ i18n.t('graph.license') }}: {{ media.license }}</p>

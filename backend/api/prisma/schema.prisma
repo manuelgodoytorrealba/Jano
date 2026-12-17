@@ -912,7 +912,47 @@ model SourceRefTranslation {
   @@index([locale])
 }
 
+model TestPurchase {
+  userId      String
+  versionId   Int
+  amountCents Int
+  createdAt   DateTime           @default(now())
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version     PublicationVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, versionId])
+  @@index([versionId])
+}
+
+model TestSubscription {
+  userId      String   @id
+  amountCents Int
+  startedAt   DateTime
+  endsAt      DateTime
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PublicationVersion {
+  orders CommerceOrder[]
+  testPurchases TestPurchase[]
+  id            Int             @id @default(autoincrement())
+  projectId     String
+  title         String
+  objective     String?
+  scope         String?
+  coverImageUrl String?
+  publishedAt   DateTime
+  sections      Json
+  bibliography  Json
+  entities      Json
+  relations     Json
+  project       ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, id])
+}
+
 model ResearchProject {
+  publicationVersions PublicationVersion[]
   savedBy SavedResearchPublication[]
   collectionItems CollectionResearchPublication[]
   evidenceDecisions ResearchEvidenceDecision[]
@@ -1679,6 +1719,10 @@ model PeriodDetailsTranslation {
 }
 
 model User {
+  editorialAlerts EditorialAlert[]
+  commerceCustomers CommerceCustomer[]
+  testPurchases TestPurchase[]
+  testSubscription TestSubscription?
   evidenceDecisions ResearchEvidenceDecision[]
   id              String        @id @default(cuid())
   email           String        @unique
@@ -1915,4 +1959,125 @@ model CollectionResearchPublication {
   research ResearchProject @relation(fields: [researchId], references: [id], onDelete: Cascade)
   @@id([collectionId, researchId])
   @@index([researchId])
+}
+
+model CommerceCustomer {
+  id String @id @default(uuid())
+  realm String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  stripeId String? @unique
+  orders CommerceOrder[]
+  createdAt DateTime @default(now())
+  @@unique([realm, userId])
+}
+
+model CommerceOrder {
+  nextSync DateTime @default(now())
+  syncFailed Boolean @default(false)
+  @@index([nextSync])
+  id String @id @default(uuid())
+  customerId String
+  customer CommerceCustomer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  kind String
+  versionId Int?
+  version PublicationVersion? @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  priceId String
+  amount Int
+  locale String
+  terms String
+  consentAt DateTime @default(now())
+  reservation String? @unique
+  sessionId String? @unique
+  subscriptionId String? @unique
+  state String @default("pending")
+  paidUntil DateTime?
+  cancelling Boolean @default(false)
+  syncedAt DateTime?
+  payments CommercePayment[]
+  notices CommerceNotice[]
+  @@index([customerId, kind, state])
+  @@index([syncedAt])
+}
+
+model CommercePayment {
+  id String @id
+  orderId String
+  order CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  invoiceId String?
+  receipt String?
+  invoice String?
+  gross Int
+  tax Int?
+  fees Int?
+  refunded Int
+  disputed Boolean
+  paidAt DateTime
+  periodEnd DateTime?
+  @@index([orderId])
+}
+
+model CommerceEvent {
+  id String @id
+  realm String
+  type String
+  resource String
+  stripeCustomer String?
+  receivedAt DateTime @default(now())
+  processedAt DateTime?
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  error String?
+  @@index([realm, processedAt, nextAttempt])
+}
+
+model CommerceNotice {
+  id String @id
+  orderId String
+  order CommerceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  kind String
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  attempts Int @default(0)
+  retryAt DateTime @default(now())
+  @@index([sentAt, retryAt])
+}
+
+model CommerceAudit {
+  id String @id @default(uuid())
+  realm String
+  actor String
+  action String
+  createdAt DateTime @default(now())
+}
+
+model CommerceMetric {
+  id String @id
+  realm String
+  name String
+  createdAt DateTime @default(now())
+  @@index([realm, name])
+}
+
+model AffiliateLink {
+  slug String @id
+  url String
+  es String
+  en String
+  enabled Boolean @default(false)
+  expiresAt DateTime
+}
+
+model EditorialAlert {
+  realm String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locale String
+  consentAt DateTime @default(now())
+  lastEdition Int
+  enabled Boolean
+  updatedAt DateTime @updatedAt
+  nextCheck DateTime @default(now())
+  @@id([realm,userId])
+  @@index([realm,enabled,nextCheck])
 }

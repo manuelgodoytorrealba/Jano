@@ -27,3 +27,9 @@ eslint.config.mjs
 
 .tools
 **/.cache
+
+backups
+output
+outputs
+artifacts
+reports

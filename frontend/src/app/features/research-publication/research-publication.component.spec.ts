@@ -29,7 +29,6 @@ const publication: ResearchPublicPublication = {
       id: 'one',
       title: 'Primer capítulo',
       objective: null,
-      notes: null,
       imageUrl: null,
       sortOrder: 0,
       drafts: [
@@ -40,7 +39,6 @@ const publication: ResearchPublicPublication = {
       id: 'two',
       title: 'Segundo capítulo',
       objective: 'Resumen del segundo capítulo.',
-      notes: null,
       imageUrl: null,
       sortOrder: 1,
       drafts: [],

@@ -94,6 +94,16 @@
   font-size: 12px;
   text-decoration: none;
 }
+.publication__access {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
 .publication__context {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

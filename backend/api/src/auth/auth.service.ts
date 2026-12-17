@@ -32,7 +32,7 @@ export class AuthService {
     private mailService: MailService,
   ) {}
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, locale = 'es', publication?: string, access?: string) {
     this.assertPasswordByteLength(dto.password);
     const existing = await this.usersService.findByEmail(dto.email);
     if (existing) {
@@ -58,7 +58,7 @@ export class AuthService {
       throw error;
     }
 
-    await this.sendEmailVerification(user);
+    await this.sendEmailVerification(user, locale, publication, access);
     return this.buildAuthResponse(user);
   }
 
@@ -88,15 +88,20 @@ export class AuthService {
     return { status: result };
   }
 
-  async resendEmailVerification(userId: string) {
+  async resendEmailVerification(
+    userId: string,
+    locale = 'es',
+    publication?: string,
+    access?: string,
+  ) {
     const user = await this.usersService.findById(userId);
     if (!user) throw new UnauthorizedException();
     if (user.emailVerifiedAt) return { status: 'already-verified' };
-    await this.sendEmailVerification(user);
+    await this.sendEmailVerification(user, locale, publication, access);
     return { status: 'sent' };
   }
 
-  async requestPasswordReset(dto: ForgotPasswordDto): Promise<void> {
+  async requestPasswordReset(dto: ForgotPasswordDto, locale = 'es'): Promise<void> {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user) return;
 
@@ -111,7 +116,12 @@ export class AuthService {
     );
     const resetUrl = `${this.configService.getOrThrow<string>('APP_PUBLIC_URL')}/reset-password?token=${encodeURIComponent(token)}`;
     try {
-      await this.mailService.sendPasswordReset({ to: user.email, resetUrl, expiresInMinutes });
+      await this.mailService.sendPasswordReset({
+        to: user.email,
+        resetUrl,
+        expiresInMinutes,
+        locale,
+      });
     } catch (error) {
       console.error(
         'Password reset email delivery failed',
@@ -215,7 +225,12 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  private async sendEmailVerification(user: { id: string; email: string }) {
+  private async sendEmailVerification(
+    user: { id: string; email: string },
+    locale: string,
+    publication?: string,
+    access?: string,
+  ) {
     const expiresInHours = this.configService.getOrThrow<number>(
       'EMAIL_VERIFICATION_TOKEN_TTL_HOURS',
     );
@@ -225,11 +240,19 @@ export class AuthService {
       this.hashResetToken(token),
       new Date(Date.now() + expiresInHours * 3_600_000),
     );
-    const verificationUrl = `${this.configService.getOrThrow<string>('APP_PUBLIC_URL')}/verify-email?token=${encodeURIComponent(token)}`;
+    const link = new URL('/verify-email', this.configService.getOrThrow<string>('APP_PUBLIC_URL'));
+    link.searchParams.set('lang', locale === 'en' ? 'en' : 'es');
+    if (typeof publication === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(publication)) {
+      link.searchParams.set('publication', publication);
+      if (access === 'edition' || access === 'membership') link.searchParams.set('access', access);
+    }
+    // The browser sends the token in the verification POST only, never to the SSR server.
+    link.hash = token;
     try {
       await this.mailService.sendEmailVerification({
         to: user.email,
-        verificationUrl,
+        verificationUrl: link.href,
+        locale,
         expiresInHours,
       });
     } catch (error) {

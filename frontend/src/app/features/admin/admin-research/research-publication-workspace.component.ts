@@ -139,7 +139,12 @@ export class ResearchPublicationWorkspaceComponent {
   }
 
   publish(): void {
-    if (!window.confirm('¿Publicar esta investigación? Será visible en Investigaciones.')) return;
+    if (
+      !window.confirm(
+        '¿Publicar la versión actual? Los cambios posteriores quedarán en privado hasta que vuelvas a publicar.',
+      )
+    )
+      return;
     this.researchApi.publish(this.project.id).subscribe((project) => (this.project = project));
   }
 

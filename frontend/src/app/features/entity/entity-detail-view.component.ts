@@ -1,3 +1,4 @@
+import { ReadingLinksComponent } from './reading-links.component';
 import { ContentActionsComponent } from '../../shared/saved-content/content-actions.component';
 import { ConnectionCardComponent } from '../../shared/knowledge-discovery/connection-card.component';
 import { ConnectionsInviteComponent } from '../../shared/knowledge-discovery/connections-invite.component';
@@ -94,6 +95,7 @@ type DetailVisitState = {
   selector: 'app-entity-detail-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ReadingLinksComponent,
     ContentActionsComponent,
     ConnectionCardComponent,
     ConnectionsInviteComponent,

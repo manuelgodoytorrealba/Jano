@@ -1,0 +1,182 @@
+<div class="sheet">
+  @let config = settings();
+  <header class="mast">
+    <span>JANO &nbsp; / &nbsp; {{ 'shop.archive' | t }}</span
+    ><a routerLink="/membership">{{ 'shop.library' | t }} ↗</a>
+  </header>
+  <section class="hero">
+    <div>
+      <h1>{{ 'shop.hero' | t }}</h1>
+      <p>{{ 'shop.intro' | t }}</p>
+      <nav>
+        <a class="action" routerLink="/home" (click)="track('explore')"
+          >{{ 'shop.explore' | t }} →</a
+        >
+        <a routerLink="/research">{{ 'shop.discover' | t }}</a>
+      </nav>
+    </div>
+    @if (work(); as item) {
+      @if (item.resolvedMedia?.detail; as image) {
+        <figure>
+          <a [routerLink]="['/entity', item.slug]" (click)="track('explore')"
+            ><img [src]="image.url" [alt]="'shop.alt' | t" fetchpriority="high"
+          /></a>
+          <figcaption>
+            <a [routerLink]="['/entity', item.slug]">{{ item.title }} ↗</a>
+            @if (image.sourcePageUrl) {
+              <a [href]="image.sourcePageUrl" target="_blank" rel="noopener noreferrer"
+                >Andy Goldsworthy</a
+              >
+            }
+          </figcaption>
+        </figure>
+      }
+    }
+  </section>
+  @if (paths()[selected()]; as path) {
+    <section class="chapter">
+      <div>
+        <small>01 &nbsp; / &nbsp; {{ 'shop.archive' | t }}</small>
+        <h2>{{ 'shop.connect' | t }}</h2>
+        <p>{{ 'shop.graphText' | t }}</p>
+        <a routerLink="/entities">{{ 'shop.archive' | t }} →</a>
+      </div>
+      <div>
+        <div class="tree">
+          <a [routerLink]="['/entity', work()?.slug]">{{ work()?.title }}</a>
+          <div>
+            @for (link of paths(); track link.slug; let i = $index) {
+              <button (click)="selected.set(i)" [attr.aria-pressed]="i === selected()">
+                {{ link.title }}
+              </button>
+            }
+          </div>
+        </div>
+        <div aria-live="polite">
+          <p>{{ path.reason }}</p>
+          <a [routerLink]="['/entity', path.slug]" (click)="track('explore')">{{ path.title }} →</a>
+        </div>
+      </div>
+    </section>
+  }
+  <section class="editions" id="editions">
+    <small>02 &nbsp; / &nbsp; {{ 'shop.editorial' | t }}</small>
+    <h2>{{ 'shop.discover' | t }}</h2>
+    @for (p of publications(); track p.id) {
+      <a class="edition" [routerLink]="['/research', p.id]">
+        @if (p.coverImageUrl) {
+          <img loading="lazy" [src]="p.coverImageUrl" alt="" />
+        }
+        <div>
+          <h3>{{ p.title }}</h3>
+          @if (p.byline) {
+            <span>{{ p.byline }}</span>
+          }
+          <p>{{ p.objective }}</p>
+        </div>
+        <span
+          >{{
+            (p.offer?.owned
+              ? 'shop.owned'
+              : p.offer?.activeUntil
+                ? 'shop.included'
+                : 'shop.preview'
+            ) | t
+          }}
+          @if (p.offer?.locked && config) {
+            · {{ config.purchaseCents / 100 }} €
+          }
+          ↗</span
+        >
+      </a>
+    }
+    <a routerLink="/research">{{ 'shop.catalog' | t }} →</a>
+  </section>
+  <section class="chapter">
+    <div>
+      <small>03 &nbsp; / &nbsp; {{ 'nav.mySpace' | t }}</small>
+      <h2>{{ 'shop.shelf' | t }}</h2>
+    </div>
+    <div>
+      <p>{{ 'shop.shelfText' | t }}</p>
+      <a routerLink="/my-space">{{ 'nav.mySpace' | t }} →</a>
+    </div>
+  </section>
+  @if (config) {
+    <section id="plans">
+      <small>04 &nbsp; / &nbsp; {{ 'shop.access' | t }}</small>
+      <h2>{{ 'shop.choose' | t }}</h2>
+      @if (!config.sales) {
+        <p>{{ 'shop.closed' | t }}</p>
+      } @else if (config.sandbox) {
+        <p>{{ 'shop.test' | t }}</p>
+      }
+      <div class="plans">
+        <div>
+          <h3>JANO Free</h3>
+          <strong>0 €</strong>
+          <p>{{ 'shop.freeText' | t }}</p>
+          @if (config.saves !== null) {
+            <p>{{ 'shop.saves' | t }} · {{ config.saves }}</p>
+          }
+          @if (config.collections !== null) {
+            <p>{{ 'shop.collections' | t }} · {{ config.collections }}</p>
+          }
+          <a routerLink="/home" (click)="track('explore')">{{ 'shop.explore' | t }} →</a>
+        </div>
+        <div>
+          <h3>{{ 'shop.single' | t }}</h3>
+          <strong>{{ config.purchaseCents / 100 }} €</strong>
+          <p>{{ 'shop.singleText' | t }}</p>
+          <a routerLink="/research">{{ 'shop.catalog' | t }} →</a>
+        </div>
+        <div>
+          <h3>JANO Membership</h3>
+          <strong>{{ config.monthlyCents / 100 }} €{{ 'shop.month' | t }}</strong>
+          <p>{{ 'shop.memberText' | t }}</p>
+          <a routerLink="/membership">{{ 'shop.library' | t }} →</a>
+        </div>
+      </div>
+    </section>
+  }
+  <section class="chapter">
+    <h2>{{ 'shop.faq' | t }}</h2>
+    <div>
+      @for (i of questions; track i) {
+        <details>
+          <summary>{{ 'shop.q' + i | t }}</summary>
+          <p>{{ 'shop.a' + i | t }}</p>
+        </details>
+      }
+    </div>
+  </section>
+  <footer id="legal">
+    <nav>
+      <a routerLink="/jano">{{ 'shop.about' | t }}</a
+      ><a routerLink="/membership">{{ 'shop.manage' | t }}</a>
+      <a
+        [href]="i18n.locale() === 'es' ? '/jano?lang=en' : '/jano?lang=es'"
+        [attr.lang]="i18n.locale() === 'es' ? 'en' : 'es'"
+        >{{ i18n.locale() === 'es' ? 'English' : 'Español' }}</a
+      >
+      @if (config?.contact) {
+        <a [href]="config?.contact">{{ 'shop.contact' | t }}</a>
+      }
+    </nav>
+    @if (config?.legal) {
+      <a [href]="config?.legal">{{ 'shop.legal' | t }}</a>
+    } @else {
+      <p>{{ 'shop.legal' | t }} · {{ 'shop.draft' | t }}</p>
+    }
+    @if (config?.analytics) {
+      <label
+        ><input
+          type="checkbox"
+          [checked]="consent()"
+          (change)="consentChange($any($event.target).checked)"
+        />
+        {{ 'shop.measure' | t }}</label
+      >
+    }
+  </footer>
+</div>

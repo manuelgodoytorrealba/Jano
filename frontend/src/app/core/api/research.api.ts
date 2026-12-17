@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import { apiUrl } from './api-base';
 
 import type {
+  TestCheckoutAction,
   ResearchProjectStatus,
   ResearchProposalReviewState,
   ResearchClaimStatus,
@@ -98,11 +99,23 @@ export class ResearchApi {
   }
 
   listPublished() {
-    return this.http.get<ResearchProjectSummary[]>(apiUrl('/public/research'));
+    return this.http.get<ResearchProjectSummary[]>(apiUrl('/public/research'), {
+      transferCache: false,
+    });
   }
 
-  getPublished(id: string) {
-    return this.http.get<ResearchPublicPublication>(apiUrl(`/public/research/${id}`));
+  getPublished(id: string, edition?: string | null) {
+    return this.http.get<ResearchPublicPublication>(
+      apiUrl(`/public/research/${encodeURIComponent(id)}`),
+      {
+        params: edition ? { edition } : {},
+        transferCache: false,
+      },
+    );
+  }
+
+  testCheckout(projectId: string, versionId: number, action: TestCheckoutAction) {
+    return this.http.post<void>(apiUrl(`/me/research-test/${projectId}`), { versionId, action });
   }
 
   createOutlineSection(projectId: string, data: CreateResearchOutlineSectionPayload) {

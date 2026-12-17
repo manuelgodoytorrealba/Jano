@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Req,
+  Query,
   Res,
   UploadedFile,
   UseGuards,
@@ -46,8 +47,14 @@ export class AuthController {
   @Public()
   @UseGuards(ThrottlerGuard)
   @Post('register')
-  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
-    const auth = await this.authService.register(dto);
+  async register(
+    @Body() dto: RegisterDto,
+    @Query('locale') locale: string,
+    @Query('publication') publication: string,
+    @Query('access') access: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const auth = await this.authService.register(dto, locale, publication, access);
     this.setAuthCookie(res, auth.accessToken);
     return { user: auth.user };
   }
@@ -57,8 +64,8 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('forgot-password')
   @HttpCode(202)
-  async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    await this.authService.requestPasswordReset(dto);
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Query('locale') locale: string) {
+    await this.authService.requestPasswordReset(dto, locale);
     return { message: 'If an account exists for that email, we sent a recovery link.' };
   }
 
@@ -128,8 +135,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 900_000 } })
   @Post('resend-verification')
-  async resendVerification(@Req() req: AuthenticatedRequest) {
-    return this.authService.resendEmailVerification(req.user.userId);
+  async resendVerification(
+    @Req() req: AuthenticatedRequest,
+    @Query('locale') locale: string,
+    @Query('publication') publication: string,
+    @Query('access') access: string,
+  ) {
+    return this.authService.resendEmailVerification(req.user.userId, locale, publication, access);
   }
 
   @UseGuards(JwtAuthGuard)

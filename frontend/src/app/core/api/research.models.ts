@@ -1,9 +1,5 @@
 export type ResearchProjectStatus =
-  | 'ACTIVE'
-  | 'PAUSED'
-  | 'READY_TO_DECIDE'
-  | 'PUBLISHED'
-  | 'ARCHIVED';
+  'ACTIVE' | 'PAUSED' | 'READY_TO_DECIDE' | 'PUBLISHED' | 'ARCHIVED';
 export type ResearchProposalReviewState = 'PENDING' | 'REVIEWED' | 'REJECTED';
 export type ResearchDecisionAction = 'INCORPORATE' | 'REJECT' | 'POSTPONE';
 export type ResearchJobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
@@ -19,10 +15,7 @@ export type ResearchClaimKind =
   | 'SYNTHESIS_STATEMENT';
 export type ResearchClaimStatus = 'DRAFT' | 'SUPPORTED' | 'QUESTIONED' | 'CONTRADICTED';
 export type ResearchOutlineSectionStatus =
-  | 'NOT_STARTED'
-  | 'IN_PROGRESS'
-  | 'READY_FOR_REVIEW'
-  | 'COMPLETED';
+  'NOT_STARTED' | 'IN_PROGRESS' | 'READY_FOR_REVIEW' | 'COMPLETED';
 
 export type ResearchProjectPayload = {
   title: string;
@@ -110,6 +103,9 @@ export type UpdateResearchProposalPayload = {
 };
 
 export type ResearchProjectSummary = {
+  byline?: string | null;
+  premium?: boolean;
+  offer?: import('./commerce.api').Offer;
   id: string;
   title: string;
   objective: string;
@@ -561,7 +557,19 @@ export type ResearchProject = ResearchProjectSummary & {
   }>;
 };
 
+export type TestCheckoutAction = 'purchase' | 'subscribe' | 'cancel';
+export type TestAccess = {
+  descriptionKey?: string;
+  versionId: number;
+  purchaseCents: number;
+  monthlyCents: number;
+  authenticated: boolean;
+  ownedVersion: number | null;
+  activeUntil: string | null;
+};
 export type ResearchPublicPublication = {
+  offer?: import('./commerce.api').Offer;
+  checkout?: TestAccess;
   id: string;
   title: string;
   objective: string | null;
@@ -572,7 +580,6 @@ export type ResearchPublicPublication = {
     id: string;
     title: string;
     objective: string | null;
-    notes: string | null;
     imageUrl: string | null;
     sortOrder: number;
     drafts: Array<{ title: string | null; currentRevision: { content: string } | null }>;
@@ -589,6 +596,7 @@ export type ResearchPublicPublication = {
       title: string;
       type: string;
       imageUrl: string | null;
+      imageId?: string;
     } | null;
   }>;
   relations: Array<{
@@ -641,5 +649,4 @@ export type ResearchAssistantResponse = {
 };
 
 export type RunResearchJobResult =
-  | { processed: false }
-  | { processed: true; jobId: string; status: ResearchJobStatus };
+  { processed: false } | { processed: true; jobId: string; status: ResearchJobStatus };

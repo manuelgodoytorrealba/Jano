@@ -39,5 +39,11 @@
         {{ loading ? i18n.t('auth.loggingIn') : i18n.t('auth.login') }}
       </button>
     </form>
+    <a
+      class="beta-auth-forgot"
+      routerLink="/register"
+      [queryParams]="{ redirectTo: redirectTarget() }"
+      >{{ i18n.t('shop.create') }}</a
+    >
   </section>
 </main>

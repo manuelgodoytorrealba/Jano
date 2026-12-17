@@ -11,7 +11,9 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { returnTarget } from '../../../core/auth/return-target';
+import { record } from '../../../core/api/commerce.api';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
@@ -39,6 +41,9 @@ export class RegisterComponent implements AfterViewInit, OnDestroy {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  readonly destination = returnTarget(
+    inject(ActivatedRoute).snapshot?.queryParamMap.get('redirectTo'),
+  );
   readonly i18n = inject(I18nService);
   private zone = inject(NgZone);
   private platformId = inject(PLATFORM_ID);
@@ -77,8 +82,12 @@ export class RegisterComponent implements AfterViewInit, OnDestroy {
     this.loading = true;
     this.error = '';
 
-    this.auth.register(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigateByUrl('/my-space'),
+    record('register_start');
+    this.auth.register(this.form.getRawValue(), this.destination).subscribe({
+      next: () => {
+        record('register_complete');
+        void this.router.navigateByUrl(this.destination);
+      },
       error: (err) => {
         this.loading = false;
         this.error =

@@ -23,9 +23,8 @@ describe('public publication bookmarks', () => {
     await service.list('reader');
     const query = prisma.savedResearchPublication.findMany.mock.calls[0][0];
     expect(query.where).toEqual({ userId: 'reader', research: { status: 'PUBLISHED' } });
-    expect(Object.keys(query.select.research.select).sort()).toEqual([
+    expect(Object.keys(query.select.research.select.publicationVersions.select).sort()).toEqual([
       'coverImageUrl',
-      'id',
       'objective',
       'publishedAt',
       'title',

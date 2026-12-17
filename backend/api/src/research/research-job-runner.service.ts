@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ResearchJobStatus, ResearchJobType } from '@prisma/client';
 import { LibraryMaterialPreparationService } from '../library/library-material-preparation.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,11 +14,14 @@ type QueuedResearchJob = {
 };
 
 type RunNextResult =
-  | { processed: false }
-  | { processed: true; jobId: string; status: ResearchJobStatus };
+  { processed: false } | { processed: true; jobId: string; status: ResearchJobStatus };
 
 @Injectable()
-export class ResearchJobRunnerService implements OnModuleInit {
+export class ResearchJobRunnerService implements OnModuleInit, OnModuleDestroy {
+  private timer?: NodeJS.Timeout;
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
   constructor(
     private readonly prisma: PrismaService,
     private readonly researchAI: ResearchAIService,
@@ -27,7 +30,12 @@ export class ResearchJobRunnerService implements OnModuleInit {
 
   onModuleInit() {
     // ponytail: in-process worker; move to a dedicated worker when throughput requires it.
-    setInterval(() => void this.runNextQueuedJob(), 1_000).unref();
+    if (process.env.NODE_ENV === 'test') return;
+    this.timer = setInterval(
+      () => void this.runNextQueuedJob().catch(() => console.error('Research worker unavailable')),
+      1_000,
+    );
+    this.timer.unref();
   }
 
   async runNextQueuedJob(): Promise<RunNextResult> {

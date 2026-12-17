@@ -7,7 +7,11 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors, withFetch } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import {
+  provideClientHydration,
+  withHttpTransferCacheOptions,
+  withEventReplay,
+} from '@angular/platform-browser';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -20,7 +24,15 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true, runCoalescing: true }),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(
+      withEventReplay(),
+      withHttpTransferCacheOptions({
+        filter: (req) =>
+          !/(?:^|\/)api\/(?:me|admin|auth|commerce\/library|research|library|collections|saved)(?:\/|$|\?)/.test(
+            req.url,
+          ) && !req.url.includes('/api/public/research/'),
+      }),
+    ),
     provideRouter(routes),
     provideHttpClient(
       withFetch(),

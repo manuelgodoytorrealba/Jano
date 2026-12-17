@@ -1,13 +1,8 @@
+import { addWithinLimit } from '../commerce/entitlements';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-export const publicationBookmarkSelect = {
-  id: true,
-  title: true,
-  objective: true,
-  coverImageUrl: true,
-  publishedAt: true,
-} as const;
+import { publicationCardSelect, publicationBookmarks } from './publication-card';
 
 @Injectable()
 export class ResearchBookmarksService {
@@ -33,16 +28,18 @@ export class ResearchBookmarksService {
       throw new NotFoundException('Collection not found');
   }
 
-  list(userId: string) {
-    return this.prisma.savedResearchPublication.findMany({
-      where: { userId, research: { status: 'PUBLISHED' } },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        researchId: true,
-        createdAt: true,
-        research: { select: publicationBookmarkSelect },
-      },
-    });
+  async list(userId: string) {
+    return publicationBookmarks(
+      await this.prisma.savedResearchPublication.findMany({
+        where: { userId, research: { status: 'PUBLISHED' } },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          researchId: true,
+          createdAt: true,
+          research: { select: publicationCardSelect },
+        },
+      }),
+    );
   }
 
   async check(userId: string, researchId: string) {
@@ -56,11 +53,18 @@ export class ResearchBookmarksService {
 
   async save(userId: string, researchId: string) {
     await this.assertPublished(researchId);
-    await this.prisma.savedResearchPublication.upsert({
-      where: { userId_researchId: { userId, researchId } },
-      create: { userId, researchId },
-      update: {},
-    });
+    await addWithinLimit(
+      this.prisma,
+      userId,
+      'saves',
+      (tx) =>
+        tx.savedResearchPublication.upsert({
+          where: { userId_researchId: { userId, researchId } },
+          create: { userId, researchId },
+          update: {},
+        }),
+      researchId,
+    );
     return { saved: true };
   }
 

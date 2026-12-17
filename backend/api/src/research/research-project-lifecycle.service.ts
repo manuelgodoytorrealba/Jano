@@ -1,3 +1,8 @@
+import { offer, rights } from '../commerce/entitlements';
+import { testCheckoutEnabled } from './test-checkout';
+import { publicByline } from '../commerce/catalog';
+import { normalizeStoredUploadUrl } from '../common/media-url.util';
+import { latestVersion } from './publication-card';
 import { Injectable } from '@nestjs/common';
 import { ResearchProjectStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -40,20 +45,36 @@ export class ResearchProjectLifecycleService {
     }));
   }
 
-  listPublished() {
-    return this.prisma.researchProject.findMany({
+  async listPublished(userId?: string) {
+    const access = await rights(this.prisma, userId);
+    const projects = await this.prisma.researchProject.findMany({
       where: { status: ResearchProjectStatus.PUBLISHED },
       orderBy: { publishedAt: 'desc' },
       select: {
         id: true,
-        title: true,
-        objective: true,
-        scope: true,
-        coverImageUrl: true,
-        publishedAt: true,
-        updatedAt: true,
+        publicationVersions: {
+          ...latestVersion,
+          select: {
+            id: true,
+            title: true,
+            objective: true,
+            coverImageUrl: true,
+            publishedAt: true,
+          },
+        },
       },
     });
+    return projects.flatMap(({ id, publicationVersions }) =>
+      publicationVersions.map(({ id: versionId, ...v }) => ({
+        id,
+        ...v,
+        premium: true,
+        offer: testCheckoutEnabled(id) ? undefined : offer(versionId, access, !!userId),
+        byline: publicByline(versionId),
+        coverImageUrl: normalizeStoredUploadUrl(v.coverImageUrl),
+        updatedAt: v.publishedAt,
+      })),
+    );
   }
 
   setCover(projectId: string, coverImageUrl: string | null) {
@@ -90,6 +111,7 @@ export class ResearchProjectLifecycleService {
   }
 
   updateStatus(projectId: string, actorId: string, dto: UpdateResearchProjectStatusDto) {
+    if (dto.status === ResearchProjectStatus.PUBLISHED) return this.publish(projectId);
     return this.prisma.researchProject.update({
       where: { id: projectId },
       data:

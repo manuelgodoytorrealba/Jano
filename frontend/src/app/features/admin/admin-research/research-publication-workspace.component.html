@@ -27,6 +27,7 @@
         <button type="button" (click)="setTab('sources')">Ver fuentes</button>
         @if (project.status === 'PUBLISHED') {
           <span class="publication__status" role="status">Publicada</span>
+          <button type="button" (click)="publish()">Publicar nueva versión</button>
           <button type="button" class="publication__unpublish" (click)="unpublish()">
             Retirar de publicación
           </button>

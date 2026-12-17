@@ -163,6 +163,12 @@
       <strong>{{ t.value }}</strong>
     } @else if (t.kind === 'em') {
       <em>{{ t.value }}</em>
+    } @else if (t.kind === 'external') {
+      @if (editable) {
+        <span>{{ t.raw }}</span>
+      } @else {
+        <a class="link" [href]="t.href" target="_blank" rel="noopener noreferrer">{{ t.label }}</a>
+      }
     } @else if (t.kind === 'break') {
       <br />
     } @else {
