@@ -1,0 +1,10 @@
+{"renderer":"ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 5070 (0x00002F04)), NVIDIA)","browser":"145.0.7632.6"}
+{"cards":0,"heapMiB":15.84,"nodes":2985,"jsEventListeners":457}
+{"cards":25,"heapMiB":16.6,"nodes":3235,"jsEventListeners":457}
+{"cards":50,"heapMiB":16.88,"nodes":3485,"jsEventListeners":457}
+{"cards":75,"heapMiB":17.12,"nodes":3735,"jsEventListeners":457}
+{"cards":100,"heapMiB":17.34,"nodes":3985,"jsEventListeners":457}
+{"cards":125,"heapMiB":17.53,"nodes":4235,"jsEventListeners":457}
+{"cards":150,"heapMiB":17.67,"nodes":4485,"jsEventListeners":457}
+{"cards":175,"heapMiB":17.83,"nodes":4735,"jsEventListeners":457}
+{"cards":200,"heapMiB":17.56,"nodes":4985,"jsEventListeners":457}

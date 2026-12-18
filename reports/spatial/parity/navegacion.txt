@@ -1,0 +1,15 @@
+Orbit ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 5070 (0x00002F04)), NVIDIA)
+Keyboard inspection and dismissal verified
+Spatial Orbit rotation [ 920.6788649887268, 297.3384477547647 ] [ 903.396197247873, 342.47388302778575 ]
+Spatial Trackball rotation [ 920.9331545030705, 308.88648537457027 ] [ 895.059063417167, 333.5484510388118 ]
+Parallel edges verified [
+  'mw26-relation-1baacc9524e97ac3de81bb91',
+  'mw26-relation-a2fef471bd8e393c4f244b18'
+]
+Selection and fallback verified
+Diego Velázquez, before and after Back 130 [ 923.9081357137732, 415.9728403793463 ] 130 [ 923.9081357137732, 415.9728403793463 ]
+Fullscreen verified
+Four thumbnails restored after filtered reload
+Mobile renderer ANGLE (NVIDIA, Vulkan 1.4.329 (NVIDIA NVIDIA GeForce RTX 5070 (0x00002F04)), NVIDIA)
+Touch justification and dismissal verified
+Mobile pinch 100 178

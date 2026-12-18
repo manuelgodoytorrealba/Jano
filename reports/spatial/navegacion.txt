@@ -1,0 +1,59 @@
+Inicio [
+  'C',
+  'Las Meninas',
+  '',
+  {
+    position: [ 0, 5.1867562824609116e-14, 847.0615831555896 ],
+    up: [ 0, 1, 0 ],
+    target: [ 0, 0, 0 ]
+  },
+  15
+]
+[.WebGL-0x196400147a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[.WebGL-0x196400147a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+Órbita [
+  'C',
+  'Las Meninas',
+  '',
+  {
+    position: [ -454.6409760313115, 305.6652534729341, 646.0523673748723 ],
+    up: [ 0, 1, 0 ],
+    target: [ 0, 0, 0 ]
+  },
+  15
+]
+Interrumpir [
+  'C',
+  'Diego Velázquez',
+  '',
+  {
+    position: [ 201.63956775711847, 46.32412251925436, 666.3213403130576 ],
+    up: [ 0, 1, 0 ],
+    target: [ 202.00234347542732, 46.10571670978395, -11.123920040327112 ]
+  },
+  15
+]
+Filtro [
+  'C',
+  'Diego Velázquez',
+  'CREATED_BY',
+  {
+    position: [ 201.63929425231956, 46.32428718034898, 666.3213401134329 ],
+    up: [ 0, 1, 0 ],
+    target: [ 202.00234347542732, 46.10571670978395, -11.123920040327112 ]
+  },
+  15
+]
+Volver [
+  'C',
+  'Diego Velázquez',
+  'CREATED_BY',
+  {
+    position: [ 201.63929425231956, 46.32428718034898, 666.3213401134329 ],
+    up: [ 0, 1, 0 ],
+    target: [ 202.00234347542732, 46.10571670978395, -11.123920040327112 ]
+  },
+  15
+]
+Pérdida [ 'A', 'Diego Velázquez', 'CREATED_BY', undefined, 15 ]
+Pantalla completa true

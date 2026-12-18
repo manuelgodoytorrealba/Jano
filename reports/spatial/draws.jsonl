@@ -1,0 +1,7 @@
+{"version":"145.0.7632.6","gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"}
+{"size":15,"engine":"B","idle10":290,"wheel2":58,"start":847.0615831555896,"end":806.3883965295244}
+{"size":15,"engine":"C","idle10":0,"wheel2":29,"start":847.0615831555896,"end":816.3492186418898}
+{"size":1000,"engine":"B","idle10":10020,"wheel2":2004,"start":847.3426042712038,"end":806.6559239104342}
+{"size":1000,"engine":"C","idle10":0,"wheel2":1002,"start":847.3426042712038,"end":816.6200506247296}
+{"size":5000,"engine":"B","idle10":50020,"wheel2":10004,"start":847.3424819589216,"end":806.6558074711963}
+{"size":5000,"engine":"C","idle10":0,"wheel2":5002,"start":847.3424819589216,"end":816.6199327471892}
