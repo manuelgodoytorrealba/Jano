@@ -76,6 +76,27 @@
   padding-right: var(--entities-explorer-inner-right) !important;
 }
 
+@media (min-width: 721px) and (orientation: portrait) {
+  app-entities-list .entities-explorer-stage {
+    --entities-explorer-inner-left: 0px;
+    --entities-explorer-inner-right: 0px;
+
+    .explorer3d {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      padding-top: 0;
+    }
+
+    // The camera scales cards with canvas height. Leave room for both neighbours.
+    .explorer3d__canvas {
+      min-width: 0;
+      min-height: 0;
+      max-height: 110vw;
+      align-self: center;
+      transform: none;
+    }
+  }
+}
+
 .entities-stage-shell {
   position: absolute;
   inset: 0;

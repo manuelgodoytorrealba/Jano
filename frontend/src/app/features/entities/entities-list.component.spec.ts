@@ -241,6 +241,18 @@ describe('EntitiesListComponent filters', () => {
       .compileComponents();
   });
 
+  it('keeps the carousel interactive when rotating a tablet into portrait', () => {
+    const component = TestBed.createComponent(EntitiesListComponent).componentInstance;
+    vi.stubGlobal('innerWidth', 800);
+    vi.stubGlobal('innerHeight', 1280);
+    try {
+      component.onWindowResize();
+      expect(component.infoPanelOpen()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('limits Home to selected active custom types, preserves an empty selection and restores all types', async () => {
     routeStub.snapshot.data = { discoveryFeed: true };
     paramMap$.next(convertToParamMap({}));

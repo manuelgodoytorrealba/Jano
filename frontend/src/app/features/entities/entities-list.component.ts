@@ -263,10 +263,7 @@ export class EntitiesListComponent {
     if (this.isMobilePortraitTotem()) {
       if (this.viewMode === 'explore') this.facade.prepareExplorerPages();
       this.infoPanelOpen.set(false);
-      return;
     }
-
-    this.infoPanelOpen.set(true);
   }
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
