@@ -9,7 +9,9 @@
     [class.entity-detail--info-focus]="workspaceMode === 'info'"
     [class.entity-detail--artwork-arrival]="artworkArrivalActive(entity)"
   >
-    <app-entity-scroll-progress />
+    @if (!isMobileViewport) {
+      <app-entity-scroll-progress />
+    }
     <div class="entity-detail__layout">
       <ng-template #entityContext>
         <div class="entity-context">
@@ -58,7 +60,7 @@
         </div>
       </ng-template>
       <ng-container *ngTemplateOutlet="entityContext"></ng-container>
-      @if (!isArticle(entity) && !workspaceFocused) {
+      @if (isMobileViewport && !isArticle(entity) && !workspaceFocused) {
         <figure class="entity-mobile-media">
           <button
             type="button"
@@ -78,7 +80,15 @@
               ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
             ></span>
           </button>
-          <figcaption>{{ visualAlt(entity) }}</figcaption>
+          <figcaption>
+            <span>{{ visualAlt(entity) }}</span>
+            @if (renderGraph && (entity.outgoing?.length || entity.incoming?.length)) {
+              <button type="button" class="entity-open-map" (click)="openMobileWorkspace('graph')">
+                {{ i18n.t('detail.mobileOpenMap') }}
+                <span aria-hidden="true">↗</span>
+              </button>
+            }
+          </figcaption>
           @if (detailMedia(entity); as media) {
             @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
               <details class="entity-mobile-media__credits">
@@ -786,12 +796,17 @@
           </div>
         </section>
       }
-      @if (isMobileViewport && !isArticle(entity) && !workspaceFocused && renderGraph) {
-        <app-entity-connections-preview
-          [entity]="entity"
-          [image]="visualUrl(entity)"
-          (openMap)="openMobileWorkspace('graph')"
-        />
+      @if (isMobileViewport && !isArticle(entity) && renderGraph) {
+        @defer (on viewport) {
+          <app-entity-connections-preview
+            [style.display]="workspaceFocused ? 'none' : null"
+            [entity]="entity"
+            [image]="visualUrl(entity)"
+            (openMap)="openMobileWorkspace('graph')"
+          />
+        } @placeholder {
+          <div></div>
+        }
       }
     </div>
   </div>

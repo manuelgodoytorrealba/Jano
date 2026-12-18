@@ -341,7 +341,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .entity-detail--workspace-focus {
     position: fixed;
     inset: 0;

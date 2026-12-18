@@ -144,6 +144,7 @@ describe('empty graph canvas selection', () => {
   it('clears selection and hover state without changing the camera or zoom', () => {
     const viewport = { x: 160, y: 80, scale: 1.25 };
     const state = {
+      clearCanvasSelection: GraphComponent.prototype['clearCanvasSelection'],
       interactions: { graphStagePointerUp: vi.fn(() => true) },
       selectedNodeId: signal<string | null>('neighbor'),
       selectedNodeSource: 'explicit',

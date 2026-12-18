@@ -15,6 +15,7 @@ import { graphNodeTypeKey, GraphEdge, GraphNode, GraphTypeMeta } from './graph.m
 type MobileConnectionItem = {
   edgeId: string;
   relationLabel: string;
+  endpoints: string;
   relationColor: string;
   nodeLabel: string;
   nodeTypeLabel: string;
@@ -44,6 +45,7 @@ export class GraphInspectorPanelComponent {
   @Input() filtersOnly = false;
   @Input() contextOnly = false;
   @Input() canExpand = false;
+  @Input() nextCount: number | null = null;
   @Input() remainingConnections: number | null = null;
   @Input() expanding = false;
   @Input() expansionFailed = false;
@@ -245,7 +247,10 @@ export class GraphInspectorPanelComponent {
 
     return {
       edgeId: edge.id,
-      relationLabel: relationMeta.label,
+      relationLabel: edge.label || relationMeta.label,
+      endpoints: [this.nodeMap.get(edge.source)?.label, this.nodeMap.get(edge.target)?.label]
+        .filter(Boolean)
+        .join(edge.directed ? ' → ' : ' ↔ '),
       relationColor: relationMeta.color,
       nodeLabel: otherNode.label,
       nodeTypeLabel: typeMeta?.label ?? type,

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   mergeExplorationGraph,
+  availableNeighbors,
+  expansionDelta,
+  undoExpansion,
   placeExplorationNodes,
   mobileExplorationCenter,
 } from './graph-exploration';
@@ -81,5 +84,48 @@ describe('mobile graph framing', () => {
       ]),
     ).toEqual({ x: 0, y: -66 });
     expect(mobileExplorationCenter([])).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('connection picker', () => {
+  it('counts unique eligible destinations, excluding hidden origins and revealed nodes', () => {
+    const revealed = new Set(['root', 'a', 'b']);
+    const visible = new Set(['root', 'a']);
+    const edges = [
+      ...graph.edges,
+      { ...graph.edges[2], id: 'parallel' },
+      { ...graph.edges[2], id: 'reverse', source: 'hidden', target: 'a' },
+      { ...graph.edges[2], id: 'filtered', source: 'b' },
+    ];
+    expect(availableNeighbors(edges, revealed, visible)).toEqual(
+      new Map([
+        ['root', new Set(['hidden'])],
+        ['a', new Set(['hidden'])],
+      ]),
+    );
+    expect(availableNeighbors(edges.slice(0, 2), revealed, visible).size).toBe(0);
+  });
+
+  it('undoes a new relationship between visible entities without removing an existing relationship', () => {
+    const response = {
+      centerId: 'a',
+      nodes: ['a', 'b', 'root'].map(node),
+      edges: [edge('a', 'root', 'a'), edge('ab', 'a', 'b')],
+    };
+    const merged = mergeExplorationGraph(graph, response);
+    expect(merged.edges).toHaveLength(graph.edges.length + 1);
+    expect(undoExpansion(merged, expansionDelta(graph, response))).toEqual(graph);
+  });
+
+  it('only removes the last remote expansion', () => {
+    const first = mergeExplorationGraph(graph, {
+      centerId: 'a',
+      nodes: ['a', 'c'].map(node),
+      edges: [edge('ac', 'a', 'c')],
+    });
+    const next = { centerId: 'c', nodes: ['c', 'd'].map(node), edges: [edge('cd', 'c', 'd')] };
+    expect(undoExpansion(mergeExplorationGraph(first, next), expansionDelta(first, next))).toEqual(
+      first,
+    );
   });
 });

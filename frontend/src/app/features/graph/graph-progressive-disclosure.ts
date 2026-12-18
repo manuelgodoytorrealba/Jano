@@ -26,9 +26,13 @@ export function initialRelationshipLimit(total: number, isMobile: boolean): numb
   return Math.min(total, isMobile ? (total >= 64 ? 8 : 10) : total >= 64 ? 12 : 10);
 }
 
+export function relationshipBatchSize(isMobile: boolean): number {
+  return isMobile ? 3 : 12;
+}
+
 export function nextRelationshipLimit(current: number, total: number, isMobile: boolean): number {
   if (current >= total) return total;
-  return Math.min(total, current + (isMobile ? 3 : 12));
+  return Math.min(total, current + relationshipBatchSize(isMobile));
 }
 
 export function previousRelationshipLimit(
@@ -36,7 +40,9 @@ export function previousRelationshipLimit(
   total: number,
   isMobile: boolean,
 ): number {
-  return Math.max(initialRelationshipLimit(total, isMobile), current - (isMobile ? 3 : 12));
+  const initial = initialRelationshipLimit(total, isMobile);
+  const batch = relationshipBatchSize(isMobile);
+  return initial + Math.max(0, Math.ceil((current - initial) / batch) - 1) * batch;
 }
 
 export function selectProgressiveRelationships(options: {

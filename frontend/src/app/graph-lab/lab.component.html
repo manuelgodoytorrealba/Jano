@@ -1,0 +1,107 @@
+<section #lab [class.paper]="light()">
+  <header>
+    <strong>JANO 　/　 Atlas</strong>
+    @for (name of ['A · Planar', 'B · Trackball', 'C · Orbit']; track name) {
+      <button
+        [disabled]="!data()"
+        [attr.aria-pressed]="engine() === name[0]"
+        (click)="switchEngine(name[0])"
+      >
+        {{ name }}
+      </button>
+    }
+    <select
+      aria-label="Tipo de relación"
+      [value]="filter()"
+      (change)="changeFilter($any($event.target).value)"
+    >
+      <option value="">Todas las relaciones</option>
+      @for (type of data()?.relationTypes; track type) {
+        <option>{{ type }}</option>
+      }
+    </select>
+    <button (click)="reset()">Encuadrar</button>
+    <button (click)="light.set(!light()); render()">{{ light() ? 'Oscuro' : 'Claro' }}</button>
+    <button (click)="fullscreen(lab)">Pantalla completa</button>
+  </header>
+  @if (message()) {
+    <p role="alert">{{ message() }}</p>
+  }
+  <main>
+    <div class="stage">
+      <div
+        #host
+        tabindex="0"
+        aria-label="Vista espacial"
+        [style.visibility]="engine() === 'A' ? 'hidden' : 'visible'"
+      ></div>
+      @if (graph(); as g) {
+        @if (engine() === 'A') {
+          <app-graph
+            [graphData]="g"
+            workspaceMode="graph"
+            [hideImagePane]="true"
+            [requestedNodeId]="selected()"
+            (nodeSelect)="chooseSlug($event)"
+          />
+        }
+      }
+    </div>
+    <aside #panel>
+      @if (graph(); as g) {
+        <small>{{ g.nodes.length }} entidades 　/　 {{ g.edges.length }} vínculos</small>
+        @if (g.nodes.length <= 500) {
+          <select
+            aria-label="Enfocar entidad"
+            [value]="selected()"
+            (change)="choose($any($event.target).value)"
+          >
+            @for (n of g.nodes; track n.id) {
+              <option [value]="n.id">{{ n.label }}</option>
+            }
+          </select>
+        }
+        @if (node(); as n) {
+          @if (images() && n.image) {
+            <img [src]="n.image" alt="" decoding="async" />
+          }
+          <small>{{ n.type }} {{ n.state }}</small>
+          <h1>{{ n.label }}</h1>
+          @if (n.slug) {
+            <a (click)="remember()" [routerLink]="['/entity', n.slug]">Ver ficha ↗</a>
+            @if (n.id !== g.centerId) {
+              <button [disabled]="busy()" (click)="expand(n.slug)">Expandir</button>
+            }
+            @if (previous.length) {
+              <button [disabled]="busy()" (click)="collapse()">Contraer</button>
+            }
+          }
+          @if (activeEdge(); as item) {
+            <article aria-live="polite">
+              <small
+                >{{ item.e.directed ? (item.e.source === n.id ? '→' : '←') : '↔' }}
+                {{ item.e.label }} · {{ item.other.label }}</small
+              >
+              <p>{{ item.e.justification || 'Sin justificación disponible' }}</p>
+            </article>
+          } @else {
+            <p>{{ n.metadata?.summary }}</p>
+          }
+        }
+        <small>La distancia es visual. Solo las líneas indican relaciones.</small>
+        @for (item of neighbors().slice(0, limit()); track item.e.id) {
+          <article>
+            <button (click)="choose(item.e.id)" [attr.aria-expanded]="edge() === item.e.id">
+              {{ item.e.directed ? (item.e.source === selected() ? '→' : '←') : '↔' }}
+              {{ item.e.label }} {{ item.e.state }}
+            </button>
+            <button (click)="choose(item.other.id)">{{ item.other.label }}</button>
+          </article>
+        }
+        @if (neighbors().length > limit()) {
+          <button (click)="limit.set(limit() + 50)">Más relaciones</button>
+        }
+      }
+    </aside>
+  </main>
+</section>

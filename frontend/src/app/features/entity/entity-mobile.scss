@@ -1,5 +1,14 @@
 // Mobile editorial composition; desktop retains the existing workspace.
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  // The server can show the desktop workspace until the browser detects touch.
+  .entity-detail:not(.entity-detail--workspace-focus) .entity-explorer {
+    pointer-events: none;
+  }
+  // Restore scroll against the final page height when leaving the viewer.
+  .entity-detail.page-shell,
+  .entity-detail .entity-detail__layout {
+    transition: none;
+  }
   .entity-detail:not(.entity-detail--workspace-focus).page-shell {
     padding-inline: 16px;
     padding-bottom: 0;
@@ -77,6 +86,23 @@
     background: #222d;
     color: #fff;
     font-size: 1.5rem;
+  }
+  .entity-mobile-media figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .entity-open-map {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-solid);
+    font: inherit;
+    color: var(--color-text);
+    cursor: pointer;
   }
   .entity-mobile-media figcaption,
   .entity-mobile-media__credits {
@@ -191,7 +217,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   :host-context([data-theme='light'])
     .entity-detail__layout
     > .entity-information.entity-section.entity-glass:not(.entity-story) {
@@ -211,5 +237,19 @@
   }
   .entity-information__tabs button {
     background: var(--color-surface-solid);
+  }
+}
+
+@media (min-width: 761px) and (hover: none) and (pointer: coarse) {
+  .entity-mobile-media__open {
+    height: min(58dvh, 680px);
+  }
+  .entity-detail:not(.entity-detail--workspace-focus) .entity-detail__layout {
+    max-width: 920px;
+    margin-inline: auto;
+  }
+  .entity-information__panel .entity-prose {
+    max-width: 68ch;
+    margin-inline: auto;
   }
 }

@@ -13,7 +13,8 @@ import { positionGraphTooltip } from './graph-tooltip-position';
 
 @Directive({ selector: '[appGraphTooltipPosition]', standalone: true })
 export class GraphTooltipPositionDirective implements OnChanges, OnDestroy {
-  @Input({ required: true, alias: 'appGraphTooltipPosition' }) graphTooltipPosition!: GraphTooltip;
+  @Input({ required: true, alias: 'appGraphTooltipPosition' })
+  graphTooltipPosition: GraphTooltip | null = null;
   @Input() tooltipAnchorId: string | null = null;
   @Input() tooltipCamera = '';
   @Output() anchorHidden = new EventEmitter<void>();
@@ -25,8 +26,26 @@ export class GraphTooltipPositionDirective implements OnChanges, OnDestroy {
   constructor(private readonly element: ElementRef<HTMLElement>) {}
 
   ngOnChanges(changes?: SimpleChanges): void {
-    if (changes?.['graphTooltipPosition']) this.resetAnchor = true;
+    if (!this.graphTooltipPosition) {
+      if (this.observer || this.frame !== null) this.disconnect();
+      return;
+    }
+    if (changes?.['graphTooltipPosition']) {
+      this.resetAnchor = true;
+      this.element.nativeElement.scrollTop = 0;
+    }
     if (typeof requestAnimationFrame === 'undefined') return;
+    // Spatial anchors are already screen coordinates. Place the card once Angular
+    // has written its contents, without waiting behind the next WebGL frame.
+    if (
+      changes?.['graphTooltipPosition'] &&
+      this.element.nativeElement.parentElement?.querySelector('.spatial-host canvas')
+    ) {
+      queueMicrotask(() => {
+        if (this.element.nativeElement.isConnected) this.position();
+      });
+      return;
+    }
     if (this.frame !== null) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = null;
@@ -35,11 +54,14 @@ export class GraphTooltipPositionDirective implements OnChanges, OnDestroy {
   }
 
   private position(): void {
+    if (!this.graphTooltipPosition) return;
     const card = this.element.nativeElement;
     const stage = card.closest<HTMLElement>('.graph-stage');
     const camera = stage?.querySelector<SVGGElement>('.graph-svg > g');
-    const matrix = camera?.getScreenCTM();
-    if (!stage || !camera || !matrix) return;
+    if (!stage) return;
+    const spatial = stage.querySelector('.spatial-host canvas');
+    const matrix = camera?.getScreenCTM() ?? (spatial ? new DOMMatrix() : null);
+    if (!matrix) return;
     if (this.resetAnchor) {
       this.resetAnchor = false;
       this.anchor = new DOMPoint(
@@ -73,9 +95,12 @@ export class GraphTooltipPositionDirective implements OnChanges, OnDestroy {
     const x = point.x - rect.left;
     const y = point.y - rect.top;
     const attribute = this.graphTooltipPosition.kind === 'node' ? 'data-node-id' : 'data-edge-id';
-    const anchorElement = [...camera.querySelectorAll(`[${attribute}]`)].find(
-      (element) => element.getAttribute(attribute) === this.tooltipAnchorId,
-    );
+    const anchorElement =
+      spatial ||
+      (camera &&
+        [...camera.querySelectorAll(`[${attribute}]`)].find(
+          (element) => element.getAttribute(attribute) === this.tooltipAnchorId,
+        ));
     if (
       !anchorElement ||
       x < bounds.left ||
@@ -99,8 +124,14 @@ export class GraphTooltipPositionDirective implements OnChanges, OnDestroy {
   private readonly resize = () => this.ngOnChanges();
 
   ngOnDestroy(): void {
+    this.disconnect();
+  }
+
+  private disconnect(): void {
     this.observer?.disconnect();
+    this.observer = undefined;
     if (this.frame !== null) cancelAnimationFrame(this.frame);
+    this.frame = null;
     if (typeof window !== 'undefined') {
       window.removeEventListener('resize', this.resize);
       window.removeEventListener('scroll', this.resize, true);

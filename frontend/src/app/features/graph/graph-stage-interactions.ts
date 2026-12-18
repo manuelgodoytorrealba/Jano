@@ -14,6 +14,11 @@ import {
 import { panGraphViewport, zoomGraphViewport } from './graph-viewport';
 import { GraphData, GraphEdge, GraphPoint, GraphTooltip, GraphViewport } from './graph.models';
 
+export function graphWheelFactor(delta: number, mode: number, height: number): number {
+  const pixels = delta * (mode === 1 ? 16 : mode === 2 ? height : 1);
+  return Math.exp(-Math.max(-180, Math.min(180, pixels)) / 1050);
+}
+
 export function createGraphWheelViewport(options: {
   currentViewport: GraphViewport;
   factor: number;

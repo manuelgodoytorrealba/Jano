@@ -55,8 +55,8 @@
 } @else {
   <div class="graph-panel-bar">
     <span class="graph-panel-bar__meta">
-      <span>{{ nodeCount }} {{ i18n.t('graph.nodes') }}</span>
-      <span>{{ edgeCount }} {{ i18n.t('graph.edges') }}</span>
+      <span>{{ nodeCount }} {{ i18n.t(nodeCount === 1 ? 'graph.oneNode' : 'graph.nodes') }}</span>
+      <span>{{ edgeCount }} {{ i18n.t(edgeCount === 1 ? 'graph.oneEdge' : 'graph.edges') }}</span>
     </span>
     <div class="graph-panel-bar__toggles">
       <div class="graph-label-picker">

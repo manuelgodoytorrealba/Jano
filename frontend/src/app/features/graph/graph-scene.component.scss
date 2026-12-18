@@ -349,3 +349,21 @@
     animation: none;
   }
 }
+.spatial-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--workspace-surface, var(--color-bg));
+}
+.graph-tooltip__image {
+  float: left;
+  height: 50px;
+  width: 50px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin: 0 10px 6px 0;
+}
+.graph-tooltip__image[hidden] {
+  display: none;
+}

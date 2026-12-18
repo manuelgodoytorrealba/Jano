@@ -14,16 +14,6 @@ export function mergeExplorationGraph(graph: GraphData, response: GraphResponseD
   });
 }
 
-export function explorationNeighbors(graph: GraphData, nodeId: string): string[] {
-  return [
-    ...new Set(
-      graph.edges.flatMap((edge) =>
-        edge.source === nodeId ? [edge.target] : edge.target === nodeId ? [edge.source] : [],
-      ),
-    ),
-  ];
-}
-
 export function seedMobileExploration(
   ids: string[],
   width: number,
@@ -82,4 +72,57 @@ export function mobileExplorationCenter(points: GraphPoint[]): GraphPoint {
         2 +
       24,
   };
+}
+
+export interface ConnectionStep {
+  id: string;
+  label: string;
+  typeLabel?: string;
+  // Unknown until this entity's graph has been retrieved.
+  count: number | null;
+  image?: string | null;
+  primary?: boolean;
+}
+
+export function availableNeighbors(
+  edges: GraphData['edges'],
+  revealed: ReadonlySet<string>,
+  visible: ReadonlySet<string>,
+) {
+  const byOrigin = new Map<string, Set<string>>();
+  for (const { source, target } of edges) {
+    const [parent, child] = visible.has(source) ? [source, target] : [target, source];
+    if (!visible.has(parent) || revealed.has(child)) continue;
+    let ids = byOrigin.get(parent);
+    if (!ids) {
+      ids = new Set();
+      byOrigin.set(parent, ids);
+    }
+    ids.add(child);
+  }
+  return byOrigin;
+}
+
+export interface ExplorationBatch {
+  ids: string[];
+  origin: string;
+  // Only IDs newly merged by this request. A relationship may join two existing nodes.
+  fetched?: { nodes: Set<string>; edges: Set<string> };
+}
+
+export function expansionDelta(original: GraphData, response: GraphResponseDto) {
+  const knownNodes = new Set(original.nodes.map((n) => n.id));
+  const knownEdges = new Set(original.edges.map((e) => e.id));
+  return {
+    nodes: new Set(response.nodes.map((n) => n.id).filter((id) => !knownNodes.has(id))),
+    edges: new Set(response.edges.map((e) => e.id).filter((id) => !knownEdges.has(id))),
+  };
+}
+
+export function undoExpansion(graph: GraphData, delta: NonNullable<ExplorationBatch['fetched']>) {
+  return toGraphData({
+    centerId: graph.centerId,
+    nodes: graph.nodes.filter((n) => !delta.nodes.has(n.id)),
+    edges: graph.edges.filter((e) => !delta.edges.has(e.id)),
+  });
 }

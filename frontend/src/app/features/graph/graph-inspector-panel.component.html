@@ -43,73 +43,111 @@
     </div>
   }
   @if (contextOnly && selectedNode) {
-    <button
-      type="button"
-      class="graph-context-close graph-panel-footer__close"
-      (click)="closeInspector.emit()"
-      [attr.aria-label]="i18n.t('button.close')"
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" />
-      </svg>
-    </button>
-    <div class="graph-context-body">
-      <div class="selection-card graph-context-selection">
-        @if (selectedNode.image) {
-          <img [src]="selectedNode.image" [alt]="selectedNode.label" />
-        }
-        <div>
-          <span class="selection-card__type">
-            <svg viewBox="0 0 32 32" aria-hidden="true">
-              <path [attr.d]="entitySymbol(selectedNode.type, selectedNode.kind).path" />
-            </svg>
-            {{ selectedNodeMeta?.label }}
-          </span>
-          <h3>{{ selectedNode.label }}</h3>
-        </div>
-      </div>
-      @for (item of primaryConnections(); track item.edgeId) {
-        <div class="graph-context-block">
-          <span class="graph-context-block__label"
-            >{{ item.relationLabel }} · {{ item.nodeLabel }}</span
-          >
-          @if (item.relationJustification) {
-            <p class="graph-connection-item__body">{{ item.relationJustification }}</p>
-          }
-        </div>
+    <header class="graph-context-selection">
+      @if (selectedNode.image) {
+        <img
+          [src]="selectedNode.image"
+          alt=""
+          (error)="$any($event.target).hidden = true"
+          (load)="$any($event.target).hidden = false"
+        />
       }
-      <p class="graph-context-progress" aria-live="polite">
-        @if (remainingConnections === null) {
-          {{ i18n.t('graph.moreConnectionsHint') }}
-        } @else if (remainingConnections > 0) {
-          {{ remainingConnections }} {{ i18n.t('graph.connectionsRemaining') }}
-        } @else {
-          {{ i18n.t('graph.allConnectionsShown') }}
-        }
-      </p>
-    </div>
-    <div class="graph-context-actions">
+      <div>
+        <span class="graph-context-type">
+          <svg viewBox="0 0 32 32" aria-hidden="true" [style.color]="selectedNodeMeta?.color">
+            <path [attr.d]="entitySymbol(selectedNode.type, selectedNode.kind).path" />
+          </svg>
+          {{ selectedNodeMeta?.label }}
+          @let dates = selectedNode.metadata;
+          @if (dates && dates.startYear != null) {
+            · {{ dates.startYear
+            }}{{
+              dates.endYear != null && dates.endYear !== dates.startYear ? '–' + dates.endYear : ''
+            }}
+          }
+        </span>
+        <h3>{{ selectedNode.label }}</h3>
+      </div>
+      <button
+        type="button"
+        class="graph-context-close"
+        (click)="closeInspector.emit()"
+        [attr.aria-label]="i18n.t('button.close')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="graph-context-body" tabindex="0">
+      @for (item of primaryConnections(); track item.edgeId) {
+        <section>
+          <strong>
+            <svg viewBox="0 0 24 24" aria-hidden="true" [style.color]="item.relationColor">
+              <circle cx="5" cy="17" r="3" />
+              <circle cx="19" cy="7" r="3" />
+              <path d="M7.5 15.2 16.5 8.8" />
+            </svg>
+            {{ item.relationLabel }}
+            @if ($count > 1) {
+              <small>{{ $index + 1 }} / {{ $count }}</small>
+            }
+          </strong>
+          <div class="graph-context-route">{{ item.endpoints }}</div>
+          @if (item.relationJustification) {
+            <p>{{ item.relationJustification }}</p>
+          }
+        </section>
+      }
+      @if (remainingConnections !== null) {
+        <p class="graph-context-progress" role="status">
+          @if (remainingConnections > 0) {
+            {{ remainingConnections }}
+            {{
+              i18n.t(
+                remainingConnections === 1
+                  ? 'graph.connectionRemaining'
+                  : 'graph.connectionsRemaining'
+              )
+            }}
+          } @else {
+            {{ i18n.t('graph.allConnectionsShown') }}
+          }
+        </p>
+      }
       @if (expansionFailed) {
         <p role="alert">{{ i18n.t('graph.expansionError') }}</p>
       }
-      <button
-        class="filter-action"
-        type="button"
-        [disabled]="!canExpand"
-        [attr.aria-busy]="expanding"
-        (click)="expandNode.emit()"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-        {{ i18n.t(expanding ? 'graph.expandingNode' : 'graph.expandNode') }}
-        @if (remainingConnections !== null && remainingConnections > 0) {
-          · {{ remainingConnections > 3 ? 3 : remainingConnections }}
-        }
-      </button>
-      <button class="graph-context-read" type="button" (click)="openSelectedEntity.emit()">
-        {{ i18n.t('graph.readFullProfile') }}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-      </button>
     </div>
+    <footer class="graph-context-actions">
+      @if (canExpand || expanding) {
+        <button
+          type="button"
+          [disabled]="expanding"
+          [attr.aria-busy]="expanding"
+          (click)="expandNode.emit()"
+          [title]="i18n.t('graph.expandNode')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 11 16 6M7 13l9 5" />
+            <circle cx="5" cy="12" r="2.5" />
+            <circle cx="18" cy="5" r="2.5" />
+            <circle cx="18" cy="19" r="2.5" />
+          </svg>
+          {{ i18n.t(expanding ? 'graph.expandingNode' : 'graph.connectionsAction') }}
+          @if (nextCount && !expanding) {
+            +{{ nextCount }}
+          }
+        </button>
+      }
+      <button
+        class="graph-context-read"
+        type="button"
+        (click)="openSelectedEntity.emit()"
+        [title]="i18n.t('graph.readFullProfile')"
+      >
+        {{ i18n.t('graph.viewProfile') }}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+      </button>
+    </footer>
   } @else {
     @if (!filtersOnly) {
       @if (selectedNode && selectedNodeMeta) {

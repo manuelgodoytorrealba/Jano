@@ -63,6 +63,12 @@
             },
             "development": {
               "optimization": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/lab.routes.ts",
+                  "with": "src/app/graph-lab/lab.routes.dev.ts"
+                }
+              ],
               "extractLicenses": false,
               "sourceMap": true
             }

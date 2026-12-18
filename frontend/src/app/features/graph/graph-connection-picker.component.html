@@ -1,0 +1,103 @@
+@let first = steps[0];
+@if (first || busy) {
+  <div class="split">
+    <button
+      type="button"
+      class="graph-progressive-disclosure__button--primary"
+      [disabled]="busy"
+      [attr.aria-busy]="busy"
+      [title]="
+        busy ? i18n.t('graph.expandingNode') : i18n.t('graph.exploreFrom') + ' · ' + first.label
+      "
+      (click)="choose(first.id)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 11 16 6M7 13l9 5" />
+        <circle cx="5" cy="12" r="2.5" />
+        <circle cx="18" cy="5" r="2.5" />
+        <circle cx="18" cy="19" r="2.5" />
+      </svg>
+      @if (busy) {
+        <span>{{ i18n.t('graph.expandingNode') }}</span>
+      } @else if (first.count !== null) {
+        @if (first.primary) {
+          <span class="long">{{ i18n.t('graph.addConnections') }}</span>
+          <span class="short">{{ i18n.t('graph.addShort') }}</span>
+        } @else {
+          <span>{{ first.label }}</span>
+        }
+        <b>+{{ first.count }}</b>
+      } @else {
+        <span>{{ i18n.t('graph.explore') }} · {{ first.label }}</span>
+      }
+    </button>
+    @if (steps.length > 1) {
+      <button
+        #trigger
+        type="button"
+        class="origins"
+        [disabled]="busy"
+        [attr.aria-expanded]="open()"
+        [attr.aria-label]="i18n.t('graph.exploreFrom')"
+        [title]="i18n.t('graph.exploreFrom')"
+        (click)="open.set(!open())"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+      </button>
+      @if (open()) {
+        <div class="choices" role="group" [attr.aria-label]="i18n.t('graph.exploreFrom')">
+          <strong>{{ i18n.t('graph.exploreFrom') }}</strong>
+          <p>{{ i18n.t('graph.connectionHint') }}</p>
+          @for (step of steps; track step.id) {
+            <button type="button" [title]="step.label" (click)="choose(step.id)">
+              @if (step.image) {
+                <img
+                  [src]="step.image"
+                  alt=""
+                  width="26"
+                  height="26"
+                  loading="lazy"
+                  (error)="$any($event.target).hidden = true"
+                />
+              }
+              <span
+                >{{ step.label }}
+                @if (step.typeLabel) {
+                  <small>{{ step.typeLabel }}</small>
+                }
+              </span>
+              @if (step.count !== null) {
+                <b>+{{ step.count }}</b>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+              }
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+}
+@if (canUndo) {
+  <button
+    type="button"
+    class="undo"
+    [disabled]="busy"
+    [title]="i18n.t('graph.undoConnections')"
+    [attr.aria-label]="i18n.t('graph.undoConnections')"
+    (click)="open.set(false); undo.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2" />
+    </svg>
+    <span>{{ i18n.t('graph.undo') }}</span>
+  </button>
+}
+<span role="status" [class.notice]="notice && !open()">
+  @if (notice && !open()) {
+    {{ i18n.t(notice) }}
+    <button type="button" [attr.aria-label]="i18n.t('button.close')" (click)="dismiss.emit()">
+      ×
+    </button>
+  }
+</span>

@@ -385,11 +385,12 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
   toggleWorkspaceFocus(): void {
     if (this.isBrowser && this.isMobileViewport && !this.workspaceFocused) {
       this.mobileReadingScrollY = pageScrollRoot(this.document).scrollTop;
-      this.mobileWorkspaceTrigger = this.document.activeElement?.closest(
-        '.entity-connections-invite',
-      )
-        ? '#entity-panel-relations app-connections-invite button'
-        : null;
+      const trigger = this.document.activeElement;
+      this.mobileWorkspaceTrigger = trigger?.matches('.entity-open-map')
+        ? '.entity-open-map'
+        : trigger?.closest('.entity-connections-invite')
+          ? '#entity-panel-relations app-connections-invite button'
+          : null;
     }
     this.beginWorkspaceTransition();
     this.workspaceFocused = !this.workspaceFocused;
@@ -720,7 +721,8 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
 
   private syncViewportState(): void {
     const nextIsMobile = this.isBrowser
-      ? window.innerWidth <= EntityDetailViewComponent.MOBILE_BREAKPOINT
+      ? window.innerWidth <= EntityDetailViewComponent.MOBILE_BREAKPOINT ||
+        !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches
       : false;
 
     if (nextIsMobile === this.isMobileViewport) {

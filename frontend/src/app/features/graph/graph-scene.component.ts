@@ -1,6 +1,12 @@
+import { GraphSvgActive } from './graph-svg-active.directive';
+import type { GraphEngine } from './graph.models';
 import { CommonModule } from '@angular/common';
 import { GraphTooltipPositionDirective } from './graph-tooltip-position.directive';
 import {
+  ElementRef,
+  ViewChild,
+  SimpleChanges,
+  OnChanges,
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
@@ -21,12 +27,41 @@ import {
 @Component({
   standalone: true,
   selector: 'app-graph-scene',
-  imports: [CommonModule, GraphTooltipPositionDirective],
+  imports: [CommonModule, GraphTooltipPositionDirective, GraphSvgActive],
   templateUrl: './graph-scene.component.html',
   styleUrl: './graph-scene.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GraphSceneComponent implements OnDestroy {
+export class GraphSceneComponent implements OnDestroy, OnChanges {
+  @ViewChild('spatialHost', { static: true }) host!: ElementRef<HTMLElement>;
+  @Input() engine: GraphEngine = 'SVG';
+  @Input() showAllLabels = false;
+  @Input() centerId = '';
+  @Input() layoutNodes: readonly { id: string }[] = [];
+  @Output() spatialActivate = new EventEmitter<string | null>();
+  @Output() spatialScale = new EventEmitter<number>();
+  @Output() spatialFailed = new EventEmitter<void>();
+  @Output() spatialDrag = new EventEmitter<{ id: string; x: number; y: number }>();
+  spatial?: ReturnType<typeof import('../../graph-lab/product-scene').mount>;
+  private revision = 0;
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['engine'] || changes['centerId']) {
+      const revision = ++this.revision;
+      this.spatial?.destroy();
+      this.spatial = undefined;
+      if (this.engine !== 'SVG')
+        import('../../graph-lab/product-scene')
+          .then(({ mount }) => {
+            if (revision === this.revision) this.spatial = mount(this.host.nativeElement, this);
+          })
+          .catch((error) => {
+            if (revision !== this.revision) return;
+            console.warn('Spatial graph unavailable', error);
+            this.spatialFailed.emit();
+          });
+    } else this.spatial?.sync();
+  }
+
   private hoverTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingHover: { event: PointerEvent; nodeId: string } | null = null;
   private activeHoverId: string | null = null;
@@ -57,6 +92,8 @@ export class GraphSceneComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.revision++;
+    this.spatial?.destroy();
     this.cancelPendingHover();
   }
 

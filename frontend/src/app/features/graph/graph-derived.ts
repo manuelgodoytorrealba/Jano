@@ -14,6 +14,7 @@ import {
 export interface GraphDerivedState {
   filteredNodes: GraphNode[];
   visibleNodeIds: Set<string>;
+  eligibleEdges: GraphEdge[];
   filteredEdges: GraphEdge[];
   contextualEdges: GraphEdge[];
   nodeMap: Map<string, GraphNode>;
@@ -55,6 +56,7 @@ export function buildGraphDerivedState(options: {
     return {
       filteredNodes: [],
       visibleNodeIds: new Set<string>(),
+      eligibleEdges: [],
       filteredEdges: [],
       contextualEdges: [],
       nodeMap,
@@ -179,6 +181,7 @@ export function buildGraphDerivedState(options: {
   return {
     filteredNodes,
     visibleNodeIds,
+    eligibleEdges: baseFilteredEdges,
     filteredEdges,
     contextualEdges,
     nodeMap,

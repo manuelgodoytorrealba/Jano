@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createGraphPanSession, updateGraphPanSession } from './graph-interaction';
+import { graphWheelFactor } from './graph-stage-interactions';
 import { GraphCameraRuntime } from './graph-camera-runtime';
 import { GraphInteractionRuntime } from './graph-interaction-runtime';
 import { prepareExplorerStateForSlugChange, restoreResizedGraphStageView } from './graph-lifecycle';
@@ -8,6 +9,14 @@ import { ExplorerPersistedState, serializeGraphViewport } from './graph-persiste
 import { reuseGraphPositions } from './graph-setup';
 
 describe('graph runtime transitions', () => {
+  it('normalizes and bounds wheel steps without drifting on reverse scroll', () => {
+    expect(graphWheelFactor(0, 0, 600)).toBe(1);
+    expect(graphWheelFactor(1, 0, 600)).toBeGreaterThan(0.998);
+    expect(graphWheelFactor(3, 1, 600)).toBe(graphWheelFactor(48, 0, 600));
+    expect(graphWheelFactor(1, 2, 600)).toBe(graphWheelFactor(180, 0, 600));
+    expect(graphWheelFactor(100, 0, 600) * graphWheelFactor(-100, 0, 600)).toBeCloseTo(1, 12);
+  });
+
   it('reuses positions relative to the new graph center', () => {
     const graph = {
       centerId: 'center',

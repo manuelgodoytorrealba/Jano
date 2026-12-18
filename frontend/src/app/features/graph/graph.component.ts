@@ -1,5 +1,7 @@
 import {
   AfterViewInit,
+  afterNextRender,
+  Injector,
   HostListener,
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +11,7 @@ import {
   Input,
   OnChanges,
   OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
   ViewChild,
@@ -16,6 +19,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import type { GraphEngine } from './graph.models';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, skip, switchMap, forkJoin, map } from 'rxjs';
@@ -40,7 +44,11 @@ import {
 } from './graph.models';
 import {
   mergeExplorationGraph,
-  explorationNeighbors,
+  availableNeighbors,
+  ConnectionStep,
+  ExplorationBatch,
+  expansionDelta,
+  undoExpansion,
   seedMobileExploration,
   mobileExplorationCenter,
   placeExplorationNodes,
@@ -50,10 +58,12 @@ import { GraphResponseDto } from '../../core/api/graph.models';
 import {
   ExplorerPersistedState,
   loadGraphImagesPreference,
+  loadExplorerState,
   saveGraphImagesPreference,
   saveExplorerState,
 } from './graph-persistence';
 import { ImageControlsComponent } from './image-controls.component';
+import { GraphConnectionPickerComponent } from './graph-connection-picker.component';
 import { GraphControlsBarComponent } from './graph-controls-bar.component';
 import { GraphInspectorPanelComponent } from './graph-inspector-panel.component';
 import { GraphSceneComponent } from './graph-scene.component';
@@ -117,6 +127,7 @@ import {
   canHandleHover,
   createEdgeHoverTooltip,
   createGraphWheelViewport,
+  graphWheelFactor,
   createGraphZoomViewport,
   createNodeHoverTooltip,
 } from './graph-stage-interactions';
@@ -125,6 +136,7 @@ import {
   initialRelationshipLimit,
   nextRelationshipLimit,
   previousRelationshipLimit,
+  relationshipBatchSize,
 } from './graph-progressive-disclosure';
 
 type ImageMeta = {
@@ -149,6 +161,7 @@ type GraphEntityInfo = {
   imports: [
     CommonModule,
     GraphControlsBarComponent,
+    GraphConnectionPickerComponent,
     ImageControlsComponent,
     GraphSceneComponent,
     GraphInspectorPanelComponent,
@@ -156,16 +169,39 @@ type GraphEntityInfo = {
   templateUrl: './graph.component.html',
   styleUrls: ['./graph.component.scss'],
 })
-export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
+export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestroy {
   private static readonly NODE_DOUBLE_ACTIVATION_MS = 320;
   private static readonly EDGE_DOUBLE_ACTIVATION_MS = 320;
 
   private readonly api = inject(EntitiesApi);
   readonly artworkTransition = inject(EntityRouteArtworkTransitionService);
   readonly i18n = inject(I18nService);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+
+  @ViewChild(GraphSceneComponent) scene?: GraphSceneComponent;
+  readonly engine = signal<GraphEngine>('SVG');
+  readonly spatialPercent = signal(100);
+  readonly scalePercent = computed(() =>
+    this.engine() === 'SVG' ? Math.round(this.graphScale() * 100) : this.spatialPercent(),
+  );
+  changeEngine(engine: GraphEngine) {
+    this.dismissTooltip();
+    this.interruptGraphViewportAutomation();
+    this.engine.set(engine);
+  }
+  spatialActivate(id: string | null) {
+    if (id) this.handleNodeActivation(id);
+    else this.clearCanvasSelection();
+    this.persistExplorerState();
+  }
+  spatialDrag({ id, x, y }: { id: string; x: number; y: number }) {
+    this.stabilizeGraphLayout();
+    this.positions[id] = { x, y };
+    this.renderTick.update((v) => v + 1);
+  }
 
   @Input() slug = '';
   @Input() graphData: GraphResponseDto | null = null;
@@ -236,7 +272,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   readonly relationTypeFilters = signal<Record<string, boolean>>({});
   readonly relationshipLimit = signal(0);
   readonly revealedNodeIds = signal<Set<string> | null>(null);
-  readonly explorationBatches = signal<string[][]>([]);
+  readonly explorationBatches = signal<ExplorationBatch[]>([]);
   readonly expandingNodeId = signal<string | null>(null);
   readonly expansionError = signal(false);
   readonly contextVisible = signal(false);
@@ -342,6 +378,8 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     const selectedNeighbors = this.graphDerived().selectedNeighbors;
     const centerId = graph?.centerId ?? null;
 
+    // Spatial cameras project and size their own sprites, even before SVG is ready.
+    const spatial = this.engine() !== 'SVG';
     return buildRenderedGraphNodes({
       nodes: this.graphDerived().filteredNodes,
       positions: this.positions,
@@ -350,8 +388,8 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       selectedNeighbors,
       imagesEnabled: this.imagesEnabled(),
       spatialNodes: !this.isMobileViewport,
-      viewportScale: this.graphViewportReady ? this.graphScale() : 0,
-      fitScale: this.graphNodeFitScale() ?? this.graphScale(),
+      viewportScale: spatial ? 1 : this.graphViewportReady ? this.graphScale() : 0,
+      fitScale: spatial ? 1 : (this.graphNodeFitScale() ?? this.graphScale()),
       compactLabels: this.detailLayout && this.isMobileViewport,
       readableScale:
         this.detailLayout && (graph?.nodes.length ?? 0) <= 12
@@ -369,7 +407,11 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }),
   );
 
-  readonly labelScaleBucket = computed(() => graphLabelScaleBucket(this.graphScale()));
+  readonly labelScaleBucket = computed(() =>
+    graphLabelScaleBucket(
+      this.engine() === 'SVG' ? this.graphScale() : this.spatialPercent() / 100,
+    ),
+  );
   readonly imagePresentation = computed(() => resolveMediaPresentation(this.imageMedia));
   readonly inspectorFocusedNodeIsCenter = computed(() => {
     const derived = this.graphDerived();
@@ -525,6 +567,13 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
   }
 
+  ngOnInit(): void {
+    // Embedded previews, the comparison lab and server rendering keep their static view.
+    if (this.isBrowser && this.slug && this.showControls && !this.overviewMode) {
+      this.engine.set('Spatial Orbit');
+    }
+  }
+
   ngAfterViewInit(): void {
     if (!this.isBrowser) {
       return;
@@ -559,6 +608,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
 
     this.expansionSub?.unsubscribe();
+    this.expansionNotice.set('');
     this.expandingNodeId.set(null);
     this.contextVisible.set(false);
     this.loading.set(true);
@@ -609,6 +659,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       ]);
       this.revealedNodeIds.set(ids);
       this.explorationBatches.set([]);
+      this.expansionNotice.set('');
       this.explorationDepths.set(
         Object.fromEntries([...ids].map((id) => [id, id === loadedState.graph.centerId ? 0 : 1])),
       );
@@ -684,7 +735,17 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.graphSettledFrames = loadedState.graphSettledFrames;
 
     if (!shouldPreserveRuntime) {
+      const restore =
+        this.engine() !== 'SVG' && !this.graphData && this.detailLayout
+          ? loadExplorerState(this.slug)?.graph
+          : null;
       this.focusCurrentEntity(false);
+      if (restore) {
+        this.cancelPendingInitialGraphFocus(true);
+        const id = restore.selectedNodeId;
+        if (id && this.graphDerived().visibleNodeIds.has(id))
+          this.selectNodeWithoutViewportChange(id);
+      }
     }
 
     this.loading.set(false);
@@ -745,7 +806,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       velocities: this.velocities,
       layoutScratch: undefined,
       pointerSession: this.interactions.pointerSession,
-      ambientMotion: this.ambientMotion,
+      ambientMotion: this.ambientMotion && !this.reducedMotion(),
       selectedNodeId: this.selectedNodeId(),
       loopState: {
         graphLayoutActive: this.graphLayoutActive,
@@ -1044,6 +1105,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   resetGraphView(animate = true): void {
+    if (animate) this.scene?.spatial?.reset();
     this.focusCurrentEntity(animate);
   }
 
@@ -1064,6 +1126,8 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   centerSelection(): void {
+    if (this.scene?.spatial && this.selectedNodeId())
+      return this.scene.spatial.focus(this.selectedNodeId()!);
     const graph = this.layoutGraph();
     if (!graph) return;
     const plan = createCenterSelectionPlan({
@@ -1088,7 +1152,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     if (plan) this.applyGraphViewportFocusPlan(plan);
   }
 
-  focusNode(nodeId: string): void {
+  focusNode(nodeId: string, offset?: GraphPoint): void {
     const graph = this.graph();
     if (!graph || !this.graphDerived().nodeMap.has(nodeId)) return;
     const plan = createNodeFocusPlan({
@@ -1099,6 +1163,21 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       createViewportCenteredOnPoint: (point, scale) =>
         this.createViewportCenteredOnPoint(point, scale),
     });
+    if (plan && offset) {
+      const originId = this.contextOriginNode()?.id;
+      if (originId) {
+        const a = this.nodePosition(originId);
+        const b = this.nodePosition(nodeId);
+        const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const scale = this.disableSelectionZoom
+          ? this.currentGraphViewportState().scale
+          : plan.nextViewport.scale;
+        plan.nextViewport =
+          this.createViewportCenteredOnPoint(midpoint, scale) ?? plan.nextViewport;
+      }
+      plan.nextViewport.x += offset.x;
+      plan.nextViewport.y += offset.y;
+    }
     if (plan) this.applyGraphViewportFocusPlan(plan);
   }
 
@@ -1108,6 +1187,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   adjustGraphZoom(factor: number): void {
+    if (this.scene?.spatial) return this.scene.spatial.zoom(factor);
     const rect = this.currentGraphStageRect();
     if (!rect) return;
     const next = createGraphZoomViewport({
@@ -1115,8 +1195,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       factor,
       rect,
     });
-    this.cancelPendingInitialGraphFocus(true);
-    this.camera.clearViewportTarget();
+    this.interruptGraphViewportAutomation();
     this.scheduleGraphViewportUpdate(next);
   }
 
@@ -1140,12 +1219,11 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     event.preventDefault();
     const rect = this.currentGraphStageRect();
     if (!rect) return;
-    this.cancelPendingInitialGraphFocus(true);
-    this.camera.clearViewportTarget();
+    this.interruptGraphViewportAutomation();
     this.scheduleGraphViewportUpdate(
       createGraphWheelViewport({
         currentViewport: this.currentGraphViewportState(),
-        factor: event.deltaY < 0 ? 1.1 : 0.92,
+        factor: graphWheelFactor(event.deltaY, event.deltaMode, rect.height),
         clientX: event.clientX,
         clientY: event.clientY,
         rect,
@@ -1175,7 +1253,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       stage: this.graphStage?.nativeElement,
       currentViewport: this.currentGraphViewportState(),
       cancelInitialFocus: () => this.cancelPendingInitialGraphFocus(true),
-      clearViewportTarget: () => this.camera.clearViewportTarget(),
+      clearViewportTarget: () => this.cancelGraphViewportTarget(),
       clearTooltip: () => this.clearHoverClearTimer(),
     });
     this.markGraphInteractionActive(240);
@@ -1186,7 +1264,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       event,
       stage: this.graphStage?.nativeElement,
       currentViewport: this.currentGraphViewportState(),
-      clearViewportTarget: () => this.camera.clearViewportTarget(),
+      clearViewportTarget: () => this.cancelGraphViewportTarget(),
       setViewport: (viewport) => this.graphViewport.set(viewport),
       scheduleViewport: (viewport) => this.scheduleGraphViewportUpdate(viewport),
       markReady: () => {
@@ -1200,6 +1278,13 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
   }
 
+  private clearCanvasSelection() {
+    this.selectedNodeId.set(null);
+    this.selectedNodeSource = 'center';
+    this.lastNodeActivation = null;
+    this.dismissTooltip();
+  }
+
   onGraphStagePointerUp(event: PointerEvent): void {
     const clickedCanvas = this.interactions.graphStagePointerUp({
       event,
@@ -1207,10 +1292,7 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       persist: () => this.persistExplorerState(),
     });
     if (clickedCanvas) {
-      this.selectedNodeId.set(null);
-      this.selectedNodeSource = 'center';
-      this.lastNodeActivation = null;
-      this.dismissTooltip();
+      this.clearCanvasSelection();
       this.persistExplorerState();
     }
     this.markGraphInteractionActive(120);
@@ -1376,14 +1458,17 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.interruptGraphViewportAutomation();
     this.hoveredNodeId.set(node.id);
     this.hoveredEdgeId.set(null);
-    this.tooltip.set(
-      createNodeHoverTooltip({
+    this.tooltip.set({
+      ...createNodeHoverTooltip({
         event,
         title: node.label,
         type: graphNodeTypeKey(node),
         body: node.metadata?.summary ?? null,
       }),
-    );
+      image: this.scene?.spatial
+        ? this.renderedNodes().find((n) => n.node.id === node.id)?.imageUrl
+        : null,
+    });
   }
 
   onEdgeHover(event: PointerEvent, edge: GraphEdge): void {
@@ -1472,17 +1557,59 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.persistExplorerState();
   }
 
-  showMoreRelationships(): void {
+  readonly expansionNotice = signal('');
+  private readonly pendingNeighbors = computed(() => {
+    const revealed = this.revealedNodeIds();
+    if (!revealed) return new Map<string, Set<string>>();
+    const { eligibleEdges, visibleNodeIds } = this.graphDerived();
+    return availableNeighbors(eligibleEdges, revealed, visibleNodeIds);
+  });
+
+  readonly connectionSteps = computed<ConnectionStep[]>(() => {
     const graph = this.graph();
-    if (graph && this.revealedNodeIds()) {
-      const rootHasMore = explorationNeighbors(graph, graph.centerId).some(
-        (id) => !this.revealedNodeIds()?.has(id),
-      );
-      if (rootHasMore) this.revealConnections(graph.centerId);
-      else {
-        const next = this.nextExplorationNode();
-        if (next) this.expandSelectedNode(next.id);
-      }
+    if (!graph) return [];
+    const { hiddenRelationshipCount, centerNode } = this.graphDerived();
+    const limit = relationshipBatchSize(this.isMobileViewport);
+    if (!this.revealedNodeIds()) {
+      return hiddenRelationshipCount && centerNode
+        ? [
+            {
+              id: centerNode.id,
+              label: centerNode.label,
+              primary: true,
+              count: Math.min(limit, hiddenRelationshipCount),
+            },
+          ]
+        : [];
+    }
+    const steps: ConnectionStep[] = [];
+    const pending = this.pendingNeighbors();
+    for (const { node, imageUrl, typeLabel } of this.renderedNodes()) {
+      if (this.hiddenDepths().has((this.explorationDepths()[node.id] ?? 0) + 1)) continue;
+      const size = pending.get(node.id)?.size ?? 0;
+      if (!size && (this.graphData || !node.slug || this.expandedNodeIds.has(node.id))) continue;
+      const step = {
+        id: node.id,
+        label: node.label,
+        image: imageUrl,
+        typeLabel,
+        primary: node.id === graph.centerId,
+        count: size ? Math.min(size, limit) : null,
+      };
+      if (node.id === this.selectedNodeId()) steps.unshift(step);
+      else if (node.id === graph.centerId)
+        steps.splice(steps[0]?.id === this.selectedNodeId() ? 1 : 0, 0, step);
+      else steps.push(step);
+    }
+    return steps;
+  });
+
+  showMoreRelationships(origin = this.connectionSteps()[0]?.id): void {
+    if (!origin || this.expandingNodeId()) return;
+    this.expansionNotice.set('');
+    if (this.revealedNodeIds()) {
+      if (this.pendingNeighbors().has(origin)) this.revealConnections(origin);
+      else this.expandSelectedNode(origin);
       return;
     }
     const total = this.graphDerived().totalRelationshipCount;
@@ -1498,13 +1625,32 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   showFewerRelationships(): void {
+    if (this.expandingNodeId()) return;
+    this.expansionNotice.set('');
     const visible = this.revealedNodeIds();
     const batches = this.explorationBatches();
     if (visible) {
       const last = batches.at(-1);
       if (!last) return;
-      this.revealedNodeIds.set(new Set([...visible].filter((id) => !last.includes(id))));
+      if (last.fetched) {
+        this.expandedNodeIds.delete(last.origin);
+        this.graph.set(undoExpansion(this.graph()!, last.fetched));
+      }
+      this.revealedNodeIds.set(new Set([...visible].filter((id) => !last.ids.includes(id))));
       this.explorationBatches.set(batches.slice(0, -1));
+      this.explorationDepths.update((depths) => {
+        const remaining = { ...depths };
+        for (const id of last.ids) delete remaining[id];
+        return remaining;
+      });
+      this.hiddenDepths.update(
+        (hidden) => new Set(this.explorationLayers().filter((depth) => hidden.has(depth))),
+      );
+      this.explorationParents.update((parents) => {
+        const remaining = { ...parents };
+        for (const id of last.ids) delete remaining[id];
+        return remaining;
+      });
       this.contextVisible.set(false);
       this.ensureSelectionVisible();
       this.renderTick.update((value) => value + 1);
@@ -1529,67 +1675,6 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       !this.revealedNodeIds() &&
       this.relationshipLimit() > initialRelationshipLimit(total, this.isMobileViewport)
     );
-  }
-
-  relationshipBatchSize(): number {
-    return this.isMobileViewport ? 8 : 12;
-  }
-
-  relationshipProgressLabel(): string {
-    const derived = this.graphDerived();
-    return `${derived.filteredEdges.length} ${this.i18n.t('graph.of')} ${derived.totalRelationshipCount} ${this.i18n.t('graph.relations')}`;
-  }
-
-  private nextExplorationNode() {
-    const graph = this.graph();
-    const visible = this.revealedNodeIds();
-    if (!graph || !visible) return undefined;
-    return graph.nodes.find(
-      (node) =>
-        visible.has(node.id) &&
-        node.id !== graph.centerId &&
-        ((!this.graphData && !this.expandedNodeIds.has(node.id)) ||
-          explorationNeighbors(graph, node.id).some((id) => !visible.has(id))),
-    );
-  }
-
-  hasMoreRelationships(): boolean {
-    const graph = this.graph();
-    const visible = this.revealedNodeIds();
-    return (
-      !!this.nextExplorationNode() ||
-      (graph && visible
-        ? explorationNeighbors(graph, graph.centerId).some(
-            (id) =>
-              !visible.has(id) &&
-              this.entityTypeFilters()[graphNodeTypeKey(this.graphDerived().nodeMap.get(id))] !==
-                false &&
-              graph.edges.some(
-                (edge) =>
-                  ((edge.source === graph.centerId && edge.target === id) ||
-                    (edge.target === graph.centerId && edge.source === id)) &&
-                  this.relationTypeFilters()[edge.relationType] !== false,
-              ),
-          )
-        : this.graphDerived().hiddenRelationshipCount > 0)
-    );
-  }
-
-  relationshipExpansionLabel(): string {
-    return `${this.i18n.t(this.isMobileViewport ? 'graph.moreEntities' : 'graph.addConnections')}${this.isMobileViewport ? ' ' : ' · '}${Math.min(this.graphDerived().hiddenRelationshipCount || 3, this.isMobileViewport ? 3 : this.relationshipBatchSize())}`;
-  }
-
-  relationshipExpansionLayersLabel(): string {
-    const graph = this.graph();
-    if (!graph) {
-      return '';
-    }
-
-    const layers = graph.entityTypes
-      .filter((type) => this.entityTypeFilters()[type] !== false)
-      .map((type) => this.graphDerived().entityTypeMeta[type]?.label ?? type);
-
-    return `${this.i18n.t(layers.length === 1 ? 'graph.activeLayer' : 'graph.activeLayers')}: ${layers.join(' · ')}`;
   }
 
   toggleGraphImages(): void {
@@ -1629,6 +1714,11 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
   exitPanelFullscreen(event: Event): void {
     if (this.inspectorVisible()) {
       this.inspectorVisible.set(false);
+      event.stopPropagation();
+      return;
+    }
+    if (this.contextVisible() && this.selectedNodeId()) {
+      this.contextVisible.set(false);
       event.stopPropagation();
       return;
     }
@@ -1684,20 +1774,18 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       now - this.lastNodeActivation.at <= GraphComponent.NODE_DOUBLE_ACTIVATION_MS;
 
     this.stabilizeGraphLayout();
-    if (this.disableSelectionZoom) {
-      this.selectNodeWithoutViewportChange(nodeId);
-    } else {
-      this.focusNode(nodeId);
-    }
-    this.emitNodeSelection(nodeId);
-    if (
+    const showCard =
       this.detailLayout &&
-      (!this.graphData || this.revealedNodeIds()) &&
-      nodeId !== this.graph()?.centerId
-    ) {
-      this.contextVisible.set(true);
+      (!this.graphData || !!this.revealedNodeIds()) &&
+      nodeId !== this.graph()?.centerId;
+    this.contextVisible.set(showCard);
+    if (showCard || this.disableSelectionZoom) this.selectNodeWithoutViewportChange(nodeId);
+    else this.focusNode(nodeId);
+    if (showCard) {
       this.dismissTooltip();
-    }
+      afterNextRender(() => this.focusBesideCard(nodeId), { injector: this.injector });
+    } else this.scene?.spatial?.focus(nodeId);
+    this.emitNodeSelection(nodeId);
 
     if (this.openNodeOnSelect) {
       this.openNodeEntity(nodeId);
@@ -1714,6 +1802,34 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
 
     this.lastNodeActivation = { nodeId, at: now };
+  }
+
+  private focusBesideCard(nodeId: string): void {
+    if (!this.contextVisible() || this.selectedNodeId() !== nodeId) return;
+    const stage = this.graphStage?.nativeElement;
+    const card = stage?.parentElement?.querySelector<HTMLElement>('.graph-context-panel');
+    if (!stage || !card) return;
+    card.querySelector('.graph-context-body')?.scrollTo(0, 0);
+    const bounds = stage.getBoundingClientRect();
+    const panel = card.getBoundingClientRect();
+    const left = panel.left - bounds.left;
+    const above = panel.top - bounds.top;
+    // Keep the selected node in the free part of the canvas, including on touch screens.
+    const offset = { x: 0, y: 0 };
+    if (left < bounds.width / 2 + 56 && above < bounds.height / 2 + 56) {
+      if (left > above) offset.x = (left - bounds.width) / 2;
+      else offset.y = (above - bounds.height) / 2;
+    }
+    if (this.scene?.spatial) this.scene.spatial.focus(nodeId, offset, this.contextOriginNode()?.id);
+    else {
+      if (this.disableSelectionZoom) {
+        const node = stage
+          .querySelector('[data-node-id="' + CSS.escape(nodeId) + '"]')
+          ?.getBoundingClientRect();
+        if (node && (node.right < panel.left || node.bottom < panel.top)) return;
+      }
+      this.focusNode(nodeId, offset);
+    }
   }
 
   private emitNodeSelection(nodeId: string): void {
@@ -1825,19 +1941,16 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     const node = this.graphDerived().selectedNode;
     const graph = this.graph();
     if (!node || !graph || !this.expandedNodeIds.has(node.id)) return null;
-    return explorationNeighbors(graph, node.id).filter((id) => !this.revealedNodeIds()?.has(id))
-      .length;
+    return this.pendingNeighbors().get(node.id)?.size ?? 0;
   }
 
+  readonly selectedStep = computed(() => {
+    const id = this.graphDerived().selectedNode?.id;
+    return id ? this.connectionSteps().find((step) => step.id === id) : undefined;
+  });
+
   canExpandSelectedNode(): boolean {
-    const node = this.graphDerived().selectedNode;
-    return (
-      !!node &&
-      (!this.graphData || !!this.revealedNodeIds()) &&
-      !this.expandingNodeId() &&
-      (!this.expandedNodeIds.has(node.id) ||
-        explorationNeighbors(this.graph()!, node.id).some((id) => !this.revealedNodeIds()?.has(id)))
-    );
+    return !!this.selectedStep() && !this.expandingNodeId() && !!this.revealedNodeIds();
   }
 
   expandSelectedNode(nodeId?: string): void {
@@ -1853,7 +1966,8 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     }
     if (!node.slug) return;
     this.expansionError.set(false);
-    if (this.expandedNodeIds.has(node.id)) {
+    this.expansionNotice.set('');
+    if (this.expandedNodeIds.has(node.id) || this.pendingNeighbors().has(node.id)) {
       this.revealConnections(node.id);
       return;
     }
@@ -1861,7 +1975,14 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.expansionSub?.unsubscribe();
     this.expansionSub = this.api.graph(node.slug).subscribe({
       next: (response) => {
-        if (this.graph()?.centerId !== original.centerId || response.centerId !== node.id) return;
+        if (this.graph()?.centerId !== original.centerId) return;
+        if (response.centerId !== node.id) {
+          this.expandingNodeId.set(null);
+          this.expansionError.set(true);
+          this.expansionNotice.set('graph.expansionError');
+          return;
+        }
+        const delta = expansionDelta(this.graph()!, response);
         const merged = mergeExplorationGraph(this.graph()!, response);
         this.graph.set(merged);
         this.entityTypeFilters.set(
@@ -1872,51 +1993,42 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
         );
         this.expandedNodeIds.add(node.id);
         this.expandingNodeId.set(null);
-        const previousCount = this.revealedNodeIds()?.size;
-        this.revealConnections(node.id);
-        if (
-          nodeId &&
-          this.revealedNodeIds()?.size === previousCount &&
-          this.nextExplorationNode()
-        ) {
-          this.showMoreRelationships();
-        }
+        this.revealConnections(node.id, delta);
       },
       error: () => {
         this.expandingNodeId.set(null);
         this.expansionError.set(true);
-        this.contextVisible.set(true);
+        this.expansionNotice.set('graph.expansionError');
+        if (!nodeId) this.contextVisible.set(true);
       },
     });
   }
 
-  private revealConnections(parentId: string): void {
+  private revealConnections(parentId: string, fetched?: ExplorationBatch['fetched']): void {
     const graph = this.graph();
     const visible = this.revealedNodeIds();
     if (!graph || !visible) return;
-    const ids = explorationNeighbors(graph, parentId)
-      .filter((id) => {
-        const node = graph.nodes.find((node) => node.id === id);
-        return (
-          !visible.has(id) &&
-          node &&
-          this.entityTypeFilters()[graphNodeTypeKey(node)] !== false &&
-          graph.edges.some(
-            (edge) =>
-              ((edge.source === parentId && edge.target === id) ||
-                (edge.target === parentId && edge.source === id)) &&
-              this.relationTypeFilters()[edge.relationType] !== false,
-          )
-        );
-      })
-      .slice(0, this.isMobileViewport ? 3 : 12);
-    if (!ids.length) return;
+    const candidates = this.pendingNeighbors().get(parentId);
+    const ids = candidates
+      ? [...candidates].slice(0, relationshipBatchSize(this.isMobileViewport))
+      : [];
+    if (!ids.length) {
+      const connected =
+        fetched && this.graphDerived().filteredEdges.some((edge) => fetched.edges.has(edge.id));
+      if (connected)
+        this.explorationBatches.update((batches) => [
+          ...batches,
+          { origin: parentId, ids, fetched },
+        ]);
+      this.expansionNotice.set(connected ? 'graph.connectedExisting' : 'graph.noNewConnections');
+      return;
+    }
     this.cancelPendingInitialGraphFocus(true);
     this.stabilizeGraphLayout();
     const parent = this.positions[parentId] ?? { x: 0, y: 0 };
     this.positions = placeExplorationNodes(ids, parent, this.positions, visible);
     this.revealedNodeIds.set(new Set([...visible, ...ids]));
-    this.explorationBatches.update((batches) => [...batches, ids]);
+    this.explorationBatches.update((batches) => [...batches, { origin: parentId, ids, fetched }]);
     this.arrivalNodeIds.set(new Set(ids));
     this.explorationDepths.update((depths) => ({
       ...depths,
@@ -1926,7 +2038,6 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       ...parents,
       ...Object.fromEntries(ids.map((id) => [id, parentId])),
     }));
-    this.hiddenDepths.set(new Set());
     this.renderTick.update((value) => value + 1);
     const points = [parent, ...ids.map((id) => this.positions[id])];
     const point = {
@@ -2016,7 +2127,15 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   private applyGraphViewportFocusPlan(plan: GraphViewportFocusPlan): void {
     this.camera.applyFocusPlan({
-      plan,
+      plan:
+        plan.animate && this.reducedMotion()
+          ? {
+              ...plan,
+              animate: false,
+              shouldClearViewportTarget: true,
+              shouldMarkGraphViewportReady: true,
+            }
+          : plan,
       setSelectedNodeSource: () => {
         this.selectedNodeSource = plan.selectedNodeSource;
       },
@@ -2034,6 +2153,10 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
       startAnimation: (next, config) => this.startGraphViewportAnimation(next, config),
       persist: () => this.persistExplorerState(),
     });
+  }
+
+  private reducedMotion(): boolean {
+    return this.isBrowser && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   private startGraphViewportAnimation(
@@ -2110,7 +2233,14 @@ export class GraphComponent implements OnChanges, AfterViewInit, OnDestroy {
     this.interruptGraphViewportAutomation();
     this.hoveredNodeId.set(null);
     this.hoveredEdgeId.set(edge.id);
-    this.tooltip.set(createEdgeHoverTooltip(event, edge));
+    const tooltip = createEdgeHoverTooltip(event, edge);
+    if (this.scene?.spatial) {
+      const nodes = this.graphDerived().nodeMap;
+      tooltip.subtitle = [nodes.get(edge.source)?.label, nodes.get(edge.target)?.label].join(
+        edge.directed ? ' → ' : ' ↔ ',
+      );
+    }
+    this.tooltip.set(tooltip);
   }
 
   private scheduleGraphViewportUpdate(next: GraphViewport): void {

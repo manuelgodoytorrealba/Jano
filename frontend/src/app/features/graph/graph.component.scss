@@ -117,68 +117,6 @@
   contain: layout paint style;
 }
 
-.graph-progressive-disclosure {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.7rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: rgba(231, 237, 245, 0.68);
-  font-size: 0.72rem;
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.7rem;
-  }
-
-  &__layer {
-    color: rgba(231, 237, 245, 0.88);
-  }
-
-  button {
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    padding: 0.34rem 0.66rem;
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(241, 246, 255, 0.9);
-    font: inherit;
-    cursor: pointer;
-    transition:
-      border-color 160ms ease,
-      background 160ms ease,
-      color 160ms ease,
-      transform 160ms ease;
-  }
-
-  button:hover {
-    border-color: rgba(255, 255, 255, 0.28);
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    transform: translateY(-1px);
-  }
-
-  button:focus-visible {
-    outline: 2px solid #c9dcff;
-    outline-offset: 2px;
-  }
-
-  &__button--primary {
-    border-color: rgba(201, 220, 255, 0.42);
-    background: rgba(125, 163, 224, 0.14);
-    color: #d9e7ff;
-
-    &:hover {
-      border-color: rgba(201, 220, 255, 0.72);
-      background: rgba(125, 163, 224, 0.24);
-    }
-  }
-}
-
 .explorer-image-pane {
   display: flex;
   padding: 8px;
@@ -1153,7 +1091,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .explorer-shell--focused.explorer-shell--mode-image,
   .explorer-shell--focused.explorer-shell--mode-graph {
     width: 100%;
@@ -1482,16 +1420,6 @@
   top: calc(var(--graph-controls-inset) + 52px);
   right: var(--graph-controls-inset);
 }
-.graph-progressive-disclosure {
-  border: 0;
-  padding: 0;
-  flex-wrap: wrap;
-  font-size: 0.8rem;
-}
-.graph-progressive-disclosure button {
-  min-height: 44px;
-  border-radius: 10px;
-}
 .explorer-graph-pane .stage-focus-toggle {
   top: var(--graph-controls-inset, 12px);
   right: var(--graph-controls-inset, 12px);
@@ -1523,18 +1451,6 @@
   --workspace-images-active-border: #79bea5;
   --workspace-accent-weight: 100%;
   color: var(--workspace-ink);
-
-  .graph-progressive-disclosure {
-    color: var(--workspace-muted);
-  }
-  .graph-progressive-disclosure button {
-    color: var(--workspace-ink);
-    background: var(--workspace-control);
-    border-color: var(--workspace-border);
-  }
-  .graph-progressive-disclosure button:hover {
-    background: var(--workspace-hover);
-  }
 
   .explorer-image-pane,
   .explorer-graph-pane,
@@ -1600,7 +1516,7 @@
   border-color: var(--workspace-surface);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .explorer-shell--focused.explorer-shell--mode-graph .explorer-graph-pane {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
@@ -1613,47 +1529,6 @@
     z-index: 7;
   }
 }
-.graph-progressive-disclosure__button svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-}
-
-@media (max-width: 760px) {
-  .graph-progressive-disclosure {
-    width: 100%;
-    > span:not(.sr-only) {
-      display: none;
-    }
-    align-items: center;
-    gap: 0;
-  }
-  .graph-progressive-disclosure__actions {
-    flex: 1;
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-  .graph-progressive-disclosure__button {
-    white-space: nowrap;
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 0 6px;
-    min-height: 44px;
-    font-size: 12px;
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-  }
-}
-
 .explorer-graph-pane.explorer-graph-pane--without-controls {
   grid-template-rows: minmax(0, 1fr);
 }

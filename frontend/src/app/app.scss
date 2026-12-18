@@ -332,7 +332,7 @@ body.jano-artwork-route-graph .explorer-graph-pane {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .app-shell--detail {
     background: var(--color-reading-surface);
   }

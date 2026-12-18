@@ -1,3 +1,4 @@
+export type GraphEngine = 'SVG' | 'Spatial Orbit';
 import { GraphEdgeDto, GraphNodeDto } from '../../core/api/graph.models';
 import { GraphPoint } from './graph-primitives';
 
@@ -75,6 +76,7 @@ export interface GraphTooltip {
   y: number;
   title: string;
   subtitle: string;
+  image?: string | null;
   body?: string | null;
 }
 

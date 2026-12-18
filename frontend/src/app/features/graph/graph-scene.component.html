@@ -1,4 +1,5 @@
-<svg class="graph-svg" preserveAspectRatio="xMidYMid meet">
+<div #spatialHost class="spatial-host" [hidden]="engine === 'SVG'"></div>
+<svg *appGraphSvgActive="engine === 'SVG'" class="graph-svg" preserveAspectRatio="xMidYMid meet">
   <defs>
     <radialGradient id="graph-depth-vignette" cx="50%" cy="46%" r="70%">
       <stop offset="0%" stop-color="#16222e" stop-opacity="0" />
@@ -223,9 +224,10 @@
   </g>
 </svg>
 
-@if (tooltip) {
+@if (tooltip || engine !== 'SVG') {
   <div
-    class="graph-tooltip"
+    [hidden]="!tooltip"
+    [class.graph-tooltip]="!!tooltip"
     [appGraphTooltipPosition]="tooltip"
     [tooltipAnchorId]="tooltipAnchorId"
     [tooltipCamera]="viewportTransform"
@@ -236,17 +238,30 @@
     (focusout)="clearHover.emit()"
     tabindex="0"
     role="region"
-    [attr.aria-label]="tooltip.title"
-    (pointerleave)="clearHover.emit()"
+    [attr.aria-live]="engine === 'SVG' ? null : 'polite'"
+    [attr.aria-label]="tooltip?.title"
+    (pointerleave)="$event.pointerType !== 'touch' && clearHover.emit()"
     (pointerdown)="$event.stopPropagation()"
     (wheel)="$event.stopPropagation()"
   >
-    <div class="graph-tooltip__title">{{ tooltip.title }}</div>
-    @if (tooltip.subtitle) {
-      <div class="graph-tooltip__subtitle">{{ tooltip.subtitle }}</div>
+    @if (engine !== 'SVG') {
+      @let photo = tooltip?.image;
+      <img
+        class="graph-tooltip__image"
+        [hidden]="!photo || failedImages().has(photo)"
+        [attr.src]="photo || null"
+        alt=""
+        (error)="photo && imageFailed(photo)"
+      />
     }
-    @if (tooltip.body) {
-      <div class="graph-tooltip__body">{{ tooltip.body }}</div>
+    @if (tooltip) {
+      <div class="graph-tooltip__title">{{ tooltip.title }}</div>
+      @if (tooltip.subtitle) {
+        <div class="graph-tooltip__subtitle">{{ tooltip.subtitle }}</div>
+      }
+      @if (tooltip.body) {
+        <div class="graph-tooltip__body">{{ tooltip.body }}</div>
+      }
     }
   </div>
 }

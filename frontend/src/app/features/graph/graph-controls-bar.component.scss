@@ -15,6 +15,9 @@
   padding-right: calc(var(--graph-controls-inset, 12px) + 54px);
 }
 .graph-panel-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
   color: var(--color-text-muted);
   font-size: 0.8rem;
 }
@@ -170,7 +173,8 @@ button svg {
   inset: 0 0 auto;
   z-index: 4;
   pointer-events: none;
-  button {
+  button,
+  select {
     pointer-events: auto;
   }
 }
@@ -252,5 +256,45 @@ button svg {
   }
   button:focus-visible {
     outline-color: currentColor;
+  }
+}
+.graph-footer {
+  container-type: inline-size;
+}
+.graph-footer__progress {
+  flex: 1;
+  max-width: 360px;
+}
+.graph-footer .surface-controls {
+  flex-shrink: 0;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--workspace-border, var(--color-border-strong));
+  border-radius: 11px;
+  background: var(--workspace-control, var(--color-surface-solid));
+  .surface-control {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border-radius: 8px;
+    &:hover {
+      background: color-mix(in srgb, currentColor 9%, transparent);
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .graph-scale {
+    min-width: 46px;
+  }
+}
+@media (max-width: 760px) {
+  .graph-footer .surface-controls .surface-control {
+    min-width: 40px;
+    height: 40px;
   }
 }

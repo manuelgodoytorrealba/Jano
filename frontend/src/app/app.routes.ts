@@ -1,9 +1,11 @@
+import { labRoutes } from './lab.routes';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
 import { guestGuard } from './core/auth/guest.guard';
 
 export const routes: Routes = [
+  ...labRoutes,
   {
     path: '',
     redirectTo: 'home',
