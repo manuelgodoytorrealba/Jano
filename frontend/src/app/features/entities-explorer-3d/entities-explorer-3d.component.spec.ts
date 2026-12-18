@@ -31,6 +31,28 @@ describe('explorer page boundaries', () => {
     expect(dragged.defaultPrevented).toBe(true);
     expect(open).not.toHaveBeenCalled();
   });
+  it('moves once per vertical touch swipe and keeps the card closed', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: I18nService, useValue: { t: (key: string) => key } }],
+    });
+    const component = TestBed.runInInjectionContext(() => new EntitiesExplorer3dComponent({}));
+    component.items = [{ slug: 'first' }, { slug: 'last' }] as typeof component.items;
+    const indices: number[] = [];
+    component.activeIndexChange.subscribe((index) => indices.push(index));
+    const touch = (clientY: number) =>
+      ({ pointerType: 'touch', isPrimary: true, clientX: 100, clientY, button: 0 }) as PointerEvent;
+    component['onPointerDown'](touch(300));
+    component['onPointerMove'](touch(280));
+    expect(indices).toEqual([]);
+    component['onPointerMove'](touch(220));
+    component['onPointerMove'](touch(100));
+    component['onPointerUp'](touch(100));
+    expect(indices).toEqual([1]);
+    const click = new MouseEvent('click', { cancelable: true });
+    component.onEntityLinkClick(click);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
   it('requests the next page instead of wrapping to the first card', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: I18nService, useValue: { t: (key: string) => key } }],

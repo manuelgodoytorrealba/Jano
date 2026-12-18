@@ -39,6 +39,13 @@
   opacity: 0.4;
 }
 
+.explorer3d:not(.is-info-open) {
+  .explorer3d__canvas,
+  .explorer3d__active-link {
+    touch-action: pinch-zoom;
+  }
+}
+
 /* 🔥 CURSOR FIX DEFINITIVO (Linux safe) */
 .explorer3d__canvas {
   position: relative;

@@ -83,6 +83,8 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
 
   private isDragging = false;
   private dragStartX = 0;
+  private dragStartY = 0;
+  private swipeHandled = false;
   private dragAccumulatedX = 0;
   private dragMoved = false;
   private wheelIntent = 0;
@@ -341,6 +343,7 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
       canvas.addEventListener('pointerdown', this.onPointerDown);
       canvas.addEventListener('pointermove', this.onPointerMove);
       canvas.addEventListener('pointerup', this.onPointerUp);
+      canvas.addEventListener('pointercancel', this.onPointerCancel);
       canvas.addEventListener('pointerleave', this.onPointerLeave);
       canvas.addEventListener('wheel', this.onWheel as EventListener, {
         passive: false,
@@ -356,6 +359,7 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('pointerup', this.onPointerUp);
+    canvas.removeEventListener('pointercancel', this.onPointerCancel);
     canvas.removeEventListener('pointerleave', this.onPointerLeave);
     canvas.removeEventListener('wheel', this.onWheel as EventListener);
     this.canvasInteractionsAttached = false;
@@ -572,6 +576,7 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
   }
 
   private onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'touch' && !event.isPrimary) return;
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
     if (
@@ -591,6 +596,8 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
     this.activateExplorerFocus('pointer');
     this.isDragging = true;
     this.dragMoved = false;
+    this.swipeHandled = false;
+    this.dragStartY = event.clientY;
     this.dragStartX = event.clientX;
     this.dragAccumulatedX = 0;
     this.scene.setDragging(true);
@@ -599,6 +606,19 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
   private onPointerMove = (event: PointerEvent) => {
     if (this.infoOpen || this.isEntryInteractionLocked()) {
       this.cancelCanvasInteraction();
+      return;
+    }
+
+    if (event.pointerType === 'touch') {
+      if (!event.isPrimary || !this.isDragging || this.swipeHandled) return;
+      const dx = event.clientX - this.dragStartX;
+      const dy = event.clientY - this.dragStartY;
+      const travel = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (Math.abs(travel) >= 10) this.dragMoved = true;
+      if (Math.abs(travel) >= 42) {
+        this.swipeHandled = true;
+        this.moveByDirection(travel < 0 ? 1 : -1);
+      }
       return;
     }
 
@@ -620,7 +640,10 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
     }
   };
 
+  private onPointerCancel = () => this.cancelCanvasInteraction();
+
   private onPointerUp = (event: PointerEvent) => {
+    if (event.pointerType === 'touch' && !event.isPrimary) return;
     if (this.infoOpen || this.isEntryInteractionLocked()) {
       this.cancelCanvasInteraction();
       return;
