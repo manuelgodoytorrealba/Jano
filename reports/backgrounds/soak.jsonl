@@ -1,0 +1,10 @@
+{"tag":"classic","usedSize":9036608,"draws":0,"loss":0,"ms":271,"canvas":0}
+{"tag":"cycle 4","usedSize":9766236,"draws":17,"loss":0,"ms":1359.9000000059605,"canvas":0}
+{"tag":"cycle 8","usedSize":9992620,"draws":32,"loss":0,"ms":2256.5,"canvas":0}
+{"tag":"cycle 12","usedSize":10158788,"draws":47,"loss":0,"ms":3178.4000000059605,"canvas":0}
+{"tag":"start","usedSize":10190432,"draws":76,"loss":0,"ms":4440,"canvas":1}
+{"tag":"active 1","usedSize":10309352,"draws":436,"loss":0,"ms":19457.5,"canvas":1}
+{"tag":"active 2","usedSize":10353564,"draws":797,"loss":0,"ms":34471.30000001192,"canvas":1}
+{"tag":"active 3","usedSize":10368128,"draws":1157,"loss":0,"ms":49491.70000001788,"canvas":1}
+{"tag":"active 4","usedSize":10374032,"draws":1517,"loss":0,"ms":64505.5,"canvas":1}
+{"tag":"end","usedSize":10360084,"draws":1519,"loss":0,"ms":65049.5,"canvas":0}

@@ -1,0 +1,9 @@
+{"model":"Classic","load":175.59999999403954,"ssr":53.29999998211861,"canvases":0,"draws":[0,2628],"duration":3000.199999988079,"fps":48.66342243869746,"p95":22.099999994039536}
+{"hydration":"Angular hydrated 10 component(s) and 589 node(s), 0 component(s) were skipped. Learn more at https://v21.angular.dev/gui"}
+{"model":"Flow","load":99.39999997615814,"ssr":49.79999998211861,"canvases":1,"draws":[46,2772],"duration":3001,"fps":51.31622792402533,"p95":20.80000001192093}
+{"hydration":"Angular hydrated 10 component(s) and 586 node(s), 0 component(s) were skipped. Learn more at https://v21.angular.dev/gui"}
+{"model":"Classic","load":91.19999998807907,"ssr":40,"canvases":0,"draws":[0,2898],"duration":3012.800000011921,"fps":53.43866170982573,"p95":19.900000005960464}
+{"hydration":"Angular hydrated 10 component(s) and 589 node(s), 0 component(s) were skipped. Learn more at https://v21.angular.dev/gui"}
+{"model":"Flow","load":103.30000001192093,"ssr":44.60000002384186,"canvases":1,"draws":[45,2754],"duration":3003.5,"fps":50.94056933577493,"p95":21.19999998807907}
+{"hydration":"Angular hydrated 10 component(s) and 586 node(s), 0 component(s) were skipped. Learn more at https://v21.angular.dev/gui"}
+{"errors":[]}

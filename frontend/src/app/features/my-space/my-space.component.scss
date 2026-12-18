@@ -1085,7 +1085,7 @@
   }
 }
 
-:host-context([data-theme='light']) {
+:host-context([data-theme='light'] .app-shell:not(.app-shell--custom)) {
   .space-hero__copy h1 {
     color: rgba(247, 244, 240, 0.96);
     text-shadow: 0 2px 22px rgba(0, 0, 0, 0.24);
@@ -1097,5 +1097,32 @@
 
   .space-hero .space-muted {
     color: rgba(242, 241, 238, 0.7);
+  }
+}
+
+:host-context([data-theme='light'] .app-shell--custom) {
+  .space-tabs,
+  .saved-search,
+  .saved-select,
+  .saved-view-switch,
+  .collection-search,
+  .collection-select,
+  .collection-view-switch {
+    background: var(--color-reading-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-muted);
+
+    input,
+    select,
+    button,
+    span {
+      color: var(--color-text);
+    }
+    input::placeholder {
+      color: var(--color-text-muted);
+    }
+    button.is-active {
+      background: var(--color-surface-solid);
+    }
   }
 }

@@ -1762,3 +1762,8 @@
     display: none;
   }
 }
+
+:host-context([data-theme='light'] .app-shell--custom) .app-chrome__account-trigger {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}

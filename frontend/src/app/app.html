@@ -7,11 +7,18 @@
 <ng-template #appLayout>
   <div
     class="app-shell"
+    [class.app-shell--custom]="hasCustomBackground()"
+    [class.app-shell--photo]="hasCustomBackground() && appearance.background().model === 'Classic'"
     [class.app-shell--immersive]="isImmersiveRoute()"
     [class.app-shell--entities]="isEntitiesRoute()"
     [class.app-shell--detail]="isPublicDetailRoute()"
     [style.--app-background-image]="backgroundImageStyle()"
   >
+    @if (hasCustomBackground() && appearance.background().model !== 'Classic') {
+      @defer (on immediate) {
+        <app-ambient style="position: fixed; z-index: 0" [config]="appearance.background()" />
+      }
+    }
     <app-app-chrome />
 
     <main

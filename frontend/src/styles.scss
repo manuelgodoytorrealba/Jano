@@ -28,3 +28,37 @@ body.app-stage-immersive .app-shell__content {
     padding-top: calc(var(--app-safe-top) + 12px);
   }
 }
+
+// Keep the existing text measure when the detail page has a moving or photographic backdrop.
+.app-shell--detail.app-shell--custom {
+  --detail-paper: color-mix(in srgb, var(--color-reading-surface) 94%, transparent);
+
+  .publication .publication__back {
+    background: var(--detail-paper);
+    border-radius: var(--radius-md);
+    padding-inline: 10px;
+    margin-bottom: 16px;
+  }
+
+  .publication .teaser .ds-btn {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .publication app-publication-access .teaser > div {
+    background: var(--detail-paper);
+    border-radius: 8px;
+    box-shadow: 0 0 0 8px var(--detail-paper);
+  }
+
+  @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+    .entity-detail .entity-context,
+    .entity-mobile-media,
+    .publication .publication__context,
+    .publication .publication__information {
+      background: var(--detail-paper);
+      border-radius: 10px;
+      box-shadow: 0 0 0 8px var(--detail-paper);
+    }
+  }
+}

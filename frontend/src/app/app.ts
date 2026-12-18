@@ -1,3 +1,6 @@
+import { supportsBackground } from './core/background';
+import { backgroundsEnabled } from './lab.routes';
+import { LayerComponent } from './background/layer.component';
 import { PortraitGuardComponent } from './shared/ui/portrait-guard.component';
 import { VisualSearchInputComponent } from './shared/discovery/visual-search-input.component';
 import { DOCUMENT } from '@angular/common';
@@ -22,6 +25,7 @@ import { NavigationMemoryService } from './core/navigation-memory.service';
 @Component({
   selector: 'app-root',
   imports: [
+    LayerComponent,
     CommonModule,
     RouterOutlet,
     AppChromeComponent,
@@ -34,7 +38,8 @@ import { NavigationMemoryService } from './core/navigation-memory.service';
 export class App {
   protected readonly navigationMemory = inject(NavigationMemoryService);
   private readonly router = inject(Router);
-  private readonly appearance = inject(AppAppearanceService);
+  readonly backgroundsEnabled = backgroundsEnabled;
+  readonly appearance = inject(AppAppearanceService);
   protected readonly artworkTransition = inject(EntityRouteArtworkTransitionService);
   private readonly viewport = inject(ViewportService);
   private readonly document = inject(DOCUMENT);
@@ -87,6 +92,15 @@ export class App {
       const themeColor = isMobile ? (isDetail ? detailColor : '#19231d') : '#0a0a0a';
       this.setThemeColor(themeColor);
     });
+  }
+
+  hasCustomBackground() {
+    return (
+      this.backgroundsEnabled &&
+      supportsBackground(this.routeUrl()) &&
+      (this.appearance.background().model !== 'Classic' ||
+        !!this.appearance.personalBackgroundImageUrl())
+    );
   }
 
   isImmersiveRoute(): boolean {

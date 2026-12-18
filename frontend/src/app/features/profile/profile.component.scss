@@ -251,3 +251,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+:host-context([data-theme='light'] .app-shell--custom) {
+  .profile-surface {
+    background: var(--color-surface-strong);
+  }
+  .profile-name-row h1,
+  .profile-button:not(.profile-button--primary),
+  .profile-account h2,
+  .profile-account__facts dd,
+  .profile-name-field input,
+  .profile-label {
+    color: var(--color-text);
+  }
+}

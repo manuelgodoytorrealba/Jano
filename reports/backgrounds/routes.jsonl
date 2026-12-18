@@ -1,0 +1,5 @@
+{"model":"Classic","load":172.80000001192093,"ssr":50.80000001192093,"canvases":0,"draws":[0,2844],"duration":3001.4000000059605,"fps":52.64210035306398,"p95":20.700000017881393}
+{"hydration":"Angular hydrated 10 component(s) and 589 node(s), 0 component(s) were skipped. Learn more at https://v21.angular.dev/gui"}
+{"changes":[["Sphere",31.5,true],["Attractor",31.299999982118607,true],["Terrain",31.099999994039536,true],["Vortex",31.399999976158142,true],["Torus",31,true],["Cambiar tema",31.5,true],["Cambiar tema",33.69999998807907,true],["Flow",30.900000005960464,true]]}
+{"model":"Flow","load":114.2999999821186,"ssr":60.89999997615814,"canvases":1,"draws":[70,2646],"duration":3013.9000000059605,"fps":48.77401373625843,"p95":22.299999982118607}
+{"errors":[]}

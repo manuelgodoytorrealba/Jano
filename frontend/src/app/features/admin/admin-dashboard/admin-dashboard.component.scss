@@ -1247,3 +1247,7 @@
 .workspace-research-row:hover {
   background: var(--workspace-control-hover);
 }
+
+:host-context(.app-shell--custom) .workspace-graph__canvas {
+  background: var(--color-bg);
+}

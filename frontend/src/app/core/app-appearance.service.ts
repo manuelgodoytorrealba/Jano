@@ -1,4 +1,8 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { classic, parseBackground, type Background } from './background';
+import { backgroundsEnabled } from '../lab.routes';
+import { AuthService } from './auth/auth.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { afterNextRender, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { catchError, of, tap } from 'rxjs';
 import { AppSettingsApi } from './api/app-settings.api';
 
@@ -9,7 +13,10 @@ export type AppResolvedTheme = 'dark' | 'light';
 export class AppAppearanceService {
   private readonly api = inject(AppSettingsApi);
   private readonly themeStorageKey = 'jano.theme';
-  private readonly personalBackgroundStorageKey = 'jano.personal-background';
+  private readonly legacyImageKey = 'jano.personal-background';
+  private get personalBackgroundStorageKey() {
+    return backgroundsEnabled ? this.backgroundKey + '.image' : this.legacyImageKey;
+  }
   private personalBackgroundObjectUrl: string | null = null;
   private readonly systemThemeQuery =
     typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: light)') : null;
@@ -21,9 +28,44 @@ export class AppAppearanceService {
   readonly themePreference = signal<AppThemePreference>(this.readStoredThemePreference());
   readonly resolvedTheme = signal<AppResolvedTheme>(this.resolveTheme(this.themePreference()));
 
+  readonly background = signal(classic);
+  private backgroundKey = 'jano.background.guest';
+
+  saveBackground(value: Background): boolean {
+    const next = parseBackground(value);
+    this.background.set(next);
+    try {
+      localStorage.setItem(this.backgroundKey, JSON.stringify(next));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   constructor() {
+    if (backgroundsEnabled) {
+      const auth = inject(AuthService, { optional: true });
+      const destroy = inject(DestroyRef);
+      afterNextRender(() => {
+        auth?.user$.pipe(takeUntilDestroyed(destroy)).subscribe((user) => {
+          this.revokePersonalBackgroundObjectUrl();
+          this.personalBackgroundImageUrl.set(null);
+          this.backgroundKey = user ? 'jano.background.user.' + user.id : 'jano.background.guest';
+          void this.restorePersonalBackground().catch(() =>
+            this.backgroundLoadError.set('IndexedDB unavailable'),
+          );
+          try {
+            this.background.set(
+              parseBackground(JSON.parse(localStorage.getItem(this.backgroundKey) ?? 'null')),
+            );
+          } catch {
+            this.background.set(classic);
+          }
+        });
+      });
+    }
     this.applyResolvedTheme();
-    void this.restorePersonalBackground();
+    if (!backgroundsEnabled) void this.restorePersonalBackground();
     this.systemThemeQuery?.addEventListener('change', () => {
       if (this.themePreference() === 'system') {
         this.applyResolvedTheme();
@@ -94,12 +136,16 @@ export class AppAppearanceService {
       return;
     }
 
-    await this.persistPersonalBackground(file);
+    const key = this.personalBackgroundStorageKey;
+    await this.writePersonalBackgroundRecord(file, key);
+    if (key !== this.personalBackgroundStorageKey) return;
     await this.restorePersonalBackground();
   }
 
   async clearPersonalBackground(): Promise<void> {
-    await this.deletePersonalBackgroundRecord();
+    const key = this.personalBackgroundStorageKey;
+    await this.writePersonalBackgroundRecord(null, key);
+    if (key !== this.personalBackgroundStorageKey) return;
     this.revokePersonalBackgroundObjectUrl();
     this.personalBackgroundImageUrl.set(null);
   }
@@ -113,7 +159,14 @@ export class AppAppearanceService {
       return;
     }
 
-    const record = await this.readPersonalBackgroundRecord();
+    const key = this.personalBackgroundStorageKey;
+    const saved = await this.readPersonalBackgroundRecord(key);
+    // Older versions kept one browser-wide image. An explicit removal must not revive it.
+    const record =
+      saved === undefined && backgroundsEnabled
+        ? await this.readPersonalBackgroundRecord(this.legacyImageKey)
+        : saved;
+    if (key !== this.personalBackgroundStorageKey) return;
     if (!record) {
       this.revokePersonalBackgroundObjectUrl();
       this.personalBackgroundImageUrl.set(null);
@@ -124,10 +177,6 @@ export class AppAppearanceService {
     this.revokePersonalBackgroundObjectUrl();
     this.personalBackgroundObjectUrl = objectUrl;
     this.personalBackgroundImageUrl.set(objectUrl);
-  }
-
-  private async persistPersonalBackground(file: File): Promise<void> {
-    await this.writePersonalBackgroundRecord(file);
   }
 
   private revokePersonalBackgroundObjectUrl(): void {
@@ -150,7 +199,7 @@ export class AppAppearanceService {
     });
   }
 
-  private async readPersonalBackgroundRecord(): Promise<Blob | null> {
+  private async readPersonalBackgroundRecord(key: string): Promise<Blob | null | undefined> {
     if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
       return null;
     }
@@ -160,9 +209,9 @@ export class AppAppearanceService {
       return await new Promise((resolve, reject) => {
         const tx = db.transaction('settings', 'readonly');
         const store = tx.objectStore('settings');
-        const request = store.get(this.personalBackgroundStorageKey);
+        const request = store.get(key);
 
-        request.onsuccess = () => resolve((request.result as Blob | undefined) ?? null);
+        request.onsuccess = () => resolve(request.result);
         request.onerror = () =>
           reject(request.error ?? new Error('Could not read personal background'));
       });
@@ -171,9 +220,9 @@ export class AppAppearanceService {
     }
   }
 
-  private async writePersonalBackgroundRecord(file: File): Promise<void> {
+  private async writePersonalBackgroundRecord(file: File | null, key: string): Promise<void> {
     if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
-      return;
+      throw new Error('IndexedDB unavailable');
     }
 
     const db = await this.openBackgroundDb();
@@ -181,28 +230,10 @@ export class AppAppearanceService {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction('settings', 'readwrite');
         const store = tx.objectStore('settings');
-        store.put(file, this.personalBackgroundStorageKey);
+        if (file || backgroundsEnabled) store.put(file, key);
+        else store.delete(key);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error ?? new Error('Could not save personal background'));
-      });
-    } finally {
-      db.close();
-    }
-  }
-
-  private async deletePersonalBackgroundRecord(): Promise<void> {
-    if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
-      return;
-    }
-
-    const db = await this.openBackgroundDb();
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('settings', 'readwrite');
-        const store = tx.objectStore('settings');
-        store.delete(this.personalBackgroundStorageKey);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error ?? new Error('Could not delete personal background'));
       });
     } finally {
       db.close();

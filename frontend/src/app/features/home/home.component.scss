@@ -388,3 +388,12 @@
     font: inherit;
   }
 }
+
+:host-context(.app-shell--custom) {
+  .archive-page {
+    background: transparent;
+  }
+  .archive-page__background {
+    display: none;
+  }
+}

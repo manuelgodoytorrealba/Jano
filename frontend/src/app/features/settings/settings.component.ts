@@ -1,3 +1,5 @@
+import { backgroundsEnabled } from '../../lab.routes';
+import { BackgroundEditor } from '../../background/editor.component';
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -10,12 +12,13 @@ import { I18nService, type AppLocale } from '../../core/i18n/i18n.service';
   standalone: true,
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AsyncPipe, RouterLink],
+  imports: [BackgroundEditor, AsyncPipe, RouterLink],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnDestroy {
   readonly auth = inject(AuthService);
+  readonly backgroundsEnabled = backgroundsEnabled;
   readonly appearance = inject(AppAppearanceService);
   readonly i18n = inject(I18nService);
   private readonly settingsApi = inject(AppSettingsApi);

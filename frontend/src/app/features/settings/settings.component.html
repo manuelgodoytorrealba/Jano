@@ -4,16 +4,97 @@
       <div class="settings-hero__copy">
         <span class="settings-eyebrow">{{ i18n.t('settings.eyebrow') }}</span>
         <h1>{{ i18n.t('settings.title') }}</h1>
-        <p class="settings-muted">
-          {{ i18n.t('settings.intro') }}
-        </p>
+      </div>
+    </section>
+
+    <section class="settings-surface settings-surface--appearance">
+      <div class="settings-section-head">
+        <div>
+          <h2>{{ i18n.t('settings.appearance.title') }}</h2>
+          <p class="settings-muted">{{ i18n.t('settings.appearance.description') }}</p>
+        </div>
+        <div
+          class="settings-theme-toggle"
+          role="radiogroup"
+          aria-label="{{ i18n.t('settings.appearance.title') }}"
+        >
+          <button
+            type="button"
+            class="settings-theme-option"
+            [class.is-active]="appearance.themePreference() === 'system'"
+            [attr.aria-checked]="appearance.themePreference() === 'system'"
+            role="radio"
+            (click)="setThemePreference('system')"
+          >
+            {{ i18n.t('settings.theme.system') }}
+          </button>
+          <button
+            type="button"
+            class="settings-theme-option"
+            [class.is-active]="appearance.themePreference() === 'dark'"
+            [attr.aria-checked]="appearance.themePreference() === 'dark'"
+            role="radio"
+            (click)="setThemePreference('dark')"
+          >
+            {{ i18n.t('settings.theme.dark') }}
+          </button>
+          <button
+            type="button"
+            class="settings-theme-option"
+            [class.is-active]="appearance.themePreference() === 'light'"
+            [attr.aria-checked]="appearance.themePreference() === 'light'"
+            role="radio"
+            (click)="setThemePreference('light')"
+          >
+            {{ i18n.t('settings.theme.light') }}
+          </button>
+        </div>
+      </div>
+      @if (backgroundsEnabled) {
+        @defer (on immediate) {
+          <app-background-editor />
+        }
+      }
+    </section>
+
+    <section class="settings-surface settings-surface--language">
+      <div class="settings-section-head">
+        <div>
+          <h2>{{ i18n.t('settings.language.title') }}</h2>
+          <p class="settings-muted">{{ i18n.t('settings.language.description') }}</p>
+        </div>
+        <div
+          class="settings-theme-toggle"
+          role="radiogroup"
+          [attr.aria-label]="i18n.t('settings.language.label')"
+        >
+          <button
+            type="button"
+            class="settings-theme-option"
+            [class.is-active]="i18n.locale() === 'es'"
+            [attr.aria-checked]="i18n.locale() === 'es'"
+            role="radio"
+            (click)="setLocale('es')"
+          >
+            {{ i18n.t('settings.language.es') }}
+          </button>
+          <button
+            type="button"
+            class="settings-theme-option"
+            [class.is-active]="i18n.locale() === 'en'"
+            [attr.aria-checked]="i18n.locale() === 'en'"
+            role="radio"
+            (click)="setLocale('en')"
+          >
+            {{ i18n.t('settings.language.en') }}
+          </button>
+        </div>
       </div>
     </section>
 
     <section class="settings-surface settings-surface--account">
       <div class="settings-section-head">
         <div>
-          <span class="settings-label">{{ i18n.t('common.account') }}</span>
           <h2>{{ i18n.t('settings.account.identity') }}</h2>
         </div>
 
@@ -45,266 +126,171 @@
       </div>
     </section>
 
-    <section class="settings-surface settings-surface--language">
-      <div class="settings-section-head">
-        <div>
-          <span class="settings-label">{{ i18n.t('settings.language.label') }}</span>
-          <h2>{{ i18n.t('settings.language.title') }}</h2>
-          <p class="settings-muted">{{ i18n.t('settings.language.description') }}</p>
-        </div>
-        <div class="settings-theme-state">
-          <span class="settings-section-note__label">{{ i18n.t('settings.language.active') }}</span>
-          <strong>{{ i18n.localeLabel() }}</strong>
-        </div>
-      </div>
-      <div
-        class="settings-theme-toggle"
-        role="radiogroup"
-        [attr.aria-label]="i18n.t('settings.language.label')"
-      >
-        <button
-          type="button"
-          class="settings-theme-option"
-          [class.is-active]="i18n.locale() === 'es'"
-          [attr.aria-checked]="i18n.locale() === 'es'"
-          role="radio"
-          (click)="setLocale('es')"
-        >
-          {{ i18n.t('settings.language.es') }}
-        </button>
-        <button
-          type="button"
-          class="settings-theme-option"
-          [class.is-active]="i18n.locale() === 'en'"
-          [attr.aria-checked]="i18n.locale() === 'en'"
-          role="radio"
-          (click)="setLocale('en')"
-        >
-          {{ i18n.t('settings.language.en') }}
-        </button>
-      </div>
-    </section>
+    @if (!backgroundsEnabled) {
+      <section class="settings-surface settings-surface--personal">
+        <div class="settings-section-head">
+          <div>
+            <span class="settings-label">{{ i18n.t('settings.personalBackground.label') }}</span>
+            <h2>{{ i18n.t('settings.personalBackground.title') }}</h2>
+            <p class="settings-muted">
+              {{ i18n.t('settings.personalBackground.description') }}
+            </p>
+          </div>
 
-    <section class="settings-surface settings-surface--appearance">
-      <div class="settings-section-head">
-        <div>
-          <span class="settings-label">{{ i18n.t('settings.appearance.label') }}</span>
-          <h2>{{ i18n.t('settings.appearance.title') }}</h2>
-          <p class="settings-muted">{{ i18n.t('settings.appearance.description') }}</p>
-        </div>
-        <div class="settings-theme-state">
-          <span class="settings-section-note__label">{{
-            i18n.t('settings.appearance.active')
-          }}</span>
-          <strong>{{
-            appearance.resolvedTheme() === 'light'
-              ? i18n.t('settings.theme.light')
-              : i18n.t('settings.theme.dark')
-          }}</strong>
-        </div>
-      </div>
-      <div
-        class="settings-theme-toggle"
-        role="radiogroup"
-        aria-label="{{ i18n.t('settings.appearance.title') }}"
-      >
-        <button
-          type="button"
-          class="settings-theme-option"
-          [class.is-active]="appearance.themePreference() === 'system'"
-          [attr.aria-checked]="appearance.themePreference() === 'system'"
-          role="radio"
-          (click)="setThemePreference('system')"
-        >
-          {{ i18n.t('settings.theme.system') }}
-        </button>
-        <button
-          type="button"
-          class="settings-theme-option"
-          [class.is-active]="appearance.themePreference() === 'dark'"
-          [attr.aria-checked]="appearance.themePreference() === 'dark'"
-          role="radio"
-          (click)="setThemePreference('dark')"
-        >
-          {{ i18n.t('settings.theme.dark') }}
-        </button>
-        <button
-          type="button"
-          class="settings-theme-option"
-          [class.is-active]="appearance.themePreference() === 'light'"
-          [attr.aria-checked]="appearance.themePreference() === 'light'"
-          role="radio"
-          (click)="setThemePreference('light')"
-        >
-          {{ i18n.t('settings.theme.light') }}
-        </button>
-      </div>
-    </section>
-
-    <section class="settings-surface settings-surface--personal">
-      <div class="settings-section-head">
-        <div>
-          <span class="settings-label">{{ i18n.t('settings.personalBackground.label') }}</span>
-          <h2>{{ i18n.t('settings.personalBackground.title') }}</h2>
-          <p class="settings-muted">
-            {{ i18n.t('settings.personalBackground.description') }}
-          </p>
+          <div class="settings-section-note">
+            <span class="settings-section-note__label">{{
+              i18n.t('settings.personalBackground.scopeLabel')
+            }}</span>
+            <strong>{{ i18n.t('settings.personalBackground.scopeValue') }}</strong>
+          </div>
         </div>
 
-        <div class="settings-section-note">
-          <span class="settings-section-note__label">{{
-            i18n.t('settings.personalBackground.scopeLabel')
-          }}</span>
-          <strong>{{ i18n.t('settings.personalBackground.scopeValue') }}</strong>
-        </div>
-      </div>
+        <div class="background-workspace">
+          <article class="background-stage">
+            <div class="background-stage__media">
+              <span class="background-stage__badge">
+                {{
+                  appearance.personalBackgroundImageUrl()
+                    ? i18n.t('settings.personalBackground.current')
+                    : appearance.backgroundImageUrl()
+                      ? i18n.t('settings.personalBackground.global')
+                      : i18n.t('settings.background.empty')
+                }}
+              </span>
 
-      <div class="background-workspace">
-        <article class="background-stage">
-          <div class="background-stage__media">
-            <span class="background-stage__badge">
-              {{
-                appearance.personalBackgroundImageUrl()
-                  ? i18n.t('settings.personalBackground.current')
-                  : appearance.backgroundImageUrl()
-                    ? i18n.t('settings.personalBackground.global')
-                    : i18n.t('settings.background.empty')
-              }}
-            </span>
-
-            <div class="background-stage__frame">
-              @if (appearance.currentBackgroundImageUrl(); as currentBackgroundUrl) {
-                <img
-                  [src]="currentBackgroundUrl"
-                  [alt]="
-                    i18n.t(
-                      appearance.personalBackgroundImageUrl()
-                        ? 'settings.personalBackground.currentAlt'
-                        : 'settings.background.currentAlt'
-                    )
-                  "
-                />
-              } @else {
-                <p>{{ i18n.t('settings.background.empty') }}</p>
-              }
+              <div class="background-stage__frame">
+                @if (appearance.currentBackgroundImageUrl(); as currentBackgroundUrl) {
+                  <img
+                    [src]="currentBackgroundUrl"
+                    [alt]="
+                      i18n.t(
+                        appearance.personalBackgroundImageUrl()
+                          ? 'settings.personalBackground.currentAlt'
+                          : 'settings.background.currentAlt'
+                      )
+                    "
+                  />
+                } @else {
+                  <p>{{ i18n.t('settings.background.empty') }}</p>
+                }
+              </div>
             </div>
-          </div>
 
-          <div class="background-stage__meta">
-            <span class="background-stage__eyebrow">{{
-              i18n.t('settings.personalBackground.ambient')
-            }}</span>
-            <strong>{{
-              appearance.personalBackgroundImageUrl()
-                ? i18n.t('settings.personalBackground.activeLocal')
-                : appearance.backgroundImageUrl()
-                  ? i18n.t('settings.personalBackground.globalActive')
-                  : i18n.t('settings.background.empty')
-            }}</strong>
-            <p>
-              {{ i18n.t('settings.personalBackground.meta') }}
-            </p>
-          </div>
-        </article>
-
-        <div class="background-dock">
-          <label class="background-upload">
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              (change)="onPersonalBackgroundSelected($event)"
-            />
-
-            <span class="background-upload__eyebrow">{{
-              i18n.t('settings.personalBackground.newImage')
-            }}</span>
-            <strong>{{ i18n.t('settings.personalBackground.select') }}</strong>
-            <p>
-              {{
-                selectedPersonalBackgroundFile
-                  ? selectedPersonalBackgroundFile.name
-                  : i18n.t('settings.background.fileTypes')
-              }}
-            </p>
-          </label>
-
-          <article
-            class="background-candidate"
-            [class.background-candidate--empty]="!selectedPersonalBackgroundPreviewUrl"
-          >
-            <div class="background-candidate__head">
-              <span class="settings-label">{{
-                i18n.t('settings.personalBackground.preview')
+            <div class="background-stage__meta">
+              <span class="background-stage__eyebrow">{{
+                i18n.t('settings.personalBackground.ambient')
               }}</span>
               <strong>{{
-                selectedPersonalBackgroundPreviewUrl
-                  ? i18n.t('settings.personalBackground.newSelection')
-                  : i18n.t('settings.personalBackground.noSelection')
+                appearance.personalBackgroundImageUrl()
+                  ? i18n.t('settings.personalBackground.activeLocal')
+                  : appearance.backgroundImageUrl()
+                    ? i18n.t('settings.personalBackground.globalActive')
+                    : i18n.t('settings.background.empty')
               }}</strong>
+              <p>
+                {{ i18n.t('settings.personalBackground.meta') }}
+              </p>
             </div>
-
-            @if (selectedPersonalBackgroundPreviewUrl) {
-              <div class="background-candidate__frame">
-                <img
-                  [src]="selectedPersonalBackgroundPreviewUrl"
-                  alt="{{ i18n.t('settings.personalBackground.previewAlt') }}"
-                />
-              </div>
-            } @else {
-              <div class="background-candidate__empty">
-                <p>{{ i18n.t('settings.personalBackground.previewHelp') }}</p>
-              </div>
-            }
           </article>
 
-          <div class="background-actions-shell">
-            <div class="background-actions">
-              <button
-                type="button"
-                class="settings-shortcut settings-shortcut--primary"
-                [disabled]="!selectedPersonalBackgroundFile || personalBackgroundSaving"
-                (click)="applyPersonalBackground()"
-              >
+          <div class="background-dock">
+            <label class="background-upload">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                (change)="onPersonalBackgroundSelected($event)"
+              />
+
+              <span class="background-upload__eyebrow">{{
+                i18n.t('settings.personalBackground.newImage')
+              }}</span>
+              <strong>{{ i18n.t('settings.personalBackground.select') }}</strong>
+              <p>
                 {{
-                  personalBackgroundSaving
-                    ? i18n.t('common.saving')
-                    : i18n.t('settings.personalBackground.apply')
+                  selectedPersonalBackgroundFile
+                    ? selectedPersonalBackgroundFile.name
+                    : i18n.t('settings.background.fileTypes')
                 }}
-              </button>
+              </p>
+            </label>
 
-              <button
-                type="button"
-                class="settings-shortcut"
-                [disabled]="personalBackgroundSaving"
-                (click)="clearPersonalBackground()"
-              >
-                {{ i18n.t('settings.personalBackground.clear') }}
-              </button>
+            <article
+              class="background-candidate"
+              [class.background-candidate--empty]="!selectedPersonalBackgroundPreviewUrl"
+            >
+              <div class="background-candidate__head">
+                <span class="settings-label">{{
+                  i18n.t('settings.personalBackground.preview')
+                }}</span>
+                <strong>{{
+                  selectedPersonalBackgroundPreviewUrl
+                    ? i18n.t('settings.personalBackground.newSelection')
+                    : i18n.t('settings.personalBackground.noSelection')
+                }}</strong>
+              </div>
+
+              @if (selectedPersonalBackgroundPreviewUrl) {
+                <div class="background-candidate__frame">
+                  <img
+                    [src]="selectedPersonalBackgroundPreviewUrl"
+                    alt="{{ i18n.t('settings.personalBackground.previewAlt') }}"
+                  />
+                </div>
+              } @else {
+                <div class="background-candidate__empty">
+                  <p>{{ i18n.t('settings.personalBackground.previewHelp') }}</p>
+                </div>
+              }
+            </article>
+
+            <div class="background-actions-shell">
+              <div class="background-actions">
+                <button
+                  type="button"
+                  class="settings-shortcut settings-shortcut--primary"
+                  [disabled]="!selectedPersonalBackgroundFile || personalBackgroundSaving"
+                  (click)="applyPersonalBackground()"
+                >
+                  {{
+                    personalBackgroundSaving
+                      ? i18n.t('common.saving')
+                      : i18n.t('settings.personalBackground.apply')
+                  }}
+                </button>
+
+                <button
+                  type="button"
+                  class="settings-shortcut"
+                  [disabled]="personalBackgroundSaving"
+                  (click)="clearPersonalBackground()"
+                >
+                  {{ i18n.t('settings.personalBackground.clear') }}
+                </button>
+              </div>
+
+              <p class="background-actions__hint">
+                {{ i18n.t('settings.personalBackground.hint') }}
+              </p>
             </div>
 
-            <p class="background-actions__hint">
-              {{ i18n.t('settings.personalBackground.hint') }}
-            </p>
+            @if (personalBackgroundMessage || personalBackgroundError) {
+              <div class="settings-feedback-shell">
+                @if (personalBackgroundMessage) {
+                  <p class="settings-feedback settings-feedback--ok">
+                    {{ personalBackgroundMessage }}
+                  </p>
+                }
+                @if (personalBackgroundError) {
+                  <p class="settings-feedback settings-feedback--error">
+                    {{ personalBackgroundError }}
+                  </p>
+                }
+              </div>
+            }
           </div>
-
-          @if (personalBackgroundMessage || personalBackgroundError) {
-            <div class="settings-feedback-shell">
-              @if (personalBackgroundMessage) {
-                <p class="settings-feedback settings-feedback--ok">
-                  {{ personalBackgroundMessage }}
-                </p>
-              }
-              @if (personalBackgroundError) {
-                <p class="settings-feedback settings-feedback--error">
-                  {{ personalBackgroundError }}
-                </p>
-              }
-            </div>
-          }
         </div>
-      </div>
-    </section>
-
+      </section>
+    }
     @if (user.role === 'ADMIN') {
       <section class="settings-surface settings-surface--background">
         <div class="settings-section-head settings-section-head--admin">

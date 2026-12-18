@@ -1,0 +1,13 @@
+{"name":"Classic","visible":false,"ms":2301.100000023842,"fps":60.84046760182063,"p95":16.80000001192093,"background":0,"graph":0,"points":0,"heapMiB":8.622467041015625,"taskMs":18.710000000000004}
+{"renderer":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","width":809,"height":426,"load":128.5}
+{"name":"Low","visible":true,"ms":2313.9000000059605,"fps":60.071740351632286,"p95":16.80000001192093,"background":35,"graph":0,"points":4210,"heapMiB":9.539718627929688,"taskMs":71.28599999999996}
+{"name":"Medium","visible":true,"ms":2304.5999999940395,"fps":60.31415430025145,"p95":16.80000001192093,"background":56,"graph":0,"points":10525,"heapMiB":9.600013732910156,"taskMs":119.29}
+{"name":"High","visible":true,"ms":2305.199999988079,"fps":60.298455665763846,"p95":16.80000001192093,"background":70,"graph":0,"points":21050,"heapMiB":9.632320404052734,"taskMs":176.454}
+{"name":"Classic + Orbit","visible":false,"ms":2313.5,"fps":60.514372163388806,"p95":16.899999976158142,"background":0,"graph":396,"points":0,"heapMiB":13.431468963623047,"taskMs":126.72400000000006}
+{"name":"Orbit + Low","visible":true,"ms":2314.5999999940395,"fps":60.05357297172641,"p95":16.900000005960464,"background":24,"graph":396,"points":4210,"heapMiB":13.720817565917969,"taskMs":163.63299999999992}
+{"name":"Orbit + Medium","visible":true,"ms":2301.5999999940395,"fps":60.39277024694125,"p95":16.900000005960464,"background":38,"graph":396,"points":10525,"heapMiB":13.928264617919922,"taskMs":197.27399999999994}
+{"name":"Orbit + High","visible":true,"ms":2314.0999999940395,"fps":60.066548550347015,"p95":16.900000005960464,"background":47,"graph":396,"points":21050,"heapMiB":14.03896713256836,"taskMs":245.98699999999997}
+{"name":"static","visible":true,"ms":2302.7000000178814,"fps":60.79819342463753,"p95":16.80000001192093,"background":0,"graph":0,"points":0,"heapMiB":13.95926284790039,"taskMs":18.08299999999985}
+{"name":"reduced","visible":true,"ms":2304.5999999940395,"fps":60.74806907938996,"p95":16.80000001192093,"background":0,"graph":0,"points":0,"heapMiB":13.977802276611328,"taskMs":14.236999999999611}
+{"name":"offscreen","visible":false,"ms":2309.2000000178814,"fps":60.6270569889641,"p95":16.80000001192093,"background":0,"graph":0,"points":0,"heapMiB":14.694198608398438,"taskMs":20.82000000000006}
+{"name":"lost","visible":true,"ms":2301.9000000059605,"fps":60.81932316766041,"p95":16.80000001192093,"background":0,"graph":0,"points":0,"heapMiB":14.723899841308594,"taskMs":20.591000000000026}
