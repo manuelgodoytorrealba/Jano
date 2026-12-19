@@ -108,7 +108,7 @@ export class Explorer3dScene {
     this.items = items;
     this.activeIndex = activeIndex;
     this.scene.background = null;
-    this.applyCamera(width, height);
+    this.applyCamera(host);
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -594,7 +594,7 @@ export class Explorer3dScene {
       this.viewportWidth = width;
       this.viewportHeight = height;
       const profileChanged = this.cardProfileKey !== this.viewportProfile().key;
-      this.applyCamera(width, height);
+      this.applyCamera(host);
       this.renderer?.setSize(width, height);
       this.renderer?.setPixelRatio(Math.min(window.devicePixelRatio, MAX_RENDER_PIXEL_RATIO));
       if (!profileChanged) return;
@@ -608,11 +608,15 @@ export class Explorer3dScene {
     this.resizeObserver.observe(host);
   }
 
-  private applyCamera(width: number, height: number): void {
+  private applyCamera(host: HTMLElement): void {
+    const width = this.viewportWidth;
+    const height = this.viewportHeight;
     const compact = width >= 1100 && width <= 1500;
     const short = compact && height <= 940;
     this.camera.fov = compact ? 31.6 : 33;
-    this.camera.position.set(0, compact ? (short ? 0.34 : 0.26) : 0.1, compact ? 11.3 : 11.9);
+    const centered = getComputedStyle(host).getPropertyValue('--deck-align').trim() === 'center';
+    const y = compact ? (short ? 0.34 : 0.26) : 0.1;
+    this.camera.position.set(0, centered ? this.viewportProfile().baseY : y, compact ? 11.3 : 11.9);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }

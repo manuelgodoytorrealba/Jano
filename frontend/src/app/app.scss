@@ -15,14 +15,7 @@
   --app-background-shade-0: rgba(8, 8, 8, 0.2);
   --app-background-shade-mid: rgba(8, 8, 8, 0.34);
   --app-background-shade-100: rgba(8, 8, 8, 0.68);
-  --app-background-base:
-    repeating-radial-gradient(
-      ellipse 85% 115% at 108% 138%,
-      transparent 0 15px,
-      color-mix(in srgb, var(--color-reference-accent) 9%, transparent) 16px,
-      transparent 17px
-    ),
-    var(--color-bg);
+  --app-background-base: var(--color-bg);
   --app-background-overlay:
     radial-gradient(circle at 50% 36%, var(--app-background-top-light), transparent 26%),
     radial-gradient(circle at 50% 100%, var(--app-background-bottom-warm), transparent 24%),

@@ -97,6 +97,24 @@
   }
 }
 
+@media (min-width: 721px) and (pointer: coarse) {
+  app-entities-list .entities-explorer-stage {
+    // Centre on the space between the toolbar and the bottom navigation.
+    --deck-align: center;
+    .explorer3d {
+      padding-top: calc(var(--entities-shell-top-offset) + 24px);
+    }
+
+    .explorer3d__canvas {
+      transform: none;
+    }
+  }
+
+  .entities-page--feed .entities-explorer-stage .explorer3d {
+    padding-top: var(--entities-shell-top-offset);
+  }
+}
+
 .entities-stage-shell {
   position: absolute;
   inset: 0;
