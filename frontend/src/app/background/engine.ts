@@ -1,5 +1,7 @@
+import type { Monarch } from '../core/api/app-settings.api';
+import { monarchPoints } from './monarch';
 import { models, qualities, type Background } from '../core/background';
-import { budgets, lorenz, vertex, fragment } from './particles';
+import { budgets, renderBudget, lorenz, vertex, fragment } from './particles';
 
 export interface Sample {
   fps: number;
@@ -35,6 +37,7 @@ function program(gl: WebGL2RenderingContext) {
 export function start(
   canvas: HTMLCanvasElement,
   initial: Background,
+  art: Monarch | null,
   report?: (s: Sample | null) => void,
 ) {
   const context = canvas.getContext('webgl2', {
@@ -64,11 +67,21 @@ export function start(
     gl.bufferData(gl.ARRAY_BUFFER, lorenz(), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    let wings: WebGLBuffer | null = null;
+    function bindWings() {
+      if (!art || wings) return;
+      wings = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, wings);
+      gl.bufferData(gl.ARRAY_BUFFER, monarchPoints(art, budgets[2].points), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    }
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     const events = new AbortController();
     const options = { signal: events.signal, passive: true };
+    const touch = matchMedia('(pointer: coarse)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let config = initial,
       previous = config.model;
@@ -88,6 +101,7 @@ export function start(
       targetY = 0;
     let auto = 1,
       level = 1,
+      budget = renderBudget(level, false),
       points = 0,
       windowStart = 0,
       samples = 0,
@@ -106,9 +120,9 @@ export function start(
       if (windowStart) rafCount++;
       if (last && now < due - 1) return;
       const dt = last ? Math.min(100, now - last) : 0;
-      const period = 1000 / budgets[level].fps;
+      const period = 1000 / budget.fps;
       due = (due && now - due < period * 0.5 ? due : now) + period;
-      last = now;
+      last = moving ? now : 0;
       if (moving) {
         elapsed += (dt * config.speed) / 100000;
         morph = Math.min(1, morph + dt / 850);
@@ -152,16 +166,19 @@ export function start(
 
     function refresh() {
       cancelAnimationFrame(frame);
-      frame = last = due = windowStart = samples = rafCount = 0;
+      frame = due = windowStart = samples = rafCount = 0;
       if (lost || !visible || document.hidden || !canvas.clientWidth || !canvas.clientHeight) {
+        last = 0;
         report?.(null);
         return;
       }
       level = config.quality === 'Auto' ? auto : qualities.indexOf(config.quality) - 1;
-      const budget = budgets[level];
+      const automaticTouch = config.quality === 'Auto' && touch.matches;
+      budget = renderBudget(level, automaticTouch);
       const width = canvas.clientWidth,
         height = canvas.clientHeight;
-      const ratio = Math.min(devicePixelRatio, budget.dpr, Math.sqrt(3000000 / (width * height)));
+      const pixels = automaticTouch ? 1100000 : 3000000;
+      const ratio = Math.min(devicePixelRatio, budget.dpr, Math.sqrt(pixels / (width * height)));
       const w = Math.max(1, Math.round(width * ratio)),
         h = Math.max(1, Math.round(height * ratio));
       if (canvas.width !== w || canvas.height !== h) {
@@ -174,19 +191,28 @@ export function start(
           Math.min(1, Math.sqrt((width * height) / 700000)),
       );
       gl.uniform2f(location('viewport'), w, h);
+      if (config.model === 'Monarch') bindWings();
       gl.uniform1i(location('model'), models.indexOf(config.model));
       gl.uniform1i(location('previous'), models.indexOf(previous));
       gl.uniform1f(location('size'), config.size * 0.01 * ratio);
       gl.uniform1f(location('scale'), config.scale * 0.01);
+      gl.uniform1i(
+        location('palette'),
+        config.palette === 'rainbow' ? 2 : config.palette === 'custom' ? 1 : 0,
+      );
       const style = getComputedStyle(canvas);
       for (const [key, token] of [
-        ['ink', '--color-text'],
-        ['accent', '--color-reference-accent'],
+        ['ink', style.getPropertyValue('--color-text')],
+        ['accent', style.getPropertyValue('--color-reference-accent')],
+        ['tint', config.color],
       ]) {
-        const hex = parseInt(style.getPropertyValue(token).trim().slice(1), 16);
+        const hex = parseInt(token.trim().slice(1), 16);
         gl.uniform3f(location(key), (hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
       }
-      if (!animate()) morph = 1;
+      if (!animate()) {
+        last = 0;
+        morph = 1;
+      }
       if (!config.interactive) x = y = targetX = targetY = 0;
       frame = requestAnimationFrame(draw);
     }
@@ -198,6 +224,7 @@ export function start(
     resize.observe(canvas);
     intersection.observe(canvas);
     document.addEventListener('visibilitychange', refresh, options);
+    touch.addEventListener('change', refresh, options);
     reduced.addEventListener('change', refresh, options);
     window.addEventListener(
       'pointermove',
@@ -250,9 +277,15 @@ export function start(
       options,
     );
     return {
-      update(next: Background) {
+      update(next: Background, nextArt: Monarch | null) {
+        art = nextArt;
+        if (!art && wings) {
+          gl.disableVertexAttribArray(1);
+          gl.deleteBuffer(wings);
+          wings = null;
+        }
         if (next.model !== config.model) {
-          previous = config.model;
+          previous = !art && config.model === 'Monarch' ? next.model : config.model;
           morph = 0;
         }
         config = next;
@@ -263,6 +296,7 @@ export function start(
         resize.disconnect();
         intersection.disconnect();
         cancelAnimationFrame(frame);
+        gl.deleteBuffer(wings);
         gl.deleteBuffer(buffer);
         gl.deleteProgram(shader);
         loss?.loseContext();

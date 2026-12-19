@@ -85,11 +85,17 @@ export class App {
 
     effect(() => {
       this.routeTransitioning();
-      const detailColor = this.appearance.resolvedTheme() === 'light' ? '#e7e2d8' : '#222222';
+      const light = this.appearance.resolvedTheme() === 'light';
       const isDetail = this.isPublicDetailRoute();
       const isMobile =
         typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches;
-      const themeColor = isMobile ? (isDetail ? detailColor : '#19231d') : '#0a0a0a';
+      const themeColor = isMobile
+        ? light
+          ? '#e7e2d8'
+          : isDetail
+            ? '#222222'
+            : '#0d0d0d'
+        : '#0a0a0a';
       this.setThemeColor(themeColor);
     });
   }

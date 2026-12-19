@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Patch,
   UploadedFile,
   UseGuards,
@@ -18,6 +19,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AppSettingsService } from './app-settings.service';
+import { monarch } from './monarch';
 import { Public } from '../auth/public.decorator';
 
 type UploadedBackgroundFile = {
@@ -42,6 +44,14 @@ export class AppSettingsController {
   @Get()
   getPublicSettings() {
     return this.service.getPublicSettings();
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @Get('background/monarch')
+  @Header('Cache-Control', 'private, no-store')
+  getMonarch() {
+    return monarch;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

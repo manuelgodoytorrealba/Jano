@@ -121,7 +121,7 @@ describe('App', () => {
     try {
       const fixture = TestBed.createComponent(App);
       fixture.detectChanges();
-      expect(metas.map((meta) => meta.content)).toEqual(['#19231d', '#19231d']);
+      expect(metas.map((meta) => meta.content)).toEqual(['#0d0d0d', '#0d0d0d']);
       const detail = vi
         .spyOn(fixture.componentInstance, 'isEntityDetailRoute')
         .mockReturnValue(true);
@@ -131,7 +131,7 @@ describe('App', () => {
       detail.mockReturnValue(false);
       TestBed.inject(AppAppearanceService).resolvedTheme.set('dark');
       fixture.detectChanges();
-      expect(metas.map((meta) => meta.content)).toEqual(['#19231d', '#19231d']);
+      expect(metas.map((meta) => meta.content)).toEqual(['#0d0d0d', '#0d0d0d']);
       fixture.destroy();
     } finally {
       metas.forEach((meta) => meta.remove());

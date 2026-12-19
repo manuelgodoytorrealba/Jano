@@ -19,6 +19,18 @@ describe('background loading state', () => {
     TestBed.resetTestingModule();
     vi.unstubAllGlobals();
   });
+  it('never paints the retired global image during personal background restoration', () => {
+    service.load().subscribe();
+    response.next({
+      backgroundImageUrl:
+        '/uploads/app-backgrounds/optimized-34202682896a76b22a6ee43452a392928e5e4a76171baec02919c60209f2cf58.webp?v=2',
+    });
+    expect(service.currentBackgroundImageUrl()).toBeNull();
+    service.personalBackgroundImageUrl.set('blob:photo');
+    expect(service.currentBackgroundImageUrl()).toBe('blob:photo');
+    service.background.set({ ...service.background(), model: 'Flow' });
+    expect(service.currentBackgroundImageUrl()).toBeNull();
+  });
   it('waits for settings and then keeps the configured background', () => {
     service.load().subscribe();
     expect(service.backgroundSettingsLoaded()).toBe(false);

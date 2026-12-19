@@ -8,9 +8,7 @@
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(57, 88, 56, 0.6), transparent 70%),
-    var(--color-surface-solid);
+  background: var(--app-background-base);
 }
 .archive-page__background {
   position: fixed;
@@ -225,11 +223,6 @@
 @media (max-width: 860px) {
   :host {
     height: var(--app-viewport-height);
-  }
-  .archive-page {
-    background:
-      radial-gradient(ellipse at 50% 45%, rgba(57, 88, 56, 0.6), transparent 75%),
-      var(--app-mobile-edge-color);
   }
   .archive-page__content {
     padding: calc(var(--app-safe-top) + 94px) max(20px, var(--app-safe-right))

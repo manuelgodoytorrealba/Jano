@@ -16,9 +16,13 @@
   --app-background-shade-mid: rgba(8, 8, 8, 0.34);
   --app-background-shade-100: rgba(8, 8, 8, 0.68);
   --app-background-base:
-    radial-gradient(circle at 14% 18%, rgba(255, 255, 255, 0.32), transparent 24%),
-    radial-gradient(circle at 78% 14%, rgba(255, 243, 223, 0.18), transparent 22%),
-    linear-gradient(160deg, rgba(28, 24, 20, 0.94), rgba(10, 10, 10, 0.96));
+    repeating-radial-gradient(
+      ellipse 85% 115% at 108% 138%,
+      transparent 0 15px,
+      color-mix(in srgb, var(--color-reference-accent) 9%, transparent) 16px,
+      transparent 17px
+    ),
+    var(--color-bg);
   --app-background-overlay:
     radial-gradient(circle at 50% 36%, var(--app-background-top-light), transparent 26%),
     radial-gradient(circle at 50% 100%, var(--app-background-bottom-warm), transparent 24%),
@@ -367,4 +371,10 @@ body.jano-artwork-route-graph .explorer-graph-pane {
 }
 .app-shell--photo::after {
   background: var(--app-background-overlay);
+}
+.app-shell.app-shell--paper {
+  &::before,
+  &::after {
+    display: none;
+  }
 }

@@ -60,6 +60,25 @@ img,
   color: var(--color-text-soft);
   background: var(--color-accent-soft);
 }
+.palette {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  button {
+    min-height: 34px;
+  }
+  input {
+    width: 36px;
+    height: 34px;
+    cursor: pointer;
+  }
+  .rainbow {
+    background:
+      linear-gradient(110deg, #ed536c33, #ed973433, #36bc8c33, #568de733, #9769e733),
+      var(--color-surface-solid);
+  }
+}
 .default-photo {
   filter: blur(var(--app-background-blur));
   opacity: var(--app-background-opacity);

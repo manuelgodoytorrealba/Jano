@@ -25,10 +25,15 @@ export class BackgroundEditor {
   readonly es = computed(() => this.locale() === 'es');
   readonly lab = input(false);
   readonly width = input(0);
-  readonly models = models;
+  readonly models = computed(() =>
+    models.filter((name) => name !== 'Monarch' || this.appearance.monarch()),
+  );
   readonly qualities = qualities;
   readonly draft = signal<Background | null>(null);
-  readonly current = computed(() => this.draft() ?? this.appearance.background());
+  readonly current = computed(() => {
+    const draft = this.draft();
+    return draft && this.models().includes(draft.model) ? draft : this.appearance.background();
+  });
   readonly sample = signal<Sample | null>(null);
   readonly reduced = signal(false);
   readonly message = signal('');

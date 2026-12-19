@@ -7,6 +7,16 @@ export const budgets = [
   { points: 40000, dpr: 1.5, fps: 30 },
 ];
 
+// Leave compositing headroom for touch scrolling. Both rates divide 60 and 120 Hz.
+const touchAuto = [
+  { points: 6000, dpr: 0.8, fps: 20 },
+  { points: 14000, dpr: 1, fps: 30 },
+];
+
+export function renderBudget(level: number, automaticTouch: boolean) {
+  return automaticTouch ? (touchAuto[level] ?? budgets[level]) : budgets[level];
+}
+
 export function lorenz() {
   const count = budgets[2].points;
   const data = new Float32Array(count * 3);
@@ -32,10 +42,14 @@ export function lorenz() {
 
 export const vertex = `#version 300 es
 layout(location=0) in vec3 orbit;
+layout(location=1) in vec3 wing;
+const int monarch = ${models.indexOf('Monarch')};
 uniform vec2 viewport, cursor;
 uniform float time, scale, size, transition;
 uniform int model, previous;
-out float tone;
+uniform vec3 ink, accent, tint;
+uniform int palette;
+out vec4 pigment;
 const float tau=6.2831853;
 mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 
@@ -43,6 +57,22 @@ vec3 shape(int kind,float u,float v,float t){
   float a=tau*u, b=tau*v, h=2.*v-1.;
   float aspect=viewport.x/viewport.y;
   vec3 p;
+  if(kind==monarch){
+    // Both wings pivot at the thorax. The hindwings and flexible tips trail each beat.
+    float span=max(0.,abs(wing.x)-.046);
+    float beat=t*5.2-.34*span-.31*smoothstep(-.08,.22,-wing.y);
+    float angle=.42-.59*cos(beat)+.09*sin(2.*beat);
+    p=vec3(wing.xy,0.);
+    if(wing.z<3.5){
+      p.x-=sign(wing.x)*span*(1.-cos(angle));
+      p.z=span*sin(angle);
+    }
+    p.yz=turn(.19+.08*sin(.9*t))*p.yz;
+    p.xz=turn(.15*sin(.71*t))*p.xz;
+    p.xy=turn(-.09+.075*sin(.64*t))*p.xy;
+    p.y+=.045*sin(t*1.35);
+    return p*min(1.02,aspect*.74);
+  }
   if(kind==${models.indexOf('Flow')}){
     float x=(u-.5)*2.6;
     float phase=x*4.+t*.55;
@@ -88,16 +118,36 @@ void main(){
   if(transition<1.) p=mix(shape(previous,u,v,time),p,transition);
   p.xy+=cursor*(.045+.08*p.z);
   gl_Position=vec4(p.xy*scale*vec2(viewport.y/viewport.x,1.),0.,1.);
-  tone=clamp(.57+.36*p.z+.16*sin(61.*u+time*.37),.14,1.);
-  gl_PointSize=max(1.,size*(.84+tone*1.52));
+  float tone=clamp(.57+.36*p.z+.16*sin(61.*u+time*.37),.14,1.);
+  vec3 rgb=mix(accent,ink,tone);
+  if(palette!=0){
+    vec3 hue=tint;
+    if(palette==2){
+      float phase=.44*gl_Position.x+.18*gl_Position.y+.08*p.z+time*.032;
+      hue=.54+.43*cos(tau*(phase+vec3(0.,.667,.333)));
+    }
+    rgb=mix(hue,ink,.2+.17*tone);
+  }
+  float butterfly=mix(previous==monarch?1.:0., model==monarch?1.:0., transition);
+  if(butterfly>0.){
+    bool spot=wing.z==3.||wing.z==5.;
+    bool amber=wing.z==2.;
+    vec3 orange=mix(vec3(.94,.29,.04),vec3(1.,.72,.17),clamp(.42+.33*wing.y+.24*u,0.,1.));
+    orange*=mix(vec3(.86,.64,.49),vec3(1.),ink.r);
+    vec3 charcoal=mix(vec3(.09,.06,.04),vec3(.39,.34,.31),ink.r);
+    vec3 mark=spot?vec3(1.,.96,.81):charcoal;
+    rgb=mix(rgb,amber?(palette==0?orange:rgb):mark,butterfly);
+    tone=mix(tone,spot?1.:.64+.32*u,butterfly);
+  }
+  pigment=vec4(rgb,tone);
+  gl_PointSize=max(1.,size*(.84+tone*1.52+butterfly*(.78+min(.9,viewport.y/1300.))));
 }`;
 
 export const fragment = `#version 300 es
 precision highp float;
-in float tone;
-uniform vec3 ink, accent;
+in vec4 pigment;
 out vec4 color;
 void main(){
   float edge=length(gl_PointCoord-.5);
-  color=vec4(mix(accent,ink,tone),tone*(1.-smoothstep(.2,.5,edge)));
+  color=vec4(pigment.rgb,pigment.a*(1.-smoothstep(.2,.5,edge)));
 }`;

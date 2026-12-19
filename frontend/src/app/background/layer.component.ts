@@ -41,7 +41,7 @@ export class LayerComponent {
   readonly diagnostics = input(false);
   readonly sample = output<Sample | null>();
   readonly ready = signal(false);
-  private readonly theme = inject(AppAppearanceService).resolvedTheme;
+  private readonly appearance = inject(AppAppearanceService);
   private readonly zone = inject(NgZone);
   private engine?: ReturnType<typeof start>;
 
@@ -49,9 +49,9 @@ export class LayerComponent {
     const host = inject(ElementRef<HTMLElement>);
     const destroy = inject(DestroyRef);
     effect(() => {
-      this.theme();
+      this.appearance.resolvedTheme();
       const next = this.config();
-      this.zone.runOutsideAngular(() => this.engine?.update(next));
+      this.zone.runOutsideAngular(() => this.engine?.update(next, this.appearance.monarch()));
     });
     afterNextRender(
       () =>
@@ -63,6 +63,7 @@ export class LayerComponent {
             this.engine = start(
               canvas,
               this.config(),
+              this.appearance.monarch(),
               this.diagnostics() ? (s) => this.zone.run(() => this.sample.emit(s)) : undefined,
             );
             canvas.addEventListener(

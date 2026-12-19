@@ -6,6 +6,7 @@ export const models = [
   'Terrain',
   'Vortex',
   'Torus',
+  'Monarch',
 ] as const;
 export const qualities = ['Auto', 'Low', 'Medium', 'High'] as const;
 export const ranges = {
@@ -19,6 +20,8 @@ export interface Background {
   version: 1;
   model: (typeof models)[number];
   quality: (typeof qualities)[number];
+  palette: 'theme' | 'custom' | 'rainbow';
+  color: string;
   density: number;
   opacity: number;
   speed: number;
@@ -31,6 +34,8 @@ export const classic: Background = {
   version: 1,
   model: 'Classic',
   quality: 'Auto',
+  palette: 'theme',
+  color: '#8975df',
   density: 75,
   opacity: 75,
   speed: 55,
@@ -40,11 +45,14 @@ export const classic: Background = {
   interactive: false,
 };
 
-export function parseBackground(value: unknown): Background {
+export function parseBackground(value: unknown, allowMonarch = false): Background {
   if (!value || typeof value !== 'object') return classic;
   const v = value as Partial<Background>;
   if (v.version !== 1 || !v.model || !models.includes(v.model)) return classic;
+  if (v.model === 'Monarch' && !allowMonarch) return classic;
   const result = { ...classic, model: v.model };
+  if (typeof v.color === 'string' && /^#[0-9a-f]{6}$/i.test(v.color)) result.color = v.color;
+  if (v.palette === 'rainbow' || v.palette === 'custom') result.palette = v.palette;
   if (v.quality && qualities.includes(v.quality)) result.quality = v.quality;
   for (const key of ['animation', 'interactive'] as const) {
     if (typeof v[key] === 'boolean') result[key] = v[key];

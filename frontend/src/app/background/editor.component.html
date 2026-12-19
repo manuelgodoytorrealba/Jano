@@ -10,14 +10,34 @@
   </p>
 </div>
 <div class="catalog">
-  @for (name of models; track name) {
+  @for (name of models(); track name) {
     <button
       type="button"
       [disabled]="saving()"
       [attr.aria-pressed]="b.model === name"
       (click)="edit({ model: name })"
     >
-      @if (name !== 'Classic') {
+      @if (name === 'Monarch') {
+        @if (appearance.monarch(); as art) {
+          <svg class="original" viewBox="-320 0 640 400" aria-hidden="true">
+            @for (side of [1, -1]; track side) {
+              <g [attr.transform]="'scale(' + side + ' 1)'">
+                <path [attr.d]="art.outline" fill="#302b28" stroke="#fdf1da" stroke-width="4" />
+                <path [attr.d]="art.cells" fill="#ef8532" />
+                <path [attr.d]="art.body" fill="#67605e" />
+                @for (spot of art.spots; track $index) {
+                  <circle
+                    [attr.cx]="spot[0]"
+                    [attr.cy]="spot[1]"
+                    [attr.r]="spot[2]"
+                    fill="#fff5da"
+                  />
+                }
+              </g>
+            }
+          </svg>
+        }
+      } @else if (name !== 'Classic') {
         <img alt="" [src]="'/backgrounds/' + name + '.webp'" />
       } @else if (imageUrl(); as url) {
         <img alt="" [src]="url" />
@@ -38,10 +58,56 @@
           </svg>
         </span>
       }
-      {{ name === 'Classic' ? (es() ? 'Imagen' : 'Image') : name }}
+      {{
+        name === 'Classic'
+          ? es()
+            ? 'Imagen'
+            : 'Image'
+          : name === 'Monarch' && es()
+            ? 'Monarca'
+            : name
+      }}
     </button>
   }
 </div>
+@if (b.model !== 'Classic') {
+  <div
+    class="palette"
+    role="group"
+    [attr.aria-label]="es() ? 'Color de las partículas' : 'Particle color'"
+  >
+    <span>{{ es() ? 'Color de las partículas' : 'Particle color' }}</span>
+    <button
+      type="button"
+      [attr.aria-pressed]="b.palette === 'theme'"
+      (click)="edit({ palette: 'theme' })"
+    >
+      {{ es() ? 'Tema' : 'Theme' }}
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="b.palette === 'custom'"
+      (click)="edit({ palette: 'custom' })"
+    >
+      {{ es() ? 'Personalizado' : 'Custom' }}
+    </button>
+    <input
+      #tint
+      type="color"
+      [value]="b.color"
+      [attr.aria-label]="es() ? 'Elegir color' : 'Choose color'"
+      (input)="edit({ palette: 'custom', color: tint.value })"
+    />
+    <button
+      class="rainbow"
+      type="button"
+      [attr.aria-pressed]="b.palette === 'rainbow'"
+      (click)="edit({ palette: 'rainbow' })"
+    >
+      Rainbow
+    </button>
+  </div>
+}
 <div class="work" [class.lab]="lab()">
   <div class="preview" [style.max-width.px]="width() || null">
     @if (b.model !== 'Classic') {

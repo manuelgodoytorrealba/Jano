@@ -2,6 +2,18 @@
 
 18 de diciembre de 2026 · Desarrollo local sobre main 7d74dd8d. Imagen es la opción inicial. Conserva la clave Classic para leer preferencias antiguas. Los primeros vídeos y mediciones usan el nombre anterior. Los modelos son opcionales en producto. El laboratorio solo se incluye en desarrollo.
 
+**19 de diciembre · Monarca para administradores.** En Tema y fondo, selecciona Monarca y usa la paleta Tema para ver el ámbar original. La paleta personalizada y Rainbow conservan las venas y las manchas claras. La animación respeta movimiento reducido. La geometría solo se entrega desde `GET /api/app-settings/background/monarch` con sesión ADMIN, sin caché compartida. Si falta autorización, el catálogo omite la opción y el cliente descarta la selección al restaurar la sesión.
+
+El navegador muestrea las regiones vectoriales una vez para generar pares simétricos. El shader articula las alas alrededor del tórax con un desfase hacia las puntas. Se conserva una llamada de dibujo y el mismo presupuesto de partículas. El vídeo documenta el renderizado local con Chromium y sesión simulada. La API se probó por separado con el guard de roles real y la identidad de prueba.
+
+[Ver aleteo](monarca.mp4) · [Tema oscuro](monarca-oscuro.png) · [Tema claro](monarca-claro.png)
+
+**19 de diciembre · Color de las partículas.** En Tema y fondo, selecciona una composición. Tema conserva la tinta de JANO, Personalizado permite elegir un color y Rainbow recorre el espectro con el reloj de animación. Solo cambia el color de los puntos. La opción Imagen oculta estos controles. Aplicar guarda la paleta con las preferencias locales. Cancelar descarta la prueba.
+
+[Rainbow en oscuro](particles-rainbow.png) · [Personalizado en claro](particles-custom.png)
+
+Al recargar se muestra una base de contornos mientras se recuperan las preferencias. Se excluye la imagen verde anterior por su nombre de archivo sin borrar la subida ni cambiar la base de datos. En Chromium con móvil y tableta emulados no hubo solicitudes de ese archivo al cambiar entre imágenes y partículas.
+
 [Grabación de los seis modelos](motion.mp4) · [Oscuro](dark.png) · [Claro](light.png) · [Apariencia](settings.png) · [Ajustes en claro](settings-light.png) · [Ajustes en móvil](settings-mobile.png) · [Home](home-light.png) · [Explorer](explorer.png) · [Móvil](mobile.png) · [Las Meninas](orbit.png)
 
 [Imagen personal](personal.png) · [Archivo](archive.png) · [Investigaciones](research.png) · [Mi espacio](space.png)
@@ -49,7 +61,19 @@ Un programa WebGL2 propio emite POINTS con una llamada por frame. Dos secuencias
 
 Three r183, Points y BufferGeometry eran viables. Las formas analíticas solo necesitan un programa y un buffer. No se necesita cámara de escena, mallas instanciadas, ruido volumétrico ni simulación persistente con texturas ping-pong. El cálculo por vértice evita subir posiciones cada frame. No se atribuye una mejora cuantificada frente a Three. Para añadir un modelo, ampliar models, definir su rama en shape y añadir la miniatura. Los parámetros, el encuadre, el ciclo y la liberación son comunes. Transición cúbica de 850 ms entre posiciones con un único programa. El cursor desplaza según profundidad con amortiguación. Sin captura de gestos. La animación continúa al desplazarse. Solo el arrastre y el zoom sobre el grafo suspenden temporalmente el dibujo. Las tarjetas usan WebP, sin contextos.
 
-Low, Medium y High limitan puntos a 8.000, 20.000 y 40.000, DPR a 1, 1,25 y 1,5 y cadencia a 15, 24 y 30 FPS. El área reduce la cantidad y se limita el buffer a unos tres millones de píxeles. Auto empieza en Medium. Si durante tres ventanas consecutivas de un segundo el intervalo RAF medio de página supera 19 ms o el intervalo del fondo supera su objetivo en 35 %, baja a Low hasta desmontar. El descenso único evita oscilaciones. No se detectan modelos de dispositivo.
+Low, Medium y High limitan puntos a 8.000, 20.000 y 40.000, DPR a 1, 1,25 y 1,5 y cadencia a 15, 24 y 30 FPS. El área reduce la cantidad y se limita el buffer a unos tres millones de píxeles. Auto empieza en Medium con el perfil de escritorio. Si durante tres ventanas consecutivas de un segundo el intervalo RAF medio de página supera 19 ms o el intervalo del fondo supera su objetivo en 35 %, baja a Low hasta desmontar. El descenso único evita oscilaciones. No se detectan modelos de dispositivo.
+
+**Auto táctil · 19 de diciembre.** Con puntero principal grueso, Auto limita el fondo a 1,1 millones de píxeles, DPR 1, 14.000 puntos y 30 FPS. Si se cumple el mismo criterio de sobrecarga, pasa a DPR 0,8, 6.000 puntos y 20 FPS. Ambas cadencias encajan en pantallas de 60 y 120 Hz. Low, Medium y High elegidos manualmente conservan sus presupuestos. Los cambios de tamaño visibles mantienen el reloj de animación.
+
+Comparación local contra 406505792499 con Chromium y SwiftShader, pantalla táctil emulada de 1180 × 820, DPR 2, Flow al 75 % de densidad. Dos ventanas de 3,5 s en cada página con compilación optimizada y dos de 2,2 s en el laboratorio de desarrollo. FPS del fondo calculados a partir de llamadas de dibujo por tiempo RAF. No se midieron fotogramas presentados por una GPU física.
+
+| Vista | FPS antes | FPS después |
+| --- | --- | --- |
+| Archivo con desplazamiento programático | 24,3 / 23,9 | 30,2 / 29,9 |
+| Las Meninas | 24,2 / 24,2 | 30,2 / 29,9 |
+| Laboratorio con el grafo de Las Meninas visible | 24,4 / 23,9 | 29,9 / 30,3 |
+
+La página mantuvo unos 60 callbacks RAF por segundo, con p95 de 17 ms. A pantalla completa el fondo pasó de 1475 × 1025 y 15.000 puntos a 1180 × 820 y 10.500 puntos. Durante 30 cambios sucesivos de altura se observaron 28 valores de tiempo distintos en 28 dibujos. Al rotar se conservó el canvas y con movimiento reducido cesaron los dibujos tras estabilizarse.
 
 IntersectionObserver, visibilitychange y ResizeObserver controlan la actividad. Movimiento reducido o pausa dibujan solo al cambiar parámetros, tema o dimensiones. Sin WebGL2, fallo de enlace o pérdida queda visible el fondo anterior. El desmontaje cancela RAF, observadores y escuchas, borra programa y buffer y solicita perder el contexto. Una pérdida requiere volver a montar el modelo. No se modifica la preferencia guardada.
 

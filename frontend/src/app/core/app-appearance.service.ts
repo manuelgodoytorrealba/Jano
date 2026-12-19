@@ -3,8 +3,8 @@ import { backgroundsEnabled } from '../lab.routes';
 import { AuthService } from './auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { afterNextRender, DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { catchError, of, tap } from 'rxjs';
-import { AppSettingsApi } from './api/app-settings.api';
+import { catchError, distinctUntilChanged, of, tap, switchMap } from 'rxjs';
+import { AppSettingsApi, type Monarch } from './api/app-settings.api';
 
 export type AppThemePreference = 'system' | 'dark' | 'light';
 export type AppResolvedTheme = 'dark' | 'light';
@@ -28,11 +28,23 @@ export class AppAppearanceService {
   readonly themePreference = signal<AppThemePreference>(this.readStoredThemePreference());
   readonly resolvedTheme = signal<AppResolvedTheme>(this.resolveTheme(this.themePreference()));
 
+  readonly monarch = signal<Monarch | null>(null);
   readonly background = signal(classic);
   private backgroundKey = 'jano.background.guest';
 
+  private readBackground(allowMonarch: boolean) {
+    try {
+      return parseBackground(
+        JSON.parse(localStorage.getItem(this.backgroundKey) ?? 'null'),
+        allowMonarch,
+      );
+    } catch {
+      return classic;
+    }
+  }
+
   saveBackground(value: Background): boolean {
-    const next = parseBackground(value);
+    const next = parseBackground(value, !!this.monarch());
     this.background.set(next);
     try {
       localStorage.setItem(this.backgroundKey, JSON.stringify(next));
@@ -47,21 +59,36 @@ export class AppAppearanceService {
       const auth = inject(AuthService, { optional: true });
       const destroy = inject(DestroyRef);
       afterNextRender(() => {
-        auth?.user$.pipe(takeUntilDestroyed(destroy)).subscribe((user) => {
-          this.revokePersonalBackgroundObjectUrl();
-          this.personalBackgroundImageUrl.set(null);
-          this.backgroundKey = user ? 'jano.background.user.' + user.id : 'jano.background.guest';
-          void this.restorePersonalBackground().catch(() =>
-            this.backgroundLoadError.set('IndexedDB unavailable'),
-          );
-          try {
-            this.background.set(
-              parseBackground(JSON.parse(localStorage.getItem(this.backgroundKey) ?? 'null')),
-            );
-          } catch {
-            this.background.set(classic);
-          }
-        });
+        auth?.user$
+          .pipe(
+            distinctUntilChanged((a, b) => a?.id === b?.id && a?.role === b?.role),
+            switchMap((user) => {
+              this.revokePersonalBackgroundObjectUrl();
+              this.personalBackgroundImageUrl.set(null);
+              this.backgroundKey = user
+                ? 'jano.background.user.' + user.id
+                : 'jano.background.guest';
+              void this.restorePersonalBackground().catch(() =>
+                this.backgroundLoadError.set('IndexedDB unavailable'),
+              );
+              this.monarch.set(null);
+              const admin = user?.role === 'ADMIN';
+              const saved = this.readBackground(admin);
+              this.background.set(saved.model === 'Monarch' ? classic : saved);
+              if (!admin) return of(null);
+              return this.api.getMonarch().pipe(
+                catchError(() => of(null)),
+                tap((art) => {
+                  this.monarch.set(art);
+                  if (art && saved.model === 'Monarch' && this.background() === classic) {
+                    this.background.set(saved);
+                  }
+                }),
+              );
+            }),
+            takeUntilDestroyed(destroy),
+          )
+          .subscribe();
       });
     }
     this.applyResolvedTheme();
@@ -113,7 +140,7 @@ export class AppAppearanceService {
   load() {
     return this.api.getPublicSettings().pipe(
       tap((settings) => {
-        this.backgroundImageUrl.set(settings.backgroundImageUrl ?? null);
+        this.setBackgroundImageUrl(settings.backgroundImageUrl);
         this.backgroundSettingsLoaded.set(true);
         this.backgroundLoadError.set(null);
       }),
@@ -126,7 +153,12 @@ export class AppAppearanceService {
   }
 
   setBackgroundImageUrl(backgroundImageUrl: string | null): void {
-    this.backgroundImageUrl.set(backgroundImageUrl);
+    // Retire only the original green artwork. Keep later administrator uploads available.
+    const retired =
+      'optimized-34202682896a76b22a6ee43452a392928e5e4a76171baec02919c60209f2cf58.webp';
+    this.backgroundImageUrl.set(
+      backgroundImageUrl?.split(/[?#]/)[0].endsWith('/' + retired) ? null : backgroundImageUrl,
+    );
     this.backgroundLoadError.set(null);
   }
 
@@ -151,6 +183,7 @@ export class AppAppearanceService {
   }
 
   currentBackgroundImageUrl(): string | null {
+    if (this.background().model !== 'Classic') return null;
     return this.personalBackgroundImageUrl() ?? this.backgroundImageUrl();
   }
 

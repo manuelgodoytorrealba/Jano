@@ -2,6 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { apiUrl } from './api-base';
 
+export interface Monarch {
+  outline: string;
+  body: string;
+  cells: string;
+  spots: [number, number, number][];
+}
+
 export type PublicAppSettings = {
   backgroundImageUrl: string | null;
 };
@@ -13,6 +20,10 @@ export class AppSettingsApi {
 
   getPublicSettings() {
     return this.http.get<PublicAppSettings>(this.baseUrl);
+  }
+
+  getMonarch() {
+    return this.http.get<Monarch>(`${this.baseUrl}/background/monarch`);
   }
 
   uploadBackground(file: File) {
