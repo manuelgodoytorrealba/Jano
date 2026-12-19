@@ -284,6 +284,7 @@ model Entity {
 
   // Sources
   sourceRefs SourceRef[]
+  commercialOffers EntityCommercialOffer[]
 
   // Internal notes
   curatorNotes CuratorNote[]
@@ -2066,6 +2067,65 @@ model AffiliateLink {
   en String
   enabled Boolean @default(false)
   expiresAt DateTime
+}
+
+enum EntityShopStatus {
+  DRAFT
+  PUBLISHED
+  DISABLED
+}
+
+model CommerceProvider {
+  id        String @id @default(cuid())
+  name      String
+  domain    String @unique
+  enabled   Boolean @default(false)
+  offers    CommercialOffer[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CommercialOffer {
+  id              String @id @default(cuid())
+  titleEs         String
+  titleEn         String
+  descriptionEs   String?
+  descriptionEn   String?
+  category        String
+  providerId      String
+  provider        CommerceProvider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  destinationUrl  String
+  affiliateUrl    String?
+  externalId      String?
+  imageUrl        String?
+  price           Decimal? @db.Decimal(12, 2)
+  currency        String?
+  priceVerifiedAt DateTime?
+  lastVerifiedAt  DateTime?
+  expiresAt       DateTime?
+  status          EntityShopStatus @default(DRAFT)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  entities        EntityCommercialOffer[]
+
+  @@unique([providerId, externalId])
+  @@unique([providerId, destinationUrl])
+  @@index([providerId, status])
+}
+
+model EntityCommercialOffer {
+  entityId      String
+  offerId       String
+  entity        Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  offer         CommercialOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  association   String
+  sortOrder     Int @default(0)
+  status        EntityShopStatus @default(DRAFT)
+  relevanceNote String?
+
+  @@id([entityId, offerId])
+  @@index([entityId, status, sortOrder])
+  @@index([offerId])
 }
 
 model EditorialAlert {

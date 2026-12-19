@@ -1,3 +1,4 @@
+import { EntityShopAdminComponent } from './entity-shop-admin.component';
 import { Component, inject, signal, afterNextRender } from '@angular/core';
 import { DatePipe, KeyValuePipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,14 @@ import { CommerceApi, type Affiliate, type Report } from '../../core/api/commerc
 import { TranslatePipe } from '../../core/i18n/i18n.pipe';
 
 @Component({
-  imports: [DatePipe, KeyValuePipe, PercentPipe, FormsModule, TranslatePipe],
+  imports: [
+    DatePipe,
+    KeyValuePipe,
+    PercentPipe,
+    FormsModule,
+    TranslatePipe,
+    EntityShopAdminComponent,
+  ],
   styleUrl: './commerce.scss',
   styles: `
     .metrics {
@@ -43,6 +51,7 @@ import { TranslatePipe } from '../../core/i18n/i18n.pipe';
     @if (error()) {
       <p role="alert">{{ 'shop.error' | t }}</p>
     }
+    <app-entity-shop-admin />
     @if (report(); as r) {
       <p>
         {{ r.realm }} · Stripe {{ r.enabled ? '✓' : '—' }} ·

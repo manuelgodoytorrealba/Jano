@@ -3,9 +3,34 @@ import { describe, expect, it, vi } from 'vitest';
 import { EntityDetailViewComponent } from './entity-detail-view.component';
 
 describe('entity information tabs', () => {
+  it('only adds Shop when offers are present', () => {
+    const getter = Object.getOwnPropertyDescriptor(
+      EntityDetailViewComponent.prototype,
+      'informationTabs',
+    )!.get!;
+    const state = {
+      baseInformationTabs: ['context', 'sheet', 'relations', 'sources'].map((id) => ({ id })),
+      entity: { shopOffers: [] as object[] },
+    };
+    expect(getter.call(state).map((tab: { id: string }) => tab.id)).toEqual([
+      'context',
+      'sheet',
+      'relations',
+      'sources',
+    ]);
+    state.entity.shopOffers.push({});
+    expect(getter.call(state).map((tab: { id: string }) => tab.id)).toEqual([
+      'context',
+      'sheet',
+      'relations',
+      'sources',
+      'shop',
+    ]);
+  });
   it('keeps the reading state when the same entity receives a translated response', () => {
     const state = {
       informationTab: 'sheet',
+      informationTabs: ['context', 'sheet', 'relations', 'sources'].map((id) => ({ id })),
       workspaceMode: 'graph',
       workspaceFocused: true,
       clearTransitionTimer: vi.fn(),
@@ -25,6 +50,18 @@ describe('entity information tabs', () => {
     update('different');
     expect(state.informationTab).toBe('context');
     expect(state.workspaceMode).toBe('split');
+  });
+  it('falls back to context if a selected Shop becomes unavailable', () => {
+    const state = {
+      informationTab: 'shop',
+      informationTabs: ['context', 'sheet', 'relations', 'sources'].map((id) => ({ id })),
+      restoreNavigationState: vi.fn(),
+    };
+    EntityDetailViewComponent.prototype.ngOnChanges.call(
+      state as unknown as EntityDetailViewComponent,
+      {},
+    );
+    expect(state.informationTab).toBe('context');
   });
   it('cycles tabs with the keyboard, moves focus and leaves other keys alone', () => {
     const tablist = document.createElement('div');
@@ -57,6 +94,27 @@ describe('entity information tabs', () => {
     press('Home');
     expect(state.informationTab).toBe('context');
     expect(press('Tab').defaultPrevented).toBe(false);
+    tablist.remove();
+  });
+  it('uses the available fifth tab for keyboard navigation', () => {
+    const tablist = document.createElement('div');
+    tablist.setAttribute('role', 'tablist');
+    const ids = ['context', 'sheet', 'relations', 'sources', 'shop'];
+    ids.forEach(() => {
+      const button = document.createElement('button');
+      button.setAttribute('role', 'tab');
+      tablist.append(button);
+    });
+    document.body.append(tablist);
+    const state = { informationTabs: ids.map((id) => ({ id })), informationTab: 'context' };
+    const event = new KeyboardEvent('keydown', { key: 'End', cancelable: true });
+    Object.defineProperty(event, 'currentTarget', { value: tablist.firstElementChild });
+    EntityDetailViewComponent.prototype.onInformationTabKeydown.call(
+      state as unknown as EntityDetailViewComponent,
+      event,
+    );
+    expect(state.informationTab).toBe('shop');
+    expect(document.activeElement).toBe(tablist.lastElementChild);
     tablist.remove();
   });
 });

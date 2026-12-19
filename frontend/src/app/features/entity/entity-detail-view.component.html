@@ -699,6 +699,18 @@
               </div>
             </section>
           </div>
+          @if (entity.shopOffers?.length) {
+            <div
+              class="entity-information__panel"
+              role="tabpanel"
+              id="entity-panel-shop"
+              aria-labelledby="entity-tab-shop"
+              tabindex="0"
+              [hidden]="informationTab !== 'shop'"
+            >
+              <app-entity-shop-offers [offers]="entity.shopOffers ?? []" />
+            </div>
+          }
           <div
             class="entity-information__panel"
             role="tabpanel"

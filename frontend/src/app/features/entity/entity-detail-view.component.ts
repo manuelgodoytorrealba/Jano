@@ -1,3 +1,4 @@
+import { EntityShopOffersComponent } from './entity-shop-offers.component';
 import { ReadingLinksComponent } from './reading-links.component';
 import { ContentActionsComponent } from '../../shared/saved-content/content-actions.component';
 import { ConnectionCardComponent } from '../../shared/knowledge-discovery/connection-card.component';
@@ -96,6 +97,7 @@ type DetailVisitState = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReadingLinksComponent,
+    EntityShopOffersComponent,
     ContentActionsComponent,
     ConnectionCardComponent,
     ConnectionsInviteComponent,
@@ -153,7 +155,7 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
   @Output() collectionsToggle = new EventEmitter<void>();
   @Output() shareToggle = new EventEmitter<void>();
   isMobileViewport = false;
-  readonly informationTabs = [
+  private readonly baseInformationTabs = [
     {
       id: 'context',
       label: 'entity.context',
@@ -186,6 +188,20 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
         'M3 10h7M3 23h7M6.5 14v5M10 13h7M10 23h7M13.5 17v3m6.8-10 6-1.5m-2.1 14 6-1.5M23 13l1.7 6.4M2 30h28',
     },
   ];
+  get informationTabs() {
+    return this.entity?.shopOffers?.length
+      ? [
+          ...this.baseInformationTabs,
+          {
+            id: 'shop',
+            label: 'entityShop.title',
+            description: 'entityShop.description',
+            icon: 'M6 10h20l-1 18H7L6 10Z',
+            detail: 'M11 12V8a5 5 0 0 1 10 0v4',
+          },
+        ]
+      : this.baseInformationTabs;
+  }
   informationTab = 'context';
   relationTypeFilter = '';
   workspaceMode: DetailWorkspaceMode = 'split';
@@ -283,6 +299,8 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
       this.resetRelationLimits();
       this.syncImmersiveBodyState(false);
     }
+    if (!this.informationTabs.some((tab) => tab.id === this.informationTab))
+      this.informationTab = 'context';
     this.restoreNavigationState();
   }
 

@@ -91,7 +91,13 @@ app.use((req, res, next) => {
     ) ||
     'edition' in req.query;
   if (personal) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  if (personal || req.headers.cookie || req.path === '/search' || req.path.startsWith('/research/'))
+  if (
+    personal ||
+    req.headers.cookie ||
+    req.path === '/search' ||
+    req.path.startsWith('/research/') ||
+    req.path.startsWith('/entity/')
+  )
     res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import type { OptionalAuthenticatedRequest } from '../auth/authenticated-user.type';
 import { OptionalJwtAuthGuard } from '../search/optional-jwt-auth.guard';
@@ -90,6 +90,7 @@ export class EntityReadController {
 
   @Public()
   @Get(':slug')
+  @Header('Cache-Control', 'no-store')
   get(@Param('slug') slug: string, @Query('locale') locale?: string) {
     return this.service.getBySlug(slug, locale);
   }

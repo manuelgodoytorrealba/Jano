@@ -43,6 +43,7 @@ describe('entity relationship filters', () => {
   it('clears on a different entity but preserves the filter on translation refresh', () => {
     const view = Object.assign(state(), {
       relationTypeFilter: 'ARTWORK',
+      baseInformationTabs: [{ id: 'context' }],
       clearTransitionTimer() {},
       syncImmersiveBodyState() {},
       restoreNavigationState() {},

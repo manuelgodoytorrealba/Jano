@@ -1,4 +1,3 @@
-import { record } from '../../core/api/commerce.api';
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicEntity } from '../../core/api/entities.models';
@@ -30,27 +29,12 @@ import { I18nService } from '../../core/i18n/i18n.service';
         }
       </section>
     }
-    @if (entity.affiliate; as offer) {
-      <aside>
-        <h3>{{ i18n.t('reading.recommendation') }}</h3>
-        <p>{{ offer.title }}</p>
-        <small>{{ i18n.t('reading.disclosure') }}</small>
-        <a
-          (click)="track('affiliate')"
-          [href]="offer.url"
-          rel="sponsored nofollow noopener noreferrer"
-          target="_blank"
-          >{{ offer.merchant }} <span aria-hidden="true">↗</span></a
-        >
-      </aside>
-    }
   `,
   styles: `
     :host {
       display: contents;
     }
-    section,
-    aside {
+    section {
       margin: 2rem auto 0;
       padding: 1.5rem 0 0.25rem;
       border-top: 1px solid var(--color-border);
@@ -87,7 +71,6 @@ import { I18nService } from '../../core/i18n/i18n.service';
   `,
 })
 export class ReadingLinksComponent {
-  readonly track = record;
   readonly i18n = inject(I18nService);
   @Input({ required: true }) entity!: PublicEntity;
   get comparisons() {

@@ -208,10 +208,26 @@ export interface PublicEntityTranslationMeta {
   resolvedLocale?: string | null;
 }
 
+export interface EntityShopOffer {
+  id: string;
+  titleEs: string;
+  titleEn: string;
+  descriptionEs: string | null;
+  descriptionEn: string | null;
+  category: string;
+  provider: string;
+  url: string;
+  affiliate: boolean;
+  imageUrl: string | null;
+  price: string | null;
+  currency: string | null;
+  priceVerifiedAt: string | null;
+}
+
 export interface PublicEntity {
+  shopOffers?: EntityShopOffer[];
   locked?: boolean;
   continuation?: { projectId: string; chapterId: string; title: string; question: string };
-  affiliate?: { title: string; url: string; merchant: string } | null;
   id: string;
   slug: string;
   title: string;
