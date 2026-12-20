@@ -7,9 +7,34 @@ import {
   ImageViewportOptions,
 } from './image-viewport';
 import { focusGraphPoint } from './graph-viewport';
+import {
+  DEFAULT_GRAPH_ENVIRONMENT,
+  GraphEnvironmentPreference,
+  normalizeGraphEnvironment,
+} from './graph-environment-preference';
 
 const STORAGE_PREFIX = 'jano:entity-explorer';
 const GRAPH_IMAGES_KEY = 'jano:graph-images';
+const GRAPH_ENVIRONMENT_KEY = 'jano:graph-environment';
+
+export function loadGraphEnvironmentPreference(): GraphEnvironmentPreference {
+  if (typeof window === 'undefined') return DEFAULT_GRAPH_ENVIRONMENT;
+  try {
+    return normalizeGraphEnvironment(
+      JSON.parse(window.localStorage.getItem(GRAPH_ENVIRONMENT_KEY) ?? 'null'),
+    );
+  } catch {
+    return DEFAULT_GRAPH_ENVIRONMENT;
+  }
+}
+
+export function saveGraphEnvironmentPreference(preference: GraphEnvironmentPreference): void {
+  try {
+    window.localStorage.setItem(GRAPH_ENVIRONMENT_KEY, JSON.stringify(preference));
+  } catch {
+    // Keep the visual preference usable when storage is unavailable.
+  }
+}
 
 export function loadGraphImagesPreference(): boolean {
   try {

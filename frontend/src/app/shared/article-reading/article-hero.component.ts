@@ -122,6 +122,12 @@ import { MediaLike, mediaDisplayUrl } from '../media/media.utils';
         line-height: 1.7;
         color: var(--color-text-soft);
       }
+      @media (min-width: 761px) and (pointer: fine) {
+        figure {
+          max-width: clamp(420px, 78svh, 840px);
+          margin-inline: auto;
+        }
+      }
       @media (max-width: 760px) {
         header {
           padding: 0;

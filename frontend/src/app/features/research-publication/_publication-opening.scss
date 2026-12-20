@@ -26,8 +26,8 @@
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
       align-items: center;
-      gap: clamp(32px, 5vw, 88px);
-      padding: 24px clamp(12px, 2vw, 32px) 44px;
+      gap: clamp(24px, 3vw, 56px);
+      padding: 12px 0 32px;
     }
 
     .publication__opening--text-only {
@@ -39,10 +39,10 @@
     }
 
     .publication__opening h2 {
-      font-size: clamp(38px, 4.2vw, 64px);
-      line-height: 1.08;
+      font-size: clamp(30px, 3vw, 48px);
+      line-height: 1.12;
       letter-spacing: -0.04em;
-      margin: 20px 0 24px;
+      margin: 12px 0 0;
       text-wrap: balance;
     }
 
@@ -76,31 +76,10 @@
       width: auto;
       max-width: 100%;
       height: auto;
-      max-height: min(62svh, 620px);
+      max-height: min(44svh, 380px);
       object-fit: contain;
       border-radius: 10px;
       margin: 0;
-    }
-
-    .publication__opening figcaption {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px 20px;
-      margin-top: 14px;
-      font-size: 13px;
-      color: var(--research-text-soft);
-      max-width: 440px;
-    }
-
-    .publication__opening figcaption button {
-      border: 0;
-      background: transparent;
-      color: var(--research-text);
-      font: inherit;
-      padding: 8px 0;
-      cursor: pointer;
     }
 
     .publication__section > app-rich-text {

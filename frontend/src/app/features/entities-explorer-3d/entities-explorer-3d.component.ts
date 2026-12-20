@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -7,6 +8,7 @@ import {
   HostListener,
   Inject,
   Input,
+  Injector,
   NgZone,
   OnChanges,
   OnDestroy,
@@ -63,10 +65,12 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
 
   @ViewChild('infoToggle')
   infoToggleRef?: ElementRef<HTMLButtonElement>;
+  @ViewChild('infoClose') infoCloseRef?: ElementRef<HTMLButtonElement>;
 
   @ViewChild('activeLink') activeLinkRef?: ElementRef<HTMLAnchorElement>;
 
   private readonly zone = inject(NgZone);
+  private readonly injector = inject(Injector);
   private readonly isBrowser: boolean;
   readonly i18n = inject(I18nService);
 
@@ -133,6 +137,16 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
         this.cancelCanvasInteraction();
       }
 
+      if (this.infoModal) {
+        this.positionCardInfo();
+        afterNextRender(
+          () => {
+            const button = this.infoOpen ? this.infoCloseRef : this.infoToggleRef;
+            button?.nativeElement.focus({ preventScroll: true });
+          },
+          { injector: this.injector },
+        );
+      }
       this.syncCanvasInteractionState();
       this.queueInfoTogglePosition();
     }
@@ -180,7 +194,20 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
 
   @HostListener('window:resize')
   onWindowResize(): void {
+    this.positionCardInfo();
     this.queueInfoTogglePosition();
+  }
+
+  private positionCardInfo(): void {
+    if (!this.isBrowser || !this.infoModal || !this.infoOpen) return;
+    const bounds = this.scene.activeCardBounds(this.activeIndex);
+    if (!bounds) return;
+
+    const root = this.rootRef.nativeElement;
+    const rect = root.getBoundingClientRect();
+    root.style.setProperty('--card-info-x', `${bounds.left - rect.left + bounds.width / 2}px`);
+    root.style.setProperty('--card-info-top', `${Math.max(16, bounds.top - rect.top)}px`);
+    root.style.setProperty('--card-info-width', `${bounds.width}px`);
   }
 
   private cancelCanvasInteraction(): void {

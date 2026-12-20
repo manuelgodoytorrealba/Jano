@@ -211,8 +211,11 @@ export class AppChromeComponent {
   }
 
   isDetailRoute(): boolean {
-    const url = this.activeUrl();
-    return url.startsWith('/entity/') || /^\/research\/[^/]+$/.test(url);
+    return this.activeUrl().startsWith('/entity/') || this.isResearchPublicationRoute();
+  }
+
+  isResearchPublicationRoute(): boolean {
+    return /^\/research\/[^/]+$/.test(this.activeUrl());
   }
 
   isAdminRoute(): boolean {

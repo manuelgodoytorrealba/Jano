@@ -191,6 +191,7 @@
             [detailLayout]="detailLayout"
             [labelsMode]="labelsMode()"
             [imagesEnabled]="imagesEnabled()"
+            [environment]="engine() === 'SVG' ? null : environment()"
             [nodeCount]="graphDerived().filteredNodes.length"
             [edgeCount]="graphDerived().filteredEdges.length"
             [scalePercent]="scalePercent()"
@@ -199,6 +200,7 @@
             [isMobileViewport]="isMobileViewport"
             (labelsModeChange)="setLabelsMode($event)"
             (toggleImages)="toggleGraphImages()"
+            (environmentChange)="setEnvironment($event)"
             (centerSelection)="centerSelection()"
             (graphZoom)="adjustGraphZoom($event)"
             (resetGraphView)="restartExploration()"
@@ -206,7 +208,7 @@
           />
         }
 
-        @if (detailLayout || isMobileViewport) {
+        @if (showGraphFullscreen && (detailLayout || isMobileViewport)) {
           <button
             type="button"
             class="stage-focus-toggle"
@@ -250,6 +252,7 @@
         >
           <app-graph-scene
             [engine]="engine()"
+            [environment]="environment()"
             [showAllLabels]="labelsMode() === 'always'"
             [centerId]="graphData.centerId"
             [layoutNodes]="graphData.nodes"

@@ -1,6 +1,26 @@
 import '@angular/compiler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GraphSceneComponent } from './graph-scene.component';
+import { DEFAULT_GRAPH_ENVIRONMENT } from './graph-environment-preference';
+
+it('updates the environment without syncing or remounting the graph scene', () => {
+  const view = new GraphSceneComponent();
+  const mounted = { sync: vi.fn(), syncEnvironment: vi.fn(), destroy: vi.fn() };
+  view.spatial = mounted as unknown as NonNullable<typeof view.spatial>;
+  view.environment = { ...DEFAULT_GRAPH_ENVIRONMENT, mode: 'grid' };
+  view.ngOnChanges({
+    environment: {
+      previousValue: DEFAULT_GRAPH_ENVIRONMENT,
+      currentValue: view.environment,
+      firstChange: false,
+      isFirstChange: () => false,
+    },
+  });
+  expect(view.spatial).toBe(mounted);
+  expect(mounted.syncEnvironment).toHaveBeenCalledOnce();
+  expect(mounted.sync).not.toHaveBeenCalled();
+  expect(mounted.destroy).not.toHaveBeenCalled();
+});
 
 describe('graph hover intent', () => {
   afterEach(() => vi.useRealTimers());

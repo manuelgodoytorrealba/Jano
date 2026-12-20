@@ -6,6 +6,7 @@ import { Billboards } from './billboards';
 import { DistantNodes } from './distant-nodes';
 import { Projection } from './projection';
 import { depthFactors } from './spatial-depth';
+import { ProductEnvironment } from './product-environment';
 
 type Anchor = { id: string; x: number; y: number; z: number; sprite: Sprite };
 export function mount(host: HTMLElement, view: GraphSceneComponent) {
@@ -60,6 +61,25 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     hoverFrame = 0;
   let ink = '',
     surface = '';
+  let environment: ProductEnvironment | undefined;
+  let environmentDistance = 0;
+  function syncEnvironment() {
+    if (view.environment.mode === 'classic') {
+      if (!environment) return;
+      environment.dispose();
+      environment = undefined;
+    } else {
+      if (!environmentDistance) return;
+      environment ??= new ProductEnvironment(scene, environmentDistance);
+      environment.update(
+        view.environment,
+        ink || (document.documentElement.dataset['theme'] === 'light' ? '#242424' : '#eeeeee'),
+        document.documentElement.dataset['theme'] === 'light',
+        renderer.getPixelRatio(),
+      );
+    }
+    schedule();
+  }
   let flight: { target: Vector3; position: Vector3 } | null = null;
   let arrivals = view.arrivalNodeIds;
   let arrivalStart = -Infinity;
@@ -75,6 +95,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
       style.getPropertyValue('--workspace-ink').trim() ||
       style.getPropertyValue('--color-text').trim();
     surface = style.getPropertyValue('--color-surface-solid').trim() || '#181818';
+    syncEnvironment();
     dirty = true;
     schedule();
   }
@@ -97,6 +118,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     if (!width || !height) return;
     flight = null;
     fit = distance();
+    environmentDistance ||= fit;
     controls.target.set(0, 0, 0);
     camera.up.set(0, 1, 0);
     camera.position.set(0, 0, fit);
@@ -134,6 +156,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
         /* Storage is optional. */
       }
     }
+    syncEnvironment();
     schedule();
   }
   function sync() {
@@ -569,6 +592,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
   sync();
   return {
     sync,
+    syncEnvironment,
     reset,
     projection,
     renderer,
@@ -641,6 +665,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
       for (const a of anchors.values()) a.sprite.material.dispose();
       quad?.dispose();
       distant.dispose();
+      environment?.dispose();
       textures.sweep();
       renderer.dispose();
       if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();

@@ -43,6 +43,25 @@ o configuración de producción.
 
 ## Funcionamiento local y límites
 
+### Piloto con enlaces reales
+
+El clon local `jano_shop_browser_test` permite probar dos fichas con la pestaña Tienda.
+
+- `/entity/canon` ofrece [_El canon occidental_, de Harold Bloom](https://www.marcialpons.es/libros/el-canon-occidental/9788433966841/), en la edición española de Anagrama que vende Marcial Pons.
+- `/entity/las-meninas` ofrece una [reproducción a la carta de Tienda Prado](https://tiendaprado.com/es/impresion-a-la-carta/1515-la-familia-de-felipe-iv-o-las-meninas-290121.html).
+- `/entity/academia` sirve de control sin ofertas.
+
+Para volver a cargar el piloto, apuntar `DATABASE_URL` al clon local ya migrado y
+ejecutar desde `backend/api`:
+
+```sh
+NODE_ENV=development node -r ts-node/register scripts/entity-shop-pilot.ts
+```
+
+Iniciar la API conectada a ese clon con `ENTITY_SHOP_ENABLED=true`. La carga se ejecuta
+en una transacción y conserva los registros preexistentes. Ambas ofertas enlazan
+directamente al proveedor, donde se consulta el precio y la disponibilidad.
+
 En `admin/commerce`, crear un proveedor, una oferta y una asociación; habilitar el
 proveedor y publicar por separado la oferta y la asociación. El flag puede permanecer
 apagado durante esta preparación. La prueba local usó dos entidades y el dominio

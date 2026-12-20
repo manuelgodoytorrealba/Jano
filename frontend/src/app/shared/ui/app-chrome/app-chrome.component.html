@@ -321,7 +321,9 @@
 }
 
 <aside
-  [style.display]="rail.contextualRail()?.kind === 'detail' ? 'none' : null"
+  [style.display]="
+    isResearchPublicationRoute() || rail.contextualRail()?.kind === 'detail' ? 'none' : null
+  "
   class="app-chrome__utility app-glass"
   [class.app-chrome__utility--hidden]="!isDetailRoute()"
   [class.app-chrome__utility--contextual]="isDetailRoute()"

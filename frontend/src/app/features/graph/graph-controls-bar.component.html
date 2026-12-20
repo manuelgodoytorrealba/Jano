@@ -67,7 +67,7 @@
           [attr.aria-expanded]="labelsMenuOpen()"
           [attr.aria-label]="i18n.t('graph.labels') + ' ' + labelsModeLabel()"
           [title]="i18n.t('graph.labels') + ' ' + labelsModeLabel()"
-          (click)="labelsMenuOpen.set(!labelsMenuOpen())"
+          (click)="environmentMenuOpen.set(false); labelsMenuOpen.set(!labelsMenuOpen())"
         >
           <span class="graph-utility-btn__symbol" aria-hidden="true">Aa</span>
           <span class="graph-utility-btn__text"
@@ -116,6 +116,73 @@
           <circle cx="16" cy="8" r="1" />
         </svg>
       </button>
+      @if (environment; as preference) {
+        <div class="graph-label-picker">
+          <button
+            type="button"
+            class="graph-utility-btn graph-environment-trigger"
+            [class.is-active]="preference.mode !== 'classic'"
+            [attr.aria-expanded]="environmentMenuOpen()"
+            [attr.aria-label]="i18n.t('graph.environment')"
+            [title]="i18n.t('graph.environment')"
+            (click)="labelsMenuOpen.set(false); environmentMenuOpen.set(!environmentMenuOpen())"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 14 9-5 9 5-9 5-9-5Zm4 2 9-5m-8 0 9 5M12 5v.01" />
+            </svg>
+          </button>
+          @if (environmentMenuOpen()) {
+            <form
+              class="graph-label-menu graph-environment-menu"
+              (click)="$event.stopPropagation()"
+              (submit)="$event.preventDefault()"
+            >
+              <div role="radiogroup" [attr.aria-label]="i18n.t('graph.environment')">
+                <div class="graph-label-menu__title">{{ i18n.t('graph.environment') }}</div>
+                @for (mode of environments; track mode) {
+                  <label class="graph-label-menu__option graph-environment-option">
+                    <input
+                      type="radio"
+                      name="graphEnvironment"
+                      [value]="mode"
+                      [checked]="preference.mode === mode"
+                      (change)="setEnvironmentMode(mode)"
+                    />
+                    <span
+                      class="graph-environment-preview"
+                      [attr.data-mode]="mode"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="graph-environment-name">{{
+                      i18n.t('graph.environment.' + mode)
+                    }}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
+                  </label>
+                }
+              </div>
+              @if (preference.mode !== 'classic') {
+                <div class="graph-environment-settings">
+                  @for (setting of environmentSettings; track setting[0]) {
+                    <label>
+                      {{ i18n.t('graph.environment.' + setting[0]) }}
+                      <input
+                        #slider
+                        type="range"
+                        min="0"
+                        max="100"
+                        [value]="setting[1]"
+                        (input)="
+                          setEnvironmentSetting(preference.mode, setting[0], slider.valueAsNumber)
+                        "
+                      />
+                    </label>
+                  }
+                </div>
+              }
+            </form>
+          }
+        </div>
+      }
       <button
         type="button"
         class="graph-utility-btn graph-utility-btn--layers"

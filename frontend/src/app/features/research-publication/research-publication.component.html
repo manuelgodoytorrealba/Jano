@@ -88,6 +88,8 @@
       @let publication = view.publication;
       @let chapterIndex = this.chapterIndex(publication);
       @let section = publication.outlineSections[chapterIndex];
+      @let previousChapter = publication.outlineSections[chapterIndex - 1];
+      @let nextChapter = publication.outlineSections[chapterIndex + 1];
       <ng-template #knowledgeMap>
         <app-graph
           [slug]="publication.id + (overlayKind() === 'map' ? '-map' : '-preview')"
@@ -98,6 +100,7 @@
           [openNodeOnSelect]="false"
           [showInspector]="overlayKind() === 'map'"
           [showControls]="overlayKind() === 'map'"
+          [showGraphFullscreen]="false"
           [isMobileViewport]="isMobile()"
           [workspaceFocused]="overlayKind() === 'map'"
           (workspaceFocusToggle)="overlayKind() === 'map' ? closeOverlay() : openOverlay('map')"
@@ -111,6 +114,34 @@
           (open)="openOverlay('map')"
         />
       </ng-template>
+      @if (section || publication.objective) {
+        <div class="publication__entry">
+          @if (publication.objective) {
+            <p class="publication__introduction">{{ publication.objective }}</p>
+          }
+          @if (section) {
+            <div class="publication__entry-action">
+              <button
+                type="button"
+                class="publication__button publication__button--primary"
+                (click)="startReading()"
+              >
+                {{
+                  (chapterIndex
+                    ? 'research.publication.continueReading'
+                    : 'research.publication.startReading'
+                  ) | t
+                }}
+                <span aria-hidden="true">↓</span>
+              </button>
+              <span
+                >{{ 'research.publication.chapter' | t }} {{ chapterIndex + 1 }} /
+                {{ publication.outlineSections.length }}</span
+              >
+            </div>
+          }
+        </div>
+      }
       <div
         class="publication__workspace"
         [class.publication__workspace--no-cover]="!publication.coverImageUrl"
@@ -143,15 +174,24 @@
             [attr.aria-label]="'research.publication.knowledgeMap' | t"
           >
             <header class="publication__map-head">
-              <span>{{ 'research.publication.connectedKnowledge' | t }}</span>
+              <div>
+                <strong>{{ 'research.publication.connectedKnowledge' | t }}</strong>
+                @if (publication.entities.length) {
+                  <small>
+                    {{ publication.entities.length }} {{ 'graph.nodes' | t }} ·
+                    {{ publication.relations.length }} {{ 'graph.edges' | t }}
+                  </small>
+                }
+              </div>
               @if (publication.entities.length) {
                 <button
                   #mapTrigger
                   type="button"
-                  class="publication__icon-button"
+                  class="publication__button"
                   (click)="openOverlay('map')"
                   [attr.aria-label]="'research.publication.expandMap' | t"
                 >
+                  {{ 'research.publication.expandMap' | t }}
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
                   </svg>
@@ -205,8 +245,8 @@
         >
           <div class="publication__reading">
             <aside class="publication__toc" [attr.aria-label]="'research.publication.index' | t">
-              <p class="publication__eyebrow">{{ 'research.publication.inThisResearch' | t }}</p>
               <nav>
+                <p class="publication__eyebrow">{{ 'research.publication.inThisResearch' | t }}</p>
                 @for (item of publication.outlineSections; track item.id; let index = $index) {
                   <button
                     type="button"
@@ -214,7 +254,7 @@
                     (click)="selectChapter(item.id, publication)"
                   >
                     <span>{{ (index + 1).toString().padStart(2, '0') }}</span
-                    >{{ item.title }}
+                    >{{ chapterTitleLabel(item.title, index) }}
                   </button>
                 }
               </nav>
@@ -238,9 +278,6 @@
                   >
                   <span aria-hidden="true">⌄</span>
                 </button>
-                @if (chapterIndex === 0 && publication.objective) {
-                  <p class="publication__introduction">{{ publication.objective }}</p>
-                }
                 <article class="publication__chapter paid-section">
                   <div
                     class="publication__opening"
@@ -251,7 +288,9 @@
                         {{ 'research.publication.chapter' | t }}
                         {{ (chapterIndex + 1).toString().padStart(2, '0') }}
                       </p>
-                      <h2 #chapterTitle tabindex="-1">{{ section.title }}</h2>
+                      <h2 #chapterTitle tabindex="-1">
+                        {{ chapterTitleLabel(section.title, chapterIndex) }}
+                      </h2>
                     </div>
                     @if (section.imageUrl) {
                       <figure [class.publication__mobile-figure]="isMobile()">
@@ -274,9 +313,6 @@
                               <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
                           ></span>
                         </button>
-                        @if (!isMobile()) {
-                          <figcaption>{{ section.title }}</figcaption>
-                        }
                       </figure>
                       <dialog
                         #chapterImage
@@ -307,53 +343,62 @@
                   } @else {
                     <p class="publication__empty">{{ 'research.publication.noContent' | t }}</p>
                   }
-                  @if (publication.offer) {
-                    <app-offer tabindex="-1" [offer]="publication.offer" />
-                  }
-                  @if (publication.checkout) {
-                    <app-test-checkout
-                      tabindex="-1"
-                      [projectId]="publication.id"
-                      [access]="publication.checkout"
-                      (changed)="refreshAccess()"
-                    />
-                  }
                 </article>
-                <nav
-                  class="publication__chapter-navigation"
-                  [attr.aria-label]="'research.publication.chapterNavigation' | t"
-                >
-                  @if (chapterIndex > 0) {
-                    <button
-                      type="button"
-                      class="publication__button"
-                      (click)="
-                        selectChapter(publication.outlineSections[chapterIndex - 1].id, publication)
-                      "
-                    >
-                      ← {{ 'research.publication.previousChapter' | t }}
-                    </button>
-                  }
-                  @if (chapterIndex + 1 < publication.outlineSections.length) {
-                    <button
-                      type="button"
-                      class="publication__button publication__next"
-                      (click)="
-                        selectChapter(publication.outlineSections[chapterIndex + 1].id, publication)
-                      "
-                    >
-                      {{ 'research.publication.nextChapter' | t }} →
-                    </button>
-                  }
-                </nav>
-              } @else {
-                @if (publication.objective) {
-                  <p class="publication__introduction">{{ publication.objective }}</p>
+                @if (previousChapter || nextChapter) {
+                  <nav
+                    class="publication__chapter-navigation"
+                    [attr.aria-label]="'research.publication.chapterNavigation' | t"
+                  >
+                    @if (previousChapter) {
+                      <button
+                        type="button"
+                        class="publication__chapter-link"
+                        (click)="selectChapter(previousChapter.id, publication)"
+                      >
+                        <span>← {{ 'research.publication.previousChapter' | t }}</span>
+                        <strong>{{
+                          chapterTitleLabel(previousChapter.title, chapterIndex - 1)
+                        }}</strong>
+                      </button>
+                    }
+                    @if (nextChapter) {
+                      <button
+                        type="button"
+                        class="publication__chapter-link publication__next"
+                        (click)="selectChapter(nextChapter.id, publication)"
+                      >
+                        <span>{{ 'research.publication.nextChapter' | t }} →</span>
+                        <strong>{{
+                          chapterTitleLabel(nextChapter.title, chapterIndex + 1)
+                        }}</strong>
+                      </button>
+                    }
+                  </nav>
                 }
+                @if (publication.entities.length || publication.sources.length) {
+                  <div class="publication__chapter-context">
+                    @if (publication.entities.length) {
+                      <button
+                        type="button"
+                        class="publication__button"
+                        (click)="exploreFromChapter('connections')"
+                      >
+                        {{ 'research.publication.connections' | t }}
+                      </button>
+                    }
+                    @if (publication.sources.length) {
+                      <button
+                        type="button"
+                        class="publication__button"
+                        (click)="exploreFromChapter('sources')"
+                      >
+                        {{ 'research.publication.sources' | t }}
+                      </button>
+                    }
+                  </div>
+                }
+              } @else {
                 <p class="publication__empty">{{ 'research.publication.noContent' | t }}</p>
-              }
-              @if (isMobile() && publication.entities.length) {
-                <ng-container *ngTemplateOutlet="mapInvite" />
               }
             </div>
           </div>
@@ -374,7 +419,7 @@
                 (click)="selectChapter(item.id, publication)"
               >
                 <span>{{ (index + 1).toString().padStart(2, '0') }}</span
-                ><span>{{ item.title }}</span
+                ><span>{{ chapterTitleLabel(item.title, index) }}</span
                 ><span aria-hidden="true">→</span>
               </button>
             } @empty {
@@ -391,7 +436,7 @@
         >
           <header class="publication__panel-head">
             <h2>{{ 'research.publication.connectionsHint' | t }}</h2>
-            @if (publication.entities.length) {
+            @if (isMobile() && publication.entities.length) {
               <ng-container *ngTemplateOutlet="mapInvite" />
             }
           </header>
@@ -415,7 +460,6 @@
           [hidden]="activeTab() !== 'sources'"
           class="publication__panel"
         >
-          <p class="publication__eyebrow">{{ 'research.publication.provenance' | t }}</p>
           <h2>{{ 'research.publication.sources' | t }}</h2>
           <ol class="publication__sources">
             @for (item of publication.sources; track item.source.id) {
@@ -434,6 +478,21 @@
           </ol>
         </section>
       </section>
+      @if (publication.offer || publication.checkout) {
+        <details #accessDetails class="publication__edition publication__surface">
+          <summary>{{ 'research.publication.editionOptions' | t }}</summary>
+          @if (publication.offer) {
+            <app-offer [offer]="publication.offer" [publicationId]="publication.id" />
+          }
+          @if (publication.checkout) {
+            <app-test-checkout
+              [projectId]="publication.id"
+              [access]="publication.checkout"
+              (changed)="refreshAccess()"
+            />
+          }
+        </details>
+      }
       @if (publication.related.length) {
         <section
           class="publication__related"

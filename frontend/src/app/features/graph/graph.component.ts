@@ -58,10 +58,13 @@ import { GraphResponseDto } from '../../core/api/graph.models';
 import {
   ExplorerPersistedState,
   loadGraphImagesPreference,
+  loadGraphEnvironmentPreference,
   loadExplorerState,
   saveGraphImagesPreference,
+  saveGraphEnvironmentPreference,
   saveExplorerState,
 } from './graph-persistence';
+import type { GraphEnvironmentPreference } from './graph-environment-preference';
 import { ImageControlsComponent } from './image-controls.component';
 import { GraphConnectionPickerComponent } from './graph-connection-picker.component';
 import { GraphControlsBarComponent } from './graph-controls-bar.component';
@@ -222,6 +225,7 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
   @Input() allowNodeOpen = true;
   @Input() openNodeOnSelect = false;
   @Input() showControls = true;
+  @Input() showGraphFullscreen = true;
   @Input() showInspector = true;
   @Input() hideImagePane = false;
   @Input() disableSelectionZoom = true;
@@ -255,6 +259,7 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
   readonly hoveredEdgeId = signal<string | null>(null);
   readonly tooltip = signal<GraphTooltip | null>(null);
   readonly imagesEnabled = signal(this.isBrowser ? loadGraphImagesPreference() : true);
+  readonly environment = signal(loadGraphEnvironmentPreference());
   readonly labelsMode = signal<'auto' | 'always' | 'hidden'>('auto');
   readonly graphViewport = signal<GraphViewport>({ x: 0, y: 0, scale: 0.82 });
   readonly graphScale = computed(() => this.graphViewport().scale);
@@ -1680,6 +1685,11 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
   toggleGraphImages(): void {
     this.imagesEnabled.update((enabled) => !enabled);
     saveGraphImagesPreference(this.imagesEnabled());
+  }
+
+  setEnvironment(preference: GraphEnvironmentPreference): void {
+    this.environment.set(preference);
+    saveGraphEnvironmentPreference(preference);
   }
 
   setLabelsMode(mode: 'auto' | 'always' | 'hidden'): void {

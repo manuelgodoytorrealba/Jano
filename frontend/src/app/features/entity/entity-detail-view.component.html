@@ -104,10 +104,10 @@
           }
         </figure>
       }
-      @if (!isMobileViewport || workspaceFocused) {
+      @if (isMobileViewport ? workspaceFocused : !isArticle(entity)) {
         <ng-container *ngTemplateOutlet="entityWorkspace"></ng-container>
       }
-      @if (isArticle(entity)) {
+      @if (isArticle(entity) && !(isMobileViewport && workspaceFocused)) {
         <section class="entity-section entity-glass entity-section--wide entity-article-intro">
           <app-article-hero
             [media]="detailMedia(entity)"
@@ -121,7 +121,7 @@
         </section>
       }
       <ng-template #entityWorkspace>
-        @if (showWorkspace(entity)) {
+        @if (!isMobileViewport || workspaceMode !== 'info') {
           <section
             class="entity-explorer entity-glass"
             [class.entity-explorer--focused]="workspaceFocused"
@@ -131,9 +131,11 @@
               <app-graph
                 [slug]="entity.slug"
                 [detailLayout]="true"
-                [hideImagePane]="isMobileViewport && !workspaceFocused"
+                [hideImagePane]="isArticle(entity) || (isMobileViewport && !workspaceFocused)"
                 [workspaceMode]="
-                  isMobileViewport && !workspaceFocused ? 'graph' : graphWorkspaceMode
+                  isArticle(entity) || (isMobileViewport && !workspaceFocused)
+                    ? 'graph'
+                    : graphWorkspaceMode
                 "
                 [imageMedia]="detailMedia(entity)"
                 [imageUrl]="visualUrl(entity)"
@@ -256,6 +258,17 @@
               </div>
             </ng-template>
           </section>
+        }
+      </ng-template>
+
+      <ng-template #connectionsInvite>
+        @if (renderGraph && (entity.outgoing?.length ?? 0) + (entity.incoming?.length ?? 0) > 0) {
+          <app-connections-invite
+            class="entity-connections-invite"
+            [entities]="connectionCounts(entity).entities"
+            [relations]="connectionCounts(entity).relations"
+            (open)="openMobileWorkspace('graph')"
+          />
         }
       </ng-template>
 
@@ -383,67 +396,17 @@
             [hidden]="informationTab !== 'sheet'"
           >
             @if (isArticle(entity)) {
-              <section class="entity-article-graph">
-                <div class="entity-section__head">
-                  <p class="section-label">{{ i18n.t('entity.connectionMap') }}</p>
-                </div>
-                @if (renderGraph) {
-                  @defer (on idle) {
-                    <app-graph
-                      [slug]="entity.slug"
-                      [workspaceMode]="graphWorkspaceMode"
-                      [entityTitle]="entity.title"
-                      [entityType]="entity.type"
-                      [hideImagePane]="true"
-                    />
-                  } @placeholder {
-                    <div
-                      class="entity-explorer__skeleton"
-                      aria-hidden="true"
-                      style="grid-template-columns: 1fr"
-                    >
-                      <div
-                        class="entity-explorer__skeleton-pane"
-                        style="
-                          background: linear-gradient(
-                            180deg,
-                            rgba(8, 11, 16, 0.94),
-                            rgba(3, 5, 8, 0.98)
-                          );
-                          border: 1px solid rgba(255, 255, 255, 0.1);
-                        "
-                      >
-                        <div class="entity-explorer__skeleton-toolbar">
-                          <div
-                            style="
-                              width: 6rem;
-                              height: 1.05rem;
-                              border-radius: 999px;
-                              background: rgba(255, 255, 255, 0.12);
-                            "
-                          ></div>
-                          <div class="entity-explorer__skeleton-actions">
-                            <span style="width: 3rem; height: 1.8rem"></span>
-                            <span style="width: 3rem; height: 1.8rem"></span>
-                            <span style="width: 3rem; height: 1.8rem"></span>
-                          </div>
-                        </div>
-                        <div
-                          style="
-                            min-height: 440px;
-                            border-radius: 22px;
-                            background: rgba(255, 255, 255, 0.06);
-                          "
-                        ></div>
-                      </div>
-                    </div>
-                  }
+              @if (renderGraph) {
+                @if (isMobileViewport) {
+                  <ng-container *ngTemplateOutlet="connectionsInvite"></ng-container>
                 } @else {
-                  <div class="entity-article-graph__empty" role="status">
-                    {{ i18n.t('entity.noGraph') }}
-                  </div>
+                  @defer (when informationTab === 'sheet') {
+                    <ng-container *ngTemplateOutlet="entityWorkspace"></ng-container>
+                  }
                 }
-              </section>
+              } @else {
+                <p class="text-muted" role="status">{{ i18n.t('entity.noGraph') }}</p>
+              }
             } @else {
               <section class="entity-information__section">
                 <div class="entity-section__head">
@@ -519,15 +482,8 @@
               <div class="entity-section__head">
                 <p class="section-label">{{ i18n.t('entity.relations') }}</p>
               </div>
-              @if (
-                renderGraph && (entity.outgoing?.length ?? 0) + (entity.incoming?.length ?? 0) > 0
-              ) {
-                <app-connections-invite
-                  class="entity-connections-invite"
-                  [entities]="connectionCounts(entity).entities"
-                  [relations]="connectionCounts(entity).relations"
-                  (open)="openMobileWorkspace('graph')"
-                />
+              @if (isMobileViewport) {
+                <ng-container *ngTemplateOutlet="connectionsInvite"></ng-container>
               }
               @if (relationTypeOptions(entity).length > 0) {
                 <div class="relation-type-filter">

@@ -43,6 +43,7 @@
 
 @media (min-width: 1501px) {
   :host {
+    --entities-explorer-deck-offset: min(clamp(24px, 2vw, 42px), max(0px, 50svh - 340px));
     --entities-explorer-inner-top: 150px;
     --entities-explorer-inner-left: clamp(84px, 7vw, 140px);
     --entities-explorer-inner-right: clamp(84px, 7vw, 140px);

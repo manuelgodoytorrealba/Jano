@@ -153,6 +153,7 @@ export class ResearchPublicationComponent implements OnDestroy {
   @ViewChild('chapterTitle') private chapterTitle?: ElementRef<HTMLElement>;
   @ViewChild('overlay') private overlay?: ElementRef<HTMLDialogElement>;
   @ViewChild('mapTrigger') private mapTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild('accessDetails') private accessDetails?: ElementRef<HTMLDetailsElement>;
 
   readonly activeTab = signal<PublicationTab>('content');
   readonly activeChapterId = signal<string | null>(null);
@@ -310,14 +311,11 @@ export class ResearchPublicationComponent implements OnDestroy {
   }
 
   openTestAccess(): void {
-    this.setTab('content');
-    this.afterRender(() => {
-      const panel = this.host.nativeElement.querySelector<HTMLElement>(
-        'app-test-checkout, app-offer',
-      );
-      panel?.scrollIntoView({ block: 'center' });
-      panel?.focus({ preventScroll: true });
-    });
+    const details = this.accessDetails?.nativeElement;
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ block: 'nearest' });
+    details.querySelector('summary')?.focus({ preventScroll: true });
   }
 
   refreshAccess(): void {
@@ -336,6 +334,11 @@ export class ResearchPublicationComponent implements OnDestroy {
       0,
       publication.outlineSections.findIndex((section) => section.id === this.activeChapterId()),
     );
+  }
+
+  chapterTitleLabel(title: string, index: number): string {
+    const prefix = title.match(/^(\d+)\.\s+\S/);
+    return prefix && Number(prefix[1]) === index + 1 ? title.replace(/^\d+\.\s+/, '') : title;
   }
 
   selectChapter(id: string, publication: ResearchPublicPublication): void {
@@ -389,7 +392,20 @@ export class ResearchPublicationComponent implements OnDestroy {
 
   startReading(): void {
     this.activeTab.set('content');
-    this.afterRender(() => this.scrollToReading());
+    this.afterRender(() => {
+      this.scrollToReading();
+      this.chapterTitle?.nativeElement.focus({ preventScroll: true });
+    });
+  }
+
+  exploreFromChapter(tab: 'connections' | 'sources'): void {
+    this.setTab(tab);
+    this.afterRender(() => {
+      this.scrollToReading();
+      this.reading?.nativeElement
+        .querySelector<HTMLButtonElement>(`#publication-tab-${tab}`)
+        ?.focus({ preventScroll: true });
+    });
   }
 
   private scrollToReading(): void {

@@ -329,6 +329,10 @@
   display: none;
 }
 
+#entity-panel-sheet .entity-explorer {
+  margin-inline: 0;
+}
+
 .entity-article-intro {
   margin-right: var(--detail-menu-space, 68px);
   min-width: 0;

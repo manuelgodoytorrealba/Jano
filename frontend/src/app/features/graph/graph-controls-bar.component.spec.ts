@@ -3,8 +3,46 @@ import { describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { GraphControlsBarComponent } from './graph-controls-bar.component';
 import { GraphInspectorPanelComponent } from './graph-inspector-panel.component';
+import { DEFAULT_GRAPH_ENVIRONMENT } from './graph-environment-preference';
 
 describe('graph toolbar and layers', () => {
+  it('only shows the selected environment settings and retains both configurations', () => {
+    TestBed.configureTestingModule({
+      imports: [GraphControlsBarComponent],
+      providers: [{ provide: I18nService, useValue: { t: (key: string) => key } }],
+    });
+    const fixture = TestBed.createComponent(GraphControlsBarComponent);
+    fixture.componentRef.setInput('labelsMode', 'auto');
+    fixture.componentRef.setInput('environment', DEFAULT_GRAPH_ENVIRONMENT);
+    fixture.componentInstance.environmentChange.subscribe((environment) => {
+      fixture.componentRef.setInput('environment', environment);
+    });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('.graph-environment-trigger')!.click();
+    fixture.detectChanges();
+    const choose = (mode: string) => {
+      root.querySelector<HTMLInputElement>(`input[value="${mode}"]`)!.click();
+      fixture.detectChanges();
+      expect(root.querySelector<HTMLInputElement>('input:checked')?.value).toBe(mode);
+      expect(root.querySelectorAll('input:checked')).toHaveLength(1);
+    };
+    expect(root.querySelectorAll('input[type="radio"]')).toHaveLength(3);
+    expect(root.querySelectorAll('input[type="range"]')).toHaveLength(0);
+    choose('dust');
+    const ranges = root.querySelectorAll<HTMLInputElement>('input[type="range"]');
+    expect(ranges).toHaveLength(3);
+    ranges[1].value = '80';
+    ranges[1].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    choose('grid');
+    expect(root.textContent).toContain('graph.environment.fade');
+    expect(root.textContent).not.toContain('graph.environment.density');
+    choose('classic');
+    expect(root.querySelectorAll('input[type="range"]')).toHaveLength(0);
+    choose('dust');
+    expect(root.querySelectorAll<HTMLInputElement>('input[type="range"]')[1].value).toBe('80');
+  });
   it('selects all three label modes and dismisses the picker without cycling', () => {
     TestBed.configureTestingModule({
       imports: [GraphControlsBarComponent],

@@ -2,6 +2,7 @@
   #root
   class="explorer3d"
   [class.is-info-open]="infoOpen"
+  [class.has-card-info]="infoModal"
   [class.is-info-modal]="infoOpen && infoModal"
   [style.padding-right]="'var(--entities-explorer-inner-right, clamp(44px, 6vw, 104px))'"
   role="region"
@@ -9,7 +10,7 @@
   (mouseenter)="onMouseEnter()"
   (mouseleave)="onMouseLeave()"
 >
-  <div #canvasHost class="explorer3d__canvas"></div>
+  <div #canvasHost class="explorer3d__canvas" [inert]="infoModal && infoOpen"></div>
 
   @if (activeItem; as active) {
     <a
@@ -66,6 +67,7 @@
         (pointerenter)="onInfoToggleEnter()"
         (pointerleave)="onInfoToggleLeave()"
         (click)="openInfoPanel()"
+        [attr.aria-expanded]="infoOpen"
         [attr.aria-label]="i18n.t('explorer3d.showInfo') + ' ' + active.title"
       >
         <span aria-hidden="true">i</span>
@@ -77,7 +79,7 @@
         type="button"
         (pointerdown)="closeInfoPanel(); $event.preventDefault(); $event.stopPropagation()"
         (wheel)="onInfoBackdropWheel($event)"
-        [attr.aria-hidden]="!infoOpen"
+        aria-hidden="true"
         tabindex="-1"
       >
         <span class="sr-only">{{ i18n.t('button.close') }}</span>
@@ -88,18 +90,23 @@
       class="explorer3d__info"
       [class.is-hidden]="!infoOpen"
       [attr.aria-hidden]="!infoOpen"
+      [inert]="!infoOpen"
+      [attr.aria-label]="active.title"
       (pointerdown)="$event.stopPropagation()"
       (pointermove)="$event.stopPropagation()"
       (pointerup)="$event.stopPropagation()"
-      (wheel)="$event.preventDefault(); $event.stopPropagation()"
+      (wheel)="!infoModal && $event.preventDefault(); $event.stopPropagation()"
     >
       <div class="explorer3d__info-head">
-        <div class="explorer3d__eyebrow">JANO Explorer</div>
+        @if (!infoModal) {
+          <div class="explorer3d__eyebrow">JANO Explorer</div>
+        }
         @if (infoClosable) {
           <button
+            #infoClose
             class="explorer3d__info-close"
             type="button"
-            (pointerdown)="closeInfoPanel(); $event.preventDefault(); $event.stopPropagation()"
+            (click)="closeInfoPanel()"
             [attr.aria-label]="i18n.t('button.close')"
           >
             {{ i18n.t('button.close') }} <span aria-hidden="true">×</span>

@@ -1,5 +1,6 @@
 import { GraphSvgActive } from './graph-svg-active.directive';
 import type { GraphEngine } from './graph.models';
+import { DEFAULT_GRAPH_ENVIRONMENT } from './graph-environment-preference';
 import { CommonModule } from '@angular/common';
 import { GraphTooltipPositionDirective } from './graph-tooltip-position.directive';
 import {
@@ -35,6 +36,7 @@ import {
 export class GraphSceneComponent implements OnDestroy, OnChanges {
   @ViewChild('spatialHost', { static: true }) host!: ElementRef<HTMLElement>;
   @Input() engine: GraphEngine = 'SVG';
+  @Input() environment = DEFAULT_GRAPH_ENVIRONMENT;
   @Input() showAllLabels = false;
   @Input() centerId = '';
   @Input() layoutNodes: readonly { id: string }[] = [];
@@ -59,7 +61,10 @@ export class GraphSceneComponent implements OnDestroy, OnChanges {
             console.warn('Spatial graph unavailable', error);
             this.spatialFailed.emit();
           });
-    } else this.spatial?.sync();
+    } else {
+      if (changes['environment']) this.spatial?.syncEnvironment();
+      if (Object.keys(changes).some((key) => key !== 'environment')) this.spatial?.sync();
+    }
   }
 
   private hoverTimer: ReturnType<typeof setTimeout> | null = null;

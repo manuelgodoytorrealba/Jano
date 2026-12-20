@@ -232,6 +232,41 @@ describe('Public research reading', () => {
     }
   });
 
+  it('uses the chapter numbers once and keeps edition options outside the reading flow', () => {
+    const result = structuredClone(publication);
+    result.outlineSections[0].title = '01. Primer capítulo';
+    result.outlineSections[1].title = '02. Segundo capítulo';
+    result.offer = {
+      purchaseCents: 300,
+      monthlyCents: 500,
+      terms: '',
+      legal: null,
+      versionId: 5,
+      owned: false,
+      locked: false,
+      activeUntil: '2027-01-01',
+      authenticated: true,
+      enabled: false,
+      sandbox: false,
+    };
+    getPublished.mockReturnValue(of(result));
+    const fixture = create();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.publication__chapter h2')?.textContent?.trim()).toBe(
+      'Primer capítulo',
+    );
+    expect(root.querySelector('.publication__next strong')?.textContent?.trim()).toBe(
+      'Segundo capítulo',
+    );
+    expect(root.querySelector('.publication__chapter app-offer')).toBeNull();
+    expect(root.querySelectorAll('app-offer')).toHaveLength(1);
+    expect(root.querySelector('details.publication__edition')?.hasAttribute('open')).toBe(false);
+    fixture.componentInstance.setTab('sources');
+    root.querySelector<HTMLButtonElement>('.publication__access')!.click();
+    expect(root.querySelector('details.publication__edition')?.hasAttribute('open')).toBe(true);
+    expect(fixture.componentInstance.activeTab()).toBe('sources');
+  });
+
   it('lets mobile readers expand a chapter opening image', async () => {
     const illustrated = structuredClone(publication);
     illustrated.outlineSections[0].imageUrl = '/uploads/chapter.jpg';
@@ -273,7 +308,7 @@ describe('Public research reading', () => {
     c.setTab('content');
     fixture.detectChanges();
     expect(c.chapterIndex(publication)).toBe(1);
-    expect(fixture.nativeElement.querySelector('.publication__chapter h2').textContent).toBe(
+    expect(fixture.nativeElement.querySelector('.publication__chapter h2').textContent.trim()).toBe(
       'Segundo capítulo',
     );
     expect(
@@ -406,6 +441,15 @@ describe('Public research reading', () => {
       expect(view.previewGraph.edges.every((edge) => view.graph.edges.includes(edge))).toBe(true);
     });
     subscription.unsubscribe();
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.setTab('connections');
+    fixture.detectChanges();
+    expect(root.querySelector('.publication__map button')).not.toBeNull();
+    expect(root.querySelector('.publication__map-invite')).toBeNull();
+    fixture.componentInstance.isMobile.set(true);
+    fixture.detectChanges();
+    expect(root.querySelector('.publication__map')).toBeNull();
+    expect(root.querySelector('.publication__map-invite')).not.toBeNull();
     fixture.componentInstance.openOverlay('map');
     fixture.detectChanges();
     const expandedGraph = fixture.nativeElement.querySelector('dialog app-graph') as HTMLElement & {

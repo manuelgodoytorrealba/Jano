@@ -150,6 +150,55 @@ button svg {
     visibility: visible;
   }
 }
+.graph-environment-menu {
+  width: 205px;
+  left: auto;
+  right: 0;
+  pointer-events: auto;
+}
+.graph-environment-option {
+  gap: 8px;
+}
+.graph-environment-name {
+  flex: 1;
+}
+.graph-environment-preview {
+  width: 29px;
+  height: 20px;
+  border: 1px solid var(--workspace-border, var(--color-border));
+  border-radius: 4px;
+  background-color: var(--workspace-control, var(--color-surface-solid));
+  &[data-mode='dust'] {
+    background-image:
+      radial-gradient(circle at 20% 30%, currentColor 0.6px, transparent 1px),
+      radial-gradient(circle at 69% 29%, currentColor 0.6px, transparent 1px),
+      radial-gradient(circle at 48% 76%, currentColor 0.7px, transparent 1px),
+      radial-gradient(circle at 87% 68%, currentColor 0.6px, transparent 1px);
+  }
+  &[data-mode='grid'] {
+    background-image:
+      linear-gradient(var(--workspace-border, var(--color-border)) 1px, transparent 1px),
+      linear-gradient(90deg, var(--workspace-border, var(--color-border)) 1px, transparent 1px);
+    background-size: 7px 7px;
+  }
+}
+.graph-environment-settings {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--workspace-border, var(--color-border));
+  label {
+    display: grid;
+    gap: 2px;
+    font-size: 0.8rem;
+  }
+  input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--workspace-ink, var(--color-text));
+  }
+}
 .graph-scale {
   min-width: 42px;
   text-align: center;
@@ -182,6 +231,10 @@ button svg {
   .graph-label-menu {
     left: 0;
     right: auto;
+  }
+  .graph-environment-menu {
+    left: auto;
+    right: 0;
   }
   .graph-footer__progress {
     flex: 1;

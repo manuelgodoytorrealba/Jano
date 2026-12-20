@@ -407,7 +407,7 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
       this.mobileWorkspaceTrigger = trigger?.matches('.entity-open-map')
         ? '.entity-open-map'
         : trigger?.closest('.entity-connections-invite')
-          ? '#entity-panel-relations app-connections-invite button'
+          ? `#entity-panel-${this.informationTab} app-connections-invite button`
           : null;
     }
     this.beginWorkspaceTransition();
@@ -472,10 +472,6 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
 
   artworkArrivalActive(entity: PublicEntity | null): boolean {
     return this.artworkTransition.isForSlug(entity?.slug ?? null);
-  }
-
-  showWorkspace(entity: PublicEntity | null): boolean {
-    return !this.isArticle(entity) && (!this.isMobileViewport || this.workspaceMode !== 'info');
   }
 
   showEditorialFlow(entity: PublicEntity | null): boolean {
