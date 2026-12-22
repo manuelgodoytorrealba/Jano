@@ -1,0 +1,802 @@
+<ng-template #bookActions let-book let-menu="menu">
+  <button aria-haspopup="dialog" (click)="menu.open = false; chooseCover(book, coverDialog)">
+    {{ i18n.t('space.chooseCover') }}
+  </button>
+  <button aria-haspopup="dialog" (click)="menu.open = false; prepareExport(book, exportDialog)">
+    {{ i18n.t('notebook.export') }}
+  </button>
+</ng-template>
+<dialog
+  #coverDialog
+  class="app-glass cover-dialog"
+  aria-labelledby="cover-heading"
+  (close)="choosingCover.set(null)"
+>
+  @if (choosingCover(); as b) {
+    <h2 id="cover-heading">{{ i18n.t('space.chooseCover') }}</h2>
+    <p>{{ b.title }}</p>
+    <form (ngSubmit)="saveCover(b, coverDialog)">
+      <label
+        ><input name="front" type="radio" value="" [(ngModel)]="chosenCover" />{{
+          i18n.t('space.autoCover')
+        }}</label
+      >
+      <div class="cover-choices">
+        @for (e of coverImages(b); track e.id) {
+          <label
+            ><input type="radio" name="front" [value]="e.id" [(ngModel)]="chosenCover" />
+            <app-jano-media [entity]="e" usage="card" fit="cover" [alt]="''" /><span>{{
+              e.title
+            }}</span></label
+          >
+        } @empty {
+          <p>{{ i18n.t('space.noCover') }}</p>
+        }
+      </div>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button type="button" class="ds-btn" [disabled]="busy()" (click)="coverDialog.close()">
+          {{ i18n.t('common.cancel') }}
+        </button>
+        <button
+          class="ds-btn ds-btn-primary"
+          [disabled]="busy() || chosenCover === (b.coverEntityId ?? '')"
+        >
+          {{ i18n.t('button.save') }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>
+<dialog #exportDialog class="app-glass" [attr.aria-label]="i18n.t('notebook.export')">
+  @if (exportBook(); as b) {
+    <h3>{{ b.title }}</h3>
+    @if (author.trim()) {
+      <p>{{ author }}</p>
+    }
+    @if (coverItem(b); as item) {
+      <app-jano-media
+        class="cover-preview"
+        [entity]="item.entity"
+        usage="card"
+        [alt]="item.entity.title"
+      />
+    }
+    <label
+      >{{ i18n.t('notebook.cover')
+      }}<select [(ngModel)]="cover">
+        <option value="">—</option>
+        @for (i of b.items; track i.entity.id) {
+          <option [value]="i.entity.id">{{ i.entity.title }}</option>
+        }
+      </select></label
+    ><label>{{ i18n.t('notebook.author') }}<input [(ngModel)]="author" /></label
+    ><label><input type="checkbox" [(ngModel)]="withNotes" />{{ i18n.t('mySpace.notes') }}</label
+    ><label><input type="checkbox" [(ngModel)]="withLinks" />{{ i18n.t('notebook.graph') }}</label>
+    <button class="ds-btn ds-btn-primary" (click)="download(true)" [disabled]="busy()">
+      {{ i18n.t('notebook.pdf') }}</button
+    ><button class="ds-btn" (click)="download(false)" [disabled]="busy()">Markdown</button>
+    <p>{{ i18n.t('notebook.markdown') }}</p>
+    @if (hasDrafts(b)) {
+      <p>{{ i18n.t('notebook.drafts') }}</p>
+    }
+    <output>{{ exportStatus || error() }}</output>
+    <button class="ds-btn" (click)="exportDialog.close()">{{ i18n.t('button.close') }}</button>
+  }
+</dialog>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+
+<ng-template #row let-b let-n="note" let-tools="tools">
+  <article class="note-row" [class.app-glass]="tab() !== 'notebooks'">
+    <button class="note-open" (click)="editNote(b, n)">
+      @if (linked(b, n.entityId); as e) {
+        @if (e.resolvedMedia?.thumbnail; as m) {
+          <app-jano-media [media]="m" usage="thumbnail" [alt]="''" />
+        }
+      }
+      <span>
+        @if (tab() !== 'notebooks') {
+          <strong>{{ b.title }}</strong
+          ><small>{{ noteTitle(b, n) }}</small>
+        } @else {
+          <strong>
+            @if (n.x != null) {
+              <app-space-icon name="pin" />
+            }
+            {{ noteTitle(b, n) }}</strong
+          >
+        }
+      </span>
+      <span class="extract">{{ n.body }}</span
+      ><small>{{ n.updatedAt ? date(n.updatedAt) : i18n.t('nb.legacy') }}</small>
+    </button>
+    @if (tools) {
+      <div class="tools">
+        <button (click)="editNote(b, n)">
+          {{ i18n.t('nb.edit') }}</button
+        ><button (click)="deleteNote(b, n.id)">{{ i18n.t('button.remove') }}</button>
+      </div>
+    }
+  </article>
+</ng-template>
+@if (tab() === 'summary') {
+  <section class="overview hero">
+    <article class="app-glass continue" #hero>
+      @if (books()[0]; as latest) {
+        @if (coverImages(latest); as images) {
+          @if (images.length) {
+            <div class="mosaic">
+              @for (e of images.slice(0, 3); track e.id) {
+                <app-jano-media
+                  [entity]="e"
+                  usage="card"
+                  fit="cover"
+                  [alt]="e.title"
+                  [lazy]="false"
+                />
+              }
+            </div>
+          }
+        }
+        <div class="copy">
+          <small class="eyebrow"
+            ><app-space-icon name="clock" /> {{ i18n.t('space.lastBook') }}</small
+          >
+          <h2>{{ latest.title }}</h2>
+          <small [title]="date(latest.updatedAt)"
+            >{{ count(latest.items.length, 'entity') }} · {{ count(latest.notes.length, 'note') }} ·
+            {{ count(latest._count.links, 'link') }} · {{ activity(latest.updatedAt) }}</small
+          >
+          <div class="actions">
+            <button class="ds-btn ds-btn-primary" (click)="open(latest)">
+              <app-space-icon name="notebooks" />{{ i18n.t('notebook.resume') }}
+            </button>
+            <details #more class="book-menu">
+              <summary class="ds-btn" [attr.aria-label]="i18n.t('nb.options')">⋯</summary>
+              <div class="app-glass">
+                <ng-container
+                  *ngTemplateOutlet="bookActions; context: { $implicit: latest, menu: more }"
+                />
+              </div>
+            </details>
+          </div>
+          <button
+            class="ds-btn expand"
+            (click)="fullscreen(hero)"
+            [attr.aria-label]="i18n.t('workspace.fullscreen')"
+          >
+            <app-space-icon name="expand" />
+          </button>
+          <small class="caption"
+            >{{ coverImages(latest)[0]?.title }}
+            @if (coverDetail(); as e) {
+              @if (e.id === coverImages(latest)[0]?.id) {
+                · {{ subtitle(e) }}
+              }
+            }
+          </small>
+        </div>
+      } @else {
+        <div class="copy">
+          <h2>{{ i18n.t('nb.first') }}</h2>
+          <p>{{ i18n.t('nb.invite') }}</p>
+          <div class="actions">
+            <button class="ds-btn ds-btn-primary" (click)="newBook()">
+              {{ i18n.t('notebook.new') }}</button
+            ><button class="ds-btn" (click)="navigate.emit('saved')">
+              {{ i18n.t('mySpace.saved') }}
+            </button>
+          </div>
+        </div>
+      }
+    </article>
+    <article class="app-glass preview">
+      <header>
+        <div>
+          <h2>{{ i18n.t('space.generalGraph') }}</h2>
+          <small
+            >{{ count(baseCount(), 'saved') }} ·
+            {{ count(drawing()?.edges?.length ?? 0, 'edge') }}</small
+          >
+        </div>
+        <button
+          class="ds-btn"
+          (click)="navigate.emit('graph')"
+          [attr.aria-label]="i18n.t('nb.openGraph')"
+        >
+          <app-space-icon name="expand" />
+        </button>
+      </header>
+      @if (drawing(); as g) {
+        @if (g.nodes.length) {
+          <app-graph
+            [graphData]="g"
+            [privateCamera]="previewCamera"
+            [detailLayout]="true"
+            workspaceMode="graph"
+            [showControls]="false"
+            [showGraphFullscreen]="false"
+            [hideImagePane]="true"
+            [allowNodeOpen]="false"
+            (nodeSelect)="pick($event); navigate.emit('graph')"
+          />
+        } @else {
+          <p>{{ i18n.t('nb.emptyGraph') }}</p>
+        }
+      }
+      <button class="quiet" (click)="navigate.emit('graph')">
+        <app-space-icon name="graph" /> {{ i18n.t('space.exploreGraph') }}
+      </button>
+    </article>
+  </section>
+  <ng-content />
+  @if (recentNotes().length) {
+    <header class="recent">
+      <h2>{{ i18n.t('nb.last') }}</h2>
+      <button class="quiet" (click)="navigate.emit('notes')">
+        {{ i18n.t('space.viewAll') }} ›
+      </button>
+    </header>
+    <div class="cards">
+      @for (r of recentNotes().slice(0, 3); track r.note.id) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: r.book, note: r.note }" />
+      }
+    </div>
+  }
+}
+@if (tab() === 'notes') {
+  <header>
+    <h2>{{ i18n.t('space.notes') }}</h2>
+    <input
+      type="search"
+      [placeholder]="i18n.t('space.find')"
+      [attr.aria-label]="i18n.t('space.find')"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <select
+      [attr.aria-label]="i18n.t('nb.group')"
+      [ngModel]="grouping()"
+      (ngModelChange)="grouping.set($event)"
+    >
+      <option value="all">{{ i18n.t('space.allNotes') }}</option>
+      <option value="book">{{ i18n.t('mySpace.notebooks') }}</option>
+      <option value="entity">{{ i18n.t('notebook.entity') }}</option>
+    </select>
+  </header>
+  @for (group of noteGroups(); track $index) {
+    @if (grouping() !== 'all') {
+      <h3>
+        {{
+          grouping() === 'book'
+            ? group[0].book.title
+            : linked(group[0].book, group[0].note.entityId)?.title || i18n.t('nb.general')
+        }}
+      </h3>
+    }
+    <div class="cards">
+      @for (r of group; track r.note.id) {
+        <ng-container
+          *ngTemplateOutlet="row; context: { $implicit: r.book, note: r.note, tools: true }"
+        />
+      }
+    </div>
+  } @empty {
+    <p>{{ i18n.t('nb.emptyNotes') }}</p>
+  }
+}
+@if (tab() === 'notebooks') {
+  @if (!book() || creating) {
+    <header>
+      <h2>{{ i18n.t(creating ? 'notebook.new' : 'space.allBooks') }}</h2>
+    </header>
+    @if (creating) {
+      <form class="app-glass" (ngSubmit)="create()">
+        <label
+          >{{ i18n.t('notebook.title') }}<input name="name" [(ngModel)]="title" required
+        /></label>
+        @for (e of choices(); track e.id) {
+          <label
+            ><input type="checkbox" [checked]="picks.has(e.id)" (change)="togglePick(e.id)" />{{
+              e.title
+            }}</label
+          >
+        }
+        <button class="ds-btn" [disabled]="busy() || !title.trim()">
+          {{ i18n.t('button.save') }}</button
+        ><button type="button" class="ds-btn" (click)="creating = false">
+          {{ i18n.t('common.cancel') }}
+        </button>
+      </form>
+    }
+    <div class="cards">
+      @for (b of books(); track b.id) {
+        <article class="book-card">
+          <button class="quiet" (click)="open(b)" [attr.aria-label]="b.title">
+            <span class="mosaic">
+              @for (e of coverImages(b).slice(0, b.coverEntityId ? 1 : 2); track e.id) {
+                <app-jano-media [entity]="e" usage="card" fit="cover" [alt]="''" />
+              } @empty {
+                <app-space-icon name="notebooks" />
+              }</span
+            ><strong>{{ b.title }}</strong
+            ><small
+              >{{ count(b.items.length, 'entity') }} · {{ count(b.notes.length, 'note') }} ·
+              {{ activity(b.updatedAt) }}</small
+            >
+          </button>
+          <details #menu class="book-menu">
+            <summary class="ds-btn" [attr.aria-label]="b.title">⋯</summary>
+            <div class="app-glass">
+              <ng-container
+                *ngTemplateOutlet="bookActions; context: { $implicit: b, menu: menu }"
+              />
+            </div>
+          </details>
+        </article>
+      }
+    </div>
+  }
+
+  @if (book(); as b) {
+    <header class="desk-head">
+      <button class="quiet" (click)="bookId.set(''); cancel()">
+        ‹ {{ i18n.t('mySpace.notebooks') }}
+      </button>
+      @if (renaming) {
+        <form (ngSubmit)="rename()">
+          <input
+            name="name"
+            [attr.aria-label]="i18n.t('notebook.title')"
+            [(ngModel)]="editedTitle"
+          /><button class="ds-btn">{{ i18n.t('button.save') }}</button>
+        </form>
+      } @else {
+        <h2>
+          <button (click)="editedTitle = b.title; renaming = true">{{ b.title }}</button>
+        </h2>
+      }
+      <nav class="modes">
+        @for (mode of ['explore', 'compare', 'graph']; track mode) {
+          <button
+            [attr.aria-pressed]="
+              graphMode() ? mode === 'graph' : comparing() ? mode === 'compare' : mode === 'explore'
+            "
+            (click)="setMode(mode)"
+          >
+            @if (mode === 'graph') {
+              <app-space-icon name="graph" />
+            } @else if (mode === 'compare') {
+              <app-space-icon name="compare" />
+            }
+            {{ i18n.t(mode === 'graph' ? 'notebook.graph' : 'nb.' + mode) }}
+          </button>
+        }
+      </nav>
+
+      <details #options class="book-menu">
+        <summary class="ds-btn" [attr.aria-label]="i18n.t('nb.options')">⋯</summary>
+        <div class="app-glass">
+          <ng-container *ngTemplateOutlet="bookActions; context: { $implicit: b, menu: options }" />
+          <button (click)="options.open = false; collapsed.set(!collapsed())">
+            {{ i18n.t(collapsed() ? 'nb.expand' : 'nb.collapse') }}
+          </button>
+          <button (click)="options.open = false; editedTitle = b.title; renaming = true">
+            {{ i18n.t('nb.edit') }}
+          </button>
+        </div>
+      </details>
+    </header>
+    <div class="desk" [class.collapsed]="collapsed()" [hidden]="graphMode()">
+      <div #viewers tabindex="-1">
+        <div class="overview">
+          @for (slot of [0, 1]; track slot) {
+            <article [hidden]="slot === 1 && !comparing()">
+              @if (slot ? second() : first(); as e) {
+                <app-graph
+                  [slug]="e.slug"
+                  [graphData]="emptyGraph"
+                  [detailLayout]="true"
+                  workspaceMode="image"
+                  [imageOnly]="true"
+                  [imageMedia]="e.resolvedMedia?.detail ?? e.resolvedMedia?.primary ?? null"
+                  [imageUrl]="e.image ?? null"
+                  [markingImage]="slot === 0 && marking"
+                  [imageMark]="slot === 0 ? (marks.get(key()) ?? null) : null"
+                  (imageMarked)="marks.set(key(), $event); marking = false"
+                  [imageAlt]="e.title"
+                  [entityTitle]="e.title"
+                />
+                <header class="art-caption">
+                  <div>
+                    <h3>{{ e.title }}</h3>
+                    <small>{{ subtitle(e) }}</small>
+                  </div>
+                  <button class="ds-btn" (click)="see(e.slug)">
+                    <app-space-icon name="summary" />{{ i18n.t('notebook.sheet') }}
+                  </button>
+                  <button
+                    class="quiet"
+                    [disabled]="busy()"
+                    [attr.aria-label]="
+                      i18n.t(savedIds().has(e.id) ? 'button.removeSaved' : 'button.save') +
+                      ' · ' +
+                      e.title
+                    "
+                    [attr.aria-pressed]="savedIds().has(e.id)"
+                    (click)="toggleSaved(e.id)"
+                  >
+                    <app-space-icon name="saved" [filled]="savedIds().has(e.id)" />
+                  </button>
+                </header>
+              }
+              @if (comparing()) {
+                <label
+                  >{{ i18n.t(slot ? 'notebook.compare' : 'notebook.entity')
+                  }}<select
+                    [ngModel]="slot ? secondary() : primary()"
+                    (ngModelChange)="changeSelection(slot, $event)"
+                  >
+                    <option value="">—</option>
+                    @for (i of b.items; track i.entity.id) {
+                      <option
+                        [value]="i.entity.slug"
+                        [disabled]="
+                          i.entity.slug === (slot ? primary() : comparing() ? secondary() : '')
+                        "
+                      >
+                        {{ i.entity.title }}
+                      </option>
+                    }
+                  </select></label
+                >
+              }
+            </article>
+          }
+        </div>
+        <div class="strip">
+          @for (i of b.items; track i.entity.id) {
+            <button
+              [title]="i.entity.title"
+              [attr.aria-label]="i.entity.title"
+              [attr.aria-pressed]="primary() === i.entity.slug"
+              [disabled]="comparing() && secondary() === i.entity.slug"
+              (click)="changeSelection(0, i.entity.slug)"
+            >
+              @if (i.entity.resolvedMedia?.thumbnail; as m) {
+                <app-jano-media [media]="m" usage="thumbnail" [alt]="''" />
+              }
+              <span>{{ i.entity.title }}</span>
+            </button>
+          }
+          <label [title]="i18n.t('notebook.add')"
+            >＋<select
+              [attr.aria-label]="i18n.t('notebook.add')"
+              [disabled]="busy()"
+              (change)="addItem($any($event.target).value); $any($event.target).value = ''"
+            >
+              <option value="">—</option>
+              @for (e of choices(); track e.id) {
+                <option [value]="e.id">{{ e.title }}</option>
+              }
+            </select></label
+          >
+        </div>
+      </div>
+      <aside #inspector [hidden]="collapsed()" class="inspector app-glass">
+        <button
+          class="ds-btn back-to-viewer"
+          (click)="viewers.focus(); viewers.scrollIntoView({ block: 'start' })"
+        >
+          {{ i18n.t('notebook.viewer') }}
+        </button>
+        <header class="panel-head">
+          <nav class="modes">
+            <button [attr.aria-pressed]="notesPanel()" (click)="notesPanel.set(true)">
+              <app-space-icon name="notes" /> {{ i18n.t('mySpace.notes') }} ({{ b.notes.length }})
+            </button>
+            <button
+              [attr.aria-pressed]="!notesPanel()"
+              [disabled]="!primary()"
+              (click)="see(sheet() || primary())"
+            >
+              <app-space-icon name="summary" /> {{ i18n.t('notebook.entity') }}
+            </button>
+          </nav>
+          <button
+            class="quiet"
+            [attr.aria-label]="i18n.t('notebook.export')"
+            (click)="prepareExport(b, exportDialog)"
+          >
+            <app-space-icon name="download" />
+          </button>
+        </header>
+        <div class="note-body" [hidden]="!notesPanel()">
+          <label
+            ><select
+              [attr.aria-label]="i18n.t('nb.scope')"
+              [ngModel]="general()"
+              (ngModelChange)="general.set($event); marking = false"
+            >
+              <option [ngValue]="true">{{ i18n.t('nb.general') }}</option>
+              <option [ngValue]="false" [disabled]="!first()">
+                {{ first()?.title }} {{ comparing() && second() ? ' ↔ ' + second()?.title : '' }}
+              </option>
+            </select></label
+          >
+          <label>
+            <textarea
+              [attr.aria-label]="i18n.t('nb.write')"
+              [placeholder]="i18n.t('space.prompt')"
+              [disabled]="busy()"
+              [ngModel]="drafts.get(key()) ?? ''"
+              (ngModelChange)="drafts.set(key(), $event)"
+            ></textarea>
+          </label>
+          <div class="note-actions">
+            @if (!general() && first()) {
+              <button class="ds-btn" [attr.aria-pressed]="marking" (click)="marking = !marking">
+                <app-space-icon name="pin" /> {{ i18n.t('notebook.mark') }}
+              </button>
+            }
+            <button
+              class="ds-btn ds-btn-primary"
+              [disabled]="busy() || (!first() && !general()) || !drafts.get(key())?.trim()"
+              (click)="saveNote()"
+            >
+              ✓ {{ i18n.t('space.saveNote') }}
+            </button>
+          </div>
+          @if (editingNotes.has(selectionKey())) {
+            <button class="ds-btn" (click)="clearEditor()">{{ i18n.t('nb.newNote') }}</button>
+          }
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="onlySelection()"
+              (ngModelChange)="onlySelection.set($event)"
+            />
+            {{ i18n.t('nb.match') }}</label
+          >
+          <div class="annotations">
+            @for (n of panelNotes(); track n.id) {
+              <ng-container
+                *ngTemplateOutlet="row; context: { $implicit: b, note: n, tools: true }"
+              />
+            } @empty {
+              <p>{{ i18n.t('nb.emptyNotes') }}</p>
+            }
+          </div>
+        </div>
+        <div [hidden]="notesPanel()">
+          @if (info(); as e) {
+            <a [routerLink]="['/entity', e.slug]" target="_blank" rel="noopener"
+              >{{ i18n.t('nb.canonical') }} ↗</a
+            ><app-entity-detail-view [entity]="e" [embeddedSheet]="true" [renderGraph]="false">
+              <section personalRelations>
+                @for (l of graph()?.links; track l.id) {
+                  @if (l.fromId === e.id || l.toId === e.id) {
+                    <p>
+                      Personal · {{ label(l.fromId === e.id ? l.toId : l.fromId) }} · {{ l.reason }}
+                      {{ l.notebook?.title }}
+                    </p>
+                  }
+                }
+                <button class="ds-btn" (click)="selected.set(e.id); graphMode.set(true)">
+                  {{ i18n.t('notebook.graph') }}
+                </button>
+                <button class="ds-btn" (click)="selected.set(e.id); graphMode.set(true); connect()">
+                  {{ i18n.t('notebook.connect') }}
+                </button>
+              </section>
+            </app-entity-detail-view>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+}
+@if (tab() === 'graph' || (tab() === 'notebooks' && book())) {
+  <section
+    [class.connecting]="origin()"
+    [hidden]="tab() === 'notebooks' && !graphMode()"
+    [attr.inert]="tab() === 'notebooks' && !graphMode() ? '' : null"
+    class="graph-area"
+  >
+    <div class="graph-head">
+      <div>
+        <h2>{{ i18n.t(tab() === 'graph' ? 'space.generalGraph' : 'notebook.graph') }}</h2>
+        <small
+          >{{ count(baseCount(), tab() === 'graph' ? 'saved' : 'entity') }} ·
+          {{ count(drawing()?.edges?.length ?? 0, 'edge') }}</small
+        >
+      </div>
+      <details class="book-menu">
+        <summary class="ds-btn">
+          <app-space-icon name="layers" />{{ i18n.t('space.layers') }}
+        </summary>
+        <div class="app-glass">
+          <nav class="modes">
+            @for (layer of ['all', 'catalog', 'mine']; track layer) {
+              <button [attr.aria-pressed]="filter() === layer" (click)="filter.set(layer)">
+                {{ i18n.t('nb.' + layer) }}
+              </button>
+            }
+          </nav>
+          <label
+            ><input type="checkbox" [ngModel]="extras()" (ngModelChange)="extras.set($event)" />{{
+              i18n.t(tab() === 'graph' ? 'mySpace.collections' : 'mySpace.notes')
+            }}</label
+          >
+        </div>
+      </details>
+      @if (selectedNode()?.layer === 'base' && !origin()) {
+        <button class="ds-btn ds-btn-primary" (click)="connect()">
+          <app-space-icon name="link" />{{ i18n.t('notebook.connect') }}
+        </button>
+      }
+    </div>
+    @if (drawing(); as g) {
+      @if (!g.nodes.length) {
+        <p>{{ i18n.t('nb.emptyGraph') }}</p>
+      } @else {
+        <app-graph
+          [graphData]="g"
+          [detailLayout]="true"
+          [privateCamera]="camera()"
+          workspaceMode="graph"
+          [hideImagePane]="true"
+          [showAllOverviewRelations]="true"
+          [preserveRuntimeOnGraphChange]="true"
+          [allowNodeOpen]="false"
+          [requestedNodeId]="selected()"
+          (nodeSelect)="pick($event)"
+        />
+        <aside class="node-tools app-glass">
+          <select
+            [hidden]="!!origin()"
+            [attr.aria-label]="i18n.t('notebook.entity')"
+            [ngModel]="selectedNode()?.id"
+            (change)="selected.set($any($event.target).value); cancel()"
+          >
+            @for (n of g.nodes; track n.id) {
+              <option [value]="n.id">{{ n.label }}</option>
+            }
+          </select>
+          @if (!origin()) {
+            @if (selectedNode(); as n) {
+              @if (nodeDetail(); as e) {
+                @if (e.slug === n.slug) {
+                  <app-jano-media
+                    class="node-cover"
+                    [entity]="e"
+                    usage="card"
+                    fit="cover"
+                    [alt]="e.title"
+                  />
+                  <h3>{{ e.title }}</h3>
+                  <small>{{ subtitle(e) }}</small>
+                  @if (tab() === 'graph' || n.layer === 'catalog') {
+                    <div class="actions">
+                      <button
+                        class="ds-btn"
+                        [attr.aria-expanded]="sheetOpen"
+                        (click)="sheetOpen = !sheetOpen"
+                      >
+                        {{ i18n.t('notebook.sheet') }}
+                      </button>
+                      <a [routerLink]="['/entity', n.slug]" target="_blank" rel="noopener"
+                        >{{ i18n.t('nb.canonical') }} ↗</a
+                      >
+                    </div>
+                    @if (sheetOpen) {
+                      <app-entity-detail-view
+                        [entity]="e"
+                        [embeddedSheet]="true"
+                        [renderGraph]="false"
+                      />
+                    }
+                  }
+                }
+              }
+              @if (n.layer === 'base') {
+                @if (tab() === 'notebooks') {
+                  <button class="ds-btn" [hidden]="!!origin()" (click)="showOnDesk(n.slug)">
+                    {{ i18n.t('notebook.table') }}
+                  </button>
+                  <button
+                    class="ds-btn"
+                    [hidden]="!!origin()"
+                    (click)="see(n.slug); graphMode.set(false)"
+                  >
+                    {{ i18n.t('notebook.sheet') }}
+                  </button>
+                }
+              } @else if (n.layer === 'notes') {
+                <button class="ds-btn" (click)="openNote(n.id)">
+                  {{ i18n.t('mySpace.notes') }}
+                </button>
+              }
+              @if (tab() === 'graph' && relatedSaved(n.id).length) {
+                <button class="ds-btn" (click)="fromReference(n.id)">
+                  <app-space-icon name="notebooks" />{{ i18n.t('notebook.from') }}
+                  {{ count(relatedSaved(n.id).length + (n.layer === 'base' ? 1 : 0), 'entity') }}
+                </button>
+              }
+              <h4>{{ i18n.t('space.connections') }} ({{ neighbours().length }})</h4>
+              @for (r of neighbours(); track r.edge.id) {
+                <button class="quiet adjacent" (click)="selected.set(r.id)">
+                  {{ label(r.id)
+                  }}<small>{{
+                    r.edge.relationType === 'Personal'
+                      ? 'Personal'
+                      : i18n.t(
+                          r.edge.relationType === 'Note'
+                            ? 'mySpace.notes'
+                            : r.edge.relationType === 'Collection'
+                              ? 'mySpace.collections'
+                              : 'space.catalogLink'
+                        )
+                  }}</small>
+                </button>
+              }
+            }
+          }
+          @if (origin()) {
+            <form (ngSubmit)="saveLink()">
+              <p>
+                {{ i18n.t('notebook.destination') }} · {{ label(origin()) }}
+                @if (target()) {
+                  ↔ {{ label(target()) }}
+                }
+              </p>
+              <label
+                >{{ i18n.t('notebook.choose')
+                }}<input name="search" type="search" [(ngModel)]="search" /></label
+              ><select
+                name="target"
+                [disabled]="!!editingLink"
+                [ngModel]="target()"
+                (ngModelChange)="target.set($event)"
+              >
+                <option value="">—</option>
+                @for (n of destinations(); track n.id) {
+                  @if (n.label.toLowerCase().includes(search.toLowerCase())) {
+                    <option [value]="n.id">{{ n.label }}</option>
+                  }
+                }
+              </select>
+              <label
+                >{{ i18n.t('notebook.reason')
+                }}<textarea name="reason" [(ngModel)]="reason"></textarea></label
+              ><button class="ds-btn" [disabled]="busy() || !target() || !reason.trim()">
+                {{ i18n.t('button.save') }}</button
+              ><button class="ds-btn" type="button" (click)="cancel()">
+                {{ i18n.t('common.cancel') }}
+              </button>
+            </form>
+          }
+          @if (personal() && !origin() && graph()?.links?.length) {
+            <h4>{{ i18n.t('nb.mine') }}</h4>
+          }
+          @if (personal() && !origin()) {
+            @for (l of graph()?.links; track l.id) {
+              <article>
+                <strong>Personal · {{ label(l.fromId) }} ↔ {{ label(l.toId) }}</strong>
+                <p>{{ l.reason }} · {{ l.notebook?.title }}</p>
+                <button class="ds-btn" (click)="editLink(l)">{{ i18n.t('nb.edit') }}</button
+                ><button class="ds-btn" (click)="deleteLink(l)">
+                  {{ i18n.t('button.remove') }}
+                </button>
+              </article>
+            }
+          }
+        </aside>
+      }
+    }
+  </section>
+}

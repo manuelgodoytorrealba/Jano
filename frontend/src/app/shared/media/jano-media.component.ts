@@ -32,6 +32,7 @@ export type JanoMediaState = 'pending' | 'decoding' | 'ready' | 'placeholder';
 export class JanoMediaComponent implements OnChanges, AfterViewInit {
   @Input() entity: EntityWithResolvedMedia | null = null;
   @Input() media: MediaLike | null = null;
+  @Input() fit: 'cover' | 'contain' | null = null;
   @Input() usage: MediaUsage = 'card';
   @Input() alt: string | null = null;
   @Input() mediaQuery: string | null = null;

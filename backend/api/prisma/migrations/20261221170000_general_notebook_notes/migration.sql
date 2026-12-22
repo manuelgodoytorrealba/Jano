@@ -1,0 +1,1 @@
+ALTER TABLE "NotebookNote" ALTER COLUMN "entityId" DROP NOT NULL, ADD COLUMN "updatedAt" TIMESTAMP(3);

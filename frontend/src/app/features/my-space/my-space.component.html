@@ -1,41 +1,171 @@
-<main class="space-page">
+<main class="space-page" [class.in-book]="activeTab() === 'notebooks' && workspace()?.book()">
   <header class="space-hero">
     <div class="space-hero__copy">
-      <span class="space-eyebrow">{{ i18n.t('mySpace.eyebrow') }}</span>
-      <h1>
-        {{ activeTab() === 'saved' ? i18n.t('mySpace.saved') : i18n.t('mySpace.collections') }}
-      </h1>
-      <p class="space-muted">{{ i18n.t('mySpace.intro') }}</p>
+      <h1>{{ i18n.t('mySpace.title') }}</h1>
     </div>
+    @if (workspace() && !workspace()?.creating) {
+      <button class="ds-btn" (click)="workspace()?.newBook()">
+        <span aria-hidden="true">＋</span>{{ i18n.t('notebook.new') }}
+      </button>
+    }
   </header>
 
   @if (saved$ | async; as savedItems) {
     @if (collections$ | async; as collections) {
       <section class="space-workspace">
         <div class="space-tabs" role="tablist" [attr.aria-label]="i18n.t('mySpace.title')">
-          <button
-            type="button"
-            role="tab"
-            [class.is-active]="activeTab() === 'saved'"
-            [attr.aria-selected]="activeTab() === 'saved'"
-            (click)="setTab('saved')"
-          >
-            {{ i18n.t('mySpace.saved') }} <span>{{ savedItems.length }}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.is-active]="activeTab() === 'collections'"
-            [attr.aria-selected]="activeTab() === 'collections'"
-            (click)="setTab('collections')"
-          >
-            {{ i18n.t('mySpace.collections') }} <span>{{ collections.length }}</span>
-          </button>
+          @for (tab of workspaceTabs; track tab) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === tab"
+              [class.is-active]="activeTab() === tab"
+              (click)="setTab(tab)"
+            >
+              <app-space-icon [name]="tab" /> {{ i18n.t('mySpace.' + tab) }}
+            </button>
+          }
         </div>
 
+        <ng-template #savedCard let-row>
+          <article class="saved-card">
+            <button
+              type="button"
+              class="saved-card__thumb"
+              [attr.aria-label]="row.entity.title"
+              (click)="go(row.entity.slug)"
+            >
+              <app-jano-media
+                [entity]="row.entity"
+                usage="card"
+                fit="cover"
+                [alt]="row.entity.title"
+              /><span class="missing-art" aria-hidden="true">{{
+                row.entity.title.slice(0, 1)
+              }}</span>
+            </button>
+            <div class="saved-card__body">
+              <button type="button" class="saved-card__title" (click)="go(row.entity.slug)">
+                {{ row.entity.title }}</button
+              ><span>{{ workspace()?.savedSubtitle(row.entity) }}</span>
+              <button
+                type="button"
+                class="saved-card__remove bookmark"
+                [attr.aria-label]="i18n.t('button.removeSaved') + ' · ' + row.entity.title"
+                [disabled]="workspace()?.busy()"
+                (click)="workspace()?.toggleSaved(row.entity.id)"
+              >
+                <app-space-icon name="saved" [filled]="true" />
+              </button>
+            </div>
+          </article>
+        </ng-template>
+        <ng-template #collectionCard let-collection>
+          <article
+            class="collection-library-card"
+            role="link"
+            tabindex="0"
+            (click)="goToCollection(collection.id)"
+            (keydown.enter)="goToCollection(collection.id)"
+          >
+            <div
+              class="collection-library-card__cover"
+              [class.collection-library-card__cover--empty]="
+                !collection.items.length && !collection.coverMedia
+              "
+            >
+              @if (collection.coverMedia) {
+                <app-jano-media
+                  [media]="collection.coverMedia"
+                  usage="card"
+                  fit="cover"
+                  [alt]="collection.name"
+                />
+              } @else if (collection.items.length) {
+                @for (item of collection.items.slice(0, 3); track item.id) {
+                  <app-jano-media
+                    [entity]="item.entity"
+                    usage="card"
+                    fit="cover"
+                    [alt]="item.entity.title"
+                  />
+                }
+              } @else {
+                <span>{{ i18n.t('collection.empty') }}</span>
+              }
+            </div>
+            <div class="collection-library-card__body">
+              <div>
+                <h2>{{ collection.name }}</h2>
+              </div>
+              <small [title]="formatDate(collection.updatedAt)">{{
+                workspace()?.count(collection.itemCount, 'item')
+              }}</small>
+              <button
+                class="ds-btn collection-action"
+                [title]="i18n.t('nb.fromCollection')"
+                [attr.aria-label]="i18n.t('nb.fromCollection') + ' · ' + collection.name"
+                (keydown.enter)="$event.stopPropagation()"
+                (click)="$event.stopPropagation(); startCollection(collection)"
+              >
+                <app-space-icon name="notebooks" /> +
+              </button>
+            </div>
+          </article>
+        </ng-template>
+        @if (auth.user$ | async; as user) {
+          @for (owner of [user]; track owner.id) {
+            <app-notebook-workspace
+              [tab]="activeTab()"
+              [saved]="savedItems"
+              [collections]="collections"
+              (navigate)="setTab($event)"
+              (savedChanged)="refreshSaved()"
+            >
+              @if (activeTab() === 'summary') {
+                @if (savedItems.length) {
+                  <section class="saved-section">
+                    <div class="saved-section__head">
+                      <h2>{{ i18n.t('space.recent') }}</h2>
+                      <button class="ds-btn" (click)="setTab('saved')">
+                        {{ i18n.t('space.viewSaved') }}
+                      </button>
+                    </div>
+                    <div class="saved-gallery">
+                      @for (row of savedItems.slice(0, 5); track row.id) {
+                        <ng-container *ngTemplateOutlet="savedCard; context: { $implicit: row }" />
+                      }
+                    </div>
+                  </section>
+                }
+                @if (collections.length) {
+                  <section class="saved-section">
+                    <div class="saved-section__head">
+                      <h2>{{ i18n.t('space.collections') }}</h2>
+                      <button class="ds-btn" (click)="setTab('collections')">
+                        {{ i18n.t('space.viewAll') }}
+                      </button>
+                    </div>
+                    <div class="collection-library">
+                      @for (c of collections.slice(0, 3); track c.id) {
+                        <ng-container
+                          *ngTemplateOutlet="collectionCard; context: { $implicit: c }"
+                        />
+                      }
+                    </div>
+                  </section>
+                }
+              }
+            </app-notebook-workspace>
+          }
+        }
         @if (activeTab() === 'saved') {
           <section class="space-surface space-surface--saved">
             <div class="saved-controls">
+              <h2>{{ i18n.t('mySpace.saved') }}</h2>
+              <button class="ds-btn" (click)="setTab('graph')">
+                <app-space-icon name="graph" />{{ i18n.t('space.viewGraph') }}
+              </button>
               <label class="saved-search">
                 <span class="saved-search__icon" aria-hidden="true">⌕</span>
                 <span class="saved-search__label">{{ i18n.t('mySpace.searchSaved') }}</span>
@@ -104,6 +234,7 @@
                               [media]="{ url: row.research.coverImageUrl }"
                               [alt]="row.research.title"
                               usage="card"
+                              fit="cover"
                           /></a>
                           <div class="saved-card__body">
                             <a
@@ -129,66 +260,14 @@
             @if (savedItems.length) {
               @if (visibleSaved(savedItems).length) {
                 <section class="saved-section">
-                  <div class="saved-section__head">
-                    <div>
-                      <h2>{{ i18n.t('mySpace.recent') }}</h2>
-                      <p>{{ i18n.t('mySpace.recentIntro') }}</p>
-                    </div>
-                    <div class="saved-section__actions">
-                      <span
-                        >{{ visibleSaved(savedItems).length }}
-                        {{ i18n.t('collection.items') }}</span
-                      >
-                      @if (visibleSaved(savedItems).length > 6) {
-                        <button type="button" (click)="toggleSavedExpanded()">
-                          {{
-                            savedExpanded() ? i18n.t('mySpace.showLess') : i18n.t('search.viewAll')
-                          }}
-                        </button>
-                      }
-                    </div>
-                  </div>
                   <div class="saved-gallery" [class.saved-gallery--list]="savedView() === 'list'">
-                    @for (row of recentSaved(savedItems); track row.id) {
-                      <article class="saved-card">
-                        <button
-                          type="button"
-                          class="saved-card__thumb"
-                          (click)="go(row.entity.slug)"
-                        >
-                          <app-jano-media
-                            [entity]="row.entity"
-                            usage="card"
-                            [alt]="row.entity.title"
-                          />
-                        </button>
-                        <div class="saved-card__body">
-                          <button
-                            type="button"
-                            class="saved-card__title"
-                            (click)="go(row.entity.slug)"
-                          >
-                            {{ row.entity.title }}</button
-                          ><span>{{ entityTypeLabel(row.entity.type) }}</span
-                          ><button
-                            type="button"
-                            class="saved-card__remove"
-                            (click)="removeSaved(row.entity.id)"
-                          >
-                            {{ i18n.t('button.remove') }}
-                          </button>
-                        </div>
-                      </article>
+                    @for (row of visibleSaved(savedItems); track row.id) {
+                      <ng-container *ngTemplateOutlet="savedCard; context: { $implicit: row }" />
                     }
                   </div>
                 </section>
-                <section class="saved-section saved-section--types">
-                  <div class="saved-section__head">
-                    <div>
-                      <h2>{{ i18n.t('mySpace.byType') }}</h2>
-                      <p>{{ i18n.t('mySpace.byTypeIntro') }}</p>
-                    </div>
-                  </div>
+                <details class="saved-section--types">
+                  <summary>{{ i18n.t('mySpace.byType') }}</summary>
                   <div class="saved-type-grid">
                     @for (group of savedGroups(savedItems); track group.type) {
                       <button
@@ -212,7 +291,7 @@
                       </button>
                     }
                   </div>
-                </section>
+                </details>
               } @else {
                 <div class="space-empty">
                   <div class="space-empty__title">{{ i18n.t('mySpace.noSavedResults') }}</div>
@@ -226,9 +305,10 @@
               </div>
             }
           </section>
-        } @else {
+        } @else if (activeTab() === 'collections') {
           <section class="space-surface space-surface--boards" id="collections">
             <div class="collection-controls">
+              <h2>{{ i18n.t('space.collections') }}</h2>
               <label class="collection-search"
                 ><span aria-hidden="true">⌕</span
                 ><input
@@ -267,6 +347,9 @@
                   {{ i18n.t('explorer.view.list') }}
                 </button>
               </div>
+              <button class="ds-btn" (click)="openCollectionCreator()">
+                ＋ {{ i18n.t('collection.new') }}
+              </button>
             </div>
             @if (createPanelOpen()) {
               <form
@@ -313,66 +396,10 @@
                 [class.collection-library--list]="collectionView() === 'list'"
               >
                 @for (collection of visibleCollections(collections); track collection.id) {
-                  <article
-                    class="collection-library-card"
-                    role="link"
-                    tabindex="0"
-                    (click)="goToCollection(collection.id)"
-                    (keydown.enter)="goToCollection(collection.id)"
-                  >
-                    <div
-                      class="collection-library-card__cover"
-                      [class.collection-library-card__cover--empty]="
-                        !collection.items.length && !collection.coverMedia
-                      "
-                    >
-                      @if (collection.coverMedia) {
-                        <app-jano-media
-                          [media]="collection.coverMedia"
-                          usage="card"
-                          [alt]="collection.name"
-                        />
-                      } @else if (collection.items.length) {
-                        @for (
-                          item of previewItems(collection.items, 4);
-                          track item.id;
-                          let index = $index
-                        ) {
-                          <app-jano-media
-                            [entity]="item.entity"
-                            usage="card"
-                            [alt]="item.entity.title"
-                          />
-                        }
-                      } @else {
-                        <span>{{ i18n.t('collection.empty') }}</span>
-                      }
-                    </div>
-                    <div class="collection-library-card__body">
-                      <div>
-                        <h2>{{ collection.name }}</h2>
-                        <p>
-                          {{ collection.description || i18n.t('collection.defaultDescription') }}
-                        </p>
-                      </div>
-                      <div class="collection-library-card__meta">
-                        <span>{{ collection.itemCount }} {{ i18n.t('collection.items') }}</span
-                        ><span
-                          >{{ i18n.t('mySpace.updated') }}
-                          {{ formatDate(collection.updatedAt) }}</span
-                        >
-                      </div>
-                    </div>
-                  </article>
+                  <ng-container
+                    *ngTemplateOutlet="collectionCard; context: { $implicit: collection }"
+                  />
                 }
-                <button
-                  type="button"
-                  class="collection-create-card"
-                  (click)="openCollectionCreator()"
-                >
-                  <span>+</span><strong>{{ i18n.t('collection.new') }}</strong
-                  ><small>{{ i18n.t('mySpace.createCollectionCard') }}</small>
-                </button>
               </div>
             } @else {
               <div class="space-empty">

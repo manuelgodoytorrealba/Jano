@@ -6,6 +6,7 @@
 } @else if (graph(); as graphData) {
   <section
     class="explorer-shell"
+    [class.explorer-shell--image-only]="imageOnly"
     [class.explorer-shell--mode-split]="workspaceMode === 'split'"
     [class.explorer-shell--mode-image]="workspaceMode === 'image'"
     [class.explorer-shell--mode-graph]="workspaceMode === 'graph'"
@@ -65,6 +66,24 @@
                   draggable="false"
                   (load)="onImageLoaded($event)"
                 />
+                @if (markingImage) {
+                  <button
+                    class="image-mark-target"
+                    type="button"
+                    [attr.aria-label]="i18n.t('notebook.mark')"
+                    (pointerdown)="$event.stopPropagation()"
+                    (click)="placeImageMark($event)"
+                  ></button>
+                }
+                @if (imageMark; as mark) {
+                  <span
+                    aria-hidden="true"
+                    class="image-mark"
+                    [style.left.%]="mark.x * 100"
+                    [style.top.%]="mark.y * 100"
+                    >⊙</span
+                  >
+                }
               </div>
             } @else {
               <div class="image-stage__empty">
@@ -167,6 +186,7 @@
             }
           </div>
           <app-image-controls
+            [class.floating]="imageOnly"
             [ready]="!!imageAsset()"
             [scalePercent]="imageZoomPercent()"
             [meta]="imageMeta"
@@ -251,6 +271,7 @@
           (pointercancel)="engine() === 'SVG' && onGraphStagePointerUp($event)"
         >
           <app-graph-scene
+            [privateCamera]="privateCamera"
             [engine]="engine()"
             [environment]="environment()"
             [showAllLabels]="labelsMode() === 'always'"

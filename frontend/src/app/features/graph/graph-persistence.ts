@@ -17,12 +17,12 @@ const STORAGE_PREFIX = 'jano:entity-explorer';
 const GRAPH_IMAGES_KEY = 'jano:graph-images';
 const GRAPH_ENVIRONMENT_KEY = 'jano:graph-environment';
 
-export function loadGraphEnvironmentPreference(): GraphEnvironmentPreference {
+export function loadGraphEnvironmentPreference(defaultGrid = false): GraphEnvironmentPreference {
   if (typeof window === 'undefined') return DEFAULT_GRAPH_ENVIRONMENT;
   try {
-    return normalizeGraphEnvironment(
-      JSON.parse(window.localStorage.getItem(GRAPH_ENVIRONMENT_KEY) ?? 'null'),
-    );
+    const saved = window.localStorage.getItem(GRAPH_ENVIRONMENT_KEY);
+    if (!saved && defaultGrid) return { ...DEFAULT_GRAPH_ENVIRONMENT, mode: 'grid' };
+    return normalizeGraphEnvironment(JSON.parse(saved ?? 'null'));
   } catch {
     return DEFAULT_GRAPH_ENVIRONMENT;
   }

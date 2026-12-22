@@ -670,3 +670,22 @@ function isCommonsWikiRedirect(url: string): boolean {
     normalized.includes('commons.wikimedia.org/wiki/special:filepath/')
   );
 }
+
+export function graphImage(media: ResolvedMediaPayload) {
+  return [
+    media.thumbnail,
+    media.card,
+    media.detail,
+    media.hero,
+    media.explorer3d,
+    media.primary,
+  ].find((item) => resolvedMediaUrl(item));
+}
+
+export function graphImageUrl(slug: string, media: ResolvedMediaPayload) {
+  const selected = graphImage(media);
+  const image = resolvedMediaUrl(selected);
+  return selected && image?.startsWith('/uploads/')
+    ? `/api/entities/${encodeURIComponent(slug)}/graph-thumbnail?v=${encodeURIComponent(selected.id)}`
+    : (image ?? null);
+}

@@ -32,9 +32,11 @@ function derive(
   selectedNodeId = 'center',
   hoveredNodeId: string | null = null,
   labelsMode: 'auto' | 'always' | 'hidden' = 'auto',
+  includeDisconnected = false,
 ) {
   return buildGraphDerivedState({
     graph,
+    includeDisconnected,
     selectedNodeId,
     hoveredNodeId,
     labelsMode,
@@ -69,4 +71,11 @@ describe('intentional graph labels', () => {
     });
     expect(derive('center', null, 'hidden').nodeLabelVisibility).toEqual({});
   });
+});
+
+it('keeps isolated notebook entities without adding connections to the catalog', () => {
+  const personal = derive('center', null, 'auto', true);
+  expect(personal.visibleNodeIds.has('other')).toBe(true);
+  expect(personal.filteredEdges).toEqual(graph.edges);
+  expect(derive().visibleNodeIds.has('other')).toBe(false);
 });

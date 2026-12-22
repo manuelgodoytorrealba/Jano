@@ -258,6 +258,9 @@ enum LibraryMaterialVersionStatus {
 }
 
 model Entity {
+  notebookItems NotebookItem[]
+  personalFrom  PersonalLink[]       @relation("personalFrom")
+  personalTo    PersonalLink[]       @relation("personalTo")
   id           String               @id @default(cuid())
   // Transitional enum remains declared for legacy detail compatibility only. The FK below is canonical.
   type         String
@@ -1720,6 +1723,8 @@ model PeriodDetailsTranslation {
 }
 
 model User {
+  notebooks         Notebook[]
+  personalLinks     PersonalLink[]
   editorialAlerts EditorialAlert[]
   commerceCustomers CommerceCustomer[]
   testPurchases TestPurchase[]
@@ -2140,4 +2145,57 @@ model EditorialAlert {
   nextCheck DateTime @default(now())
   @@id([realm,userId])
   @@index([realm,enabled,nextCheck])
+}
+
+model Notebook {
+  coverEntityId String?
+  activeEntityId String?
+  comparedEntityId String?
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  updatedAt DateTime       @updatedAt
+  items     NotebookItem[]
+  notes     NotebookNote[]
+  links     PersonalLink[]
+
+  @@index([userId, updatedAt])
+}
+
+model NotebookItem {
+  notebookId String
+  entityId   String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  entity     Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  position   Int
+
+  @@id([notebookId, entityId])
+}
+
+model NotebookNote {
+  id         String   @id @default(cuid())
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  entityId   String?
+  updatedAt  DateTime? @updatedAt
+  comparedId String?
+  body       String
+  x          Float?
+  y          Float?
+}
+
+model PersonalLink {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId String?
+  notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  fromId     String
+  toId       String
+  from       Entity    @relation("personalFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to         Entity    @relation("personalTo", fields: [toId], references: [id], onDelete: Cascade)
+  reason     String
+
+  @@unique([userId, notebookId, fromId, toId])
 }

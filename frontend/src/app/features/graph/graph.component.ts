@@ -1,3 +1,4 @@
+import { createCircularGraphLayout } from './graph-primitives';
 import {
   AfterViewInit,
   afterNextRender,
@@ -206,6 +207,23 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
     this.renderTick.update((v) => v + 1);
   }
 
+  @Input() privateCamera?: { state?: string };
+  @Input() imageOnly = false;
+  @Input() markingImage = false;
+  @Input() imageMark: { x: number; y: number } | null = null;
+  @Output() imageMarked = new EventEmitter<{ x: number; y: number }>();
+  placeImageMark(event: MouseEvent) {
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    this.imageMarked.emit(
+      event.detail === 0
+        ? { x: 0.5, y: 0.5 }
+        : {
+            x: Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)),
+            y: Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)),
+          },
+    );
+  }
   @Input() slug = '';
   @Input() graphData: GraphResponseDto | null = null;
   @Input() detailLayout = false;
@@ -356,6 +374,7 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
       overviewMode: this.overviewMode,
       showAllOverviewRelations: this.showAllOverviewRelations,
       relationshipLimit: this.relationshipLimit(),
+      includeDisconnected: !!this.privateCamera,
       revealedNodeIds: this.visibleExplorationIds(),
     }),
   );
@@ -573,8 +592,12 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
   }
 
   ngOnInit(): void {
-    // Embedded previews, the comparison lab and server rendering keep their static view.
-    if (this.isBrowser && this.slug && this.showControls && !this.overviewMode) {
+    if (this.privateCamera) this.environment.set(loadGraphEnvironmentPreference(true));
+    if (
+      this.isBrowser &&
+      (this.privateCamera ||
+        (this.slug && this.showControls && !this.overviewMode && !this.imageOnly))
+    ) {
       this.engine.set('Spatial Orbit');
     }
   }
@@ -648,7 +671,12 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
     this.relationshipLimit.set(
       initialRelationshipLimit(loadedState.graph.edges.length, this.isMobileViewport),
     );
-    if ((!this.graphData || this.detailLayout) && !this.overviewMode && !shouldPreserveRuntime) {
+    if (
+      !this.privateCamera &&
+      (!this.graphData || this.detailLayout) &&
+      !this.overviewMode &&
+      !shouldPreserveRuntime
+    ) {
       const edges = selectProgressiveRelationships({
         graph: loadedState.graph,
         edges: loadedState.graph.edges.filter(
@@ -683,8 +711,30 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
       : loadedState.positions;
     this.velocities = {};
     this.pinCenterNode();
-    this.warmupGraphLayout(shouldPreserveRuntime ? 10 : undefined);
-    if (!this.isMobileViewport && this.detailLayout && !shouldPreserveRuntime) {
+    const { nodes, centerId } = loadedState.graph;
+    if (this.privateCamera) {
+      // Dense libraries need more slots on each outer ring so isolated nodes
+      // don't force the connected core into a tiny part of the viewport.
+      if (!shouldPreserveRuntime || nodes.length !== previousGraph?.nodes.length) {
+        const rest = nodes.filter((n) => n.id !== centerId).sort((a, b) => b.degree - a.degree);
+        if (rest.length === 1) this.positions[rest[0].id] = { x: 145, y: 0 };
+        else
+          for (let start = 0, level = 1; start < rest.length; level++) {
+            const ring = rest.slice(start, start + (nodes.length <= 20 ? rest.length : level * 8));
+            Object.assign(
+              this.positions,
+              createCircularGraphLayout(ring, Math.max(145 * level, ring.length * 22)),
+            );
+            start += ring.length;
+          }
+      }
+    } else this.warmupGraphLayout(shouldPreserveRuntime ? 10 : undefined);
+    if (
+      !this.privateCamera &&
+      !this.isMobileViewport &&
+      this.detailLayout &&
+      !shouldPreserveRuntime
+    ) {
       for (const point of Object.values(this.positions)) {
         point.x *= 0.7;
         point.y *= 0.7;
@@ -734,6 +784,7 @@ export class GraphComponent implements OnChanges, OnInit, AfterViewInit, OnDestr
       : loadedState.graphViewportReady;
     this.initialGraphViewportReady.set(shouldPreserveRuntime);
     this.graphLayoutActive =
+      !this.privateCamera &&
       !(this.detailLayout && (!this.isMobileViewport || this.revealedNodeIds())) &&
       loadedState.graphLayoutActive;
     this.graphLayoutFrames = loadedState.graphLayoutFrames;

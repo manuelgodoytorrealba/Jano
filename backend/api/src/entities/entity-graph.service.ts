@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { graphThumbnail } from '../media/graph-thumbnail';
 import { EntityStatus } from '@prisma/client';
-import { resolvedMediaUrl, type ResolvedMediaPayload } from '../media/media.resolver';
+import {
+  graphImage,
+  graphImageUrl,
+  resolvedMediaUrl,
+  type ResolvedMediaPayload,
+} from '../media/media.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   canonicalRelationDirected,
@@ -55,17 +60,6 @@ type GraphEdgePayload = {
   justification: string | null;
 };
 
-function graphImage(media: ResolvedMediaPayload) {
-  return [
-    media.thumbnail,
-    media.card,
-    media.detail,
-    media.hero,
-    media.explorer3d,
-    media.primary,
-  ].find((item) => resolvedMediaUrl(item));
-}
-
 @Injectable()
 export class EntityGraphService {
   constructor(private readonly prisma: PrismaService) {}
@@ -82,8 +76,6 @@ export class EntityGraphService {
 
   private toGraphNodePayload(node: GraphEntityNodeRecord, locale?: string): GraphNodePayload {
     const resolvedNode = resolveLocalizedEntity(node, locale);
-    const selected = graphImage(resolvedNode.resolvedMedia);
-    const image = resolvedMediaUrl(selected);
 
     return {
       id: node.id,
@@ -91,10 +83,7 @@ export class EntityGraphService {
       type: node.type,
       kind: node.kind ?? null,
       slug: node.slug,
-      image:
-        selected && image?.startsWith('/uploads/')
-          ? `/api/entities/${encodeURIComponent(node.slug)}/graph-thumbnail?v=${encodeURIComponent(selected.id)}`
-          : (image ?? null),
+      image: graphImageUrl(node.slug, resolvedNode.resolvedMedia),
       resolvedMedia: resolvedNode.resolvedMedia,
       metadata: {
         summary: resolvedNode.summary ?? null,

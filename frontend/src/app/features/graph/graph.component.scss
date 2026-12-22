@@ -1532,3 +1532,30 @@
 .explorer-graph-pane.explorer-graph-pane--without-controls {
   grid-template-rows: minmax(0, 1fr);
 }
+
+.image-mark-target {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+.image-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: white;
+  background: #202020;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.explorer-shell.explorer-shell--image-only .explorer-canvas {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.explorer-shell--image-only .explorer-graph-pane {
+  display: none;
+}

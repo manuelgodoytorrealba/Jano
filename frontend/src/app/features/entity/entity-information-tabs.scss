@@ -164,3 +164,29 @@
 .relations-group[hidden] {
   display: none;
 }
+
+.entity-detail--embedded.page-shell {
+  min-height: 0;
+  padding: 0;
+  width: 100%;
+  --detail-menu-space: 0px;
+}
+.entity-detail--embedded .entity-information {
+  margin: 0;
+  padding: var(--space-3, 0.75rem);
+}
+.entity-detail--embedded .entity-information__tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.entity-detail--embedded .entity-information__tabs button {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+}
+.entity-detail--embedded .entity-information__tab-icon,
+.entity-detail--embedded .entity-information__tab-description {
+  display: none;
+}
+.entity-detail--embedded .facts-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}

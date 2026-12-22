@@ -47,6 +47,7 @@ export function buildGraphDerivedState(options: {
   overviewMode: boolean;
   showAllOverviewRelations: boolean;
   relationshipLimit: number;
+  includeDisconnected?: boolean;
   revealedNodeIds?: ReadonlySet<string> | null;
 }): GraphDerivedState {
   const graph = options.graph;
@@ -88,23 +89,27 @@ export function buildGraphDerivedState(options: {
       baseVisibleNodeIds.has(edge.source) &&
       baseVisibleNodeIds.has(edge.target),
   );
-  const relationshipEdges = options.revealedNodeIds
-    ? baseFilteredEdges.filter(
-        (edge) =>
-          options.revealedNodeIds!.has(edge.source) && options.revealedNodeIds!.has(edge.target),
-      )
-    : isFocalRelationshipGraph(graph, baseFilteredEdges)
-      ? selectProgressiveRelationships({
-          graph,
-          edges: baseFilteredEdges,
-          limit: options.relationshipLimit,
-        })
-      : baseFilteredEdges;
+  const relationshipEdges = options.includeDisconnected
+    ? baseFilteredEdges
+    : options.revealedNodeIds
+      ? baseFilteredEdges.filter(
+          (edge) =>
+            options.revealedNodeIds!.has(edge.source) && options.revealedNodeIds!.has(edge.target),
+        )
+      : isFocalRelationshipGraph(graph, baseFilteredEdges)
+        ? selectProgressiveRelationships({
+            graph,
+            edges: baseFilteredEdges,
+            limit: options.relationshipLimit,
+          })
+        : baseFilteredEdges;
   const relationshipNodeIds = new Set(
     relationshipEdges.flatMap((edge) => [edge.source, edge.target]),
   );
   relationshipNodeIds.add(graph.centerId);
-  const progressiveNodes = baseFilteredNodes.filter((node) => relationshipNodeIds.has(node.id));
+  const progressiveNodes = options.includeDisconnected
+    ? baseFilteredNodes
+    : baseFilteredNodes.filter((node) => relationshipNodeIds.has(node.id));
   const overviewVisibleNodeIds = resolveOverviewVisibleNodeIds({
     graph,
     nodes: progressiveNodes,

@@ -1,5 +1,6 @@
 @if (auth.user$ | async; as user) {
   <main class="profile-page">
+    <a routerLink="/my-space" class="profile-button">{{ i18n.t('mySpace.title') }}</a>
     <section class="profile-identity profile-surface">
       <div class="profile-avatar">
         <img

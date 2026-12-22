@@ -170,3 +170,24 @@ svg {
     border-color: var(--workspace-border);
   }
 }
+
+:host(.floating) {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  .image-toolbar {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .image-zoom {
+    background: var(--color-surface-solid);
+    color: var(--color-text);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+  }
+  .image-zoom__reset span {
+    display: none;
+  }
+}

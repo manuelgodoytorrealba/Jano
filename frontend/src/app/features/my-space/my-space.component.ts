@@ -1,5 +1,7 @@
-import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { SpaceIconComponent } from './space-icon.component';
+import { NotebookWorkspaceComponent, SpaceTab } from './notebook-workspace.component';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { viewChild, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, map, of, shareReplay, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -19,11 +21,25 @@ type CollectionView = 'grid' | 'list';
   standalone: true,
   selector: 'app-my-space',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AsyncPipe, RouterLink, JanoMediaComponent],
+  imports: [
+    SpaceIconComponent,
+    AsyncPipe,
+    NgTemplateOutlet,
+    RouterLink,
+    JanoMediaComponent,
+    NotebookWorkspaceComponent,
+  ],
   templateUrl: './my-space.component.html',
   styleUrls: ['./my-space.component.scss'],
 })
 export class MySpaceComponent {
+  workspace = viewChild(NotebookWorkspaceComponent);
+  startCollection(c: Collection) {
+    this.workspace()?.newBook(
+      c.items.map((i) => i.entity.id),
+      c.name,
+    );
+  }
   auth = inject(AuthService);
   private collectionsApi = inject(CollectionsApi);
   private savedApi = inject(SavedApi);
@@ -31,19 +47,27 @@ export class MySpaceComponent {
   readonly i18n = inject(I18nService);
 
   private refresh$ = new BehaviorSubject<void>(undefined);
-  private removedSavedIds$ = new BehaviorSubject<Set<string>>(new Set());
+
   private removedCollectionItemKeys$ = new BehaviorSubject<Set<string>>(new Set());
 
   newCollectionName = '';
   creating = false;
   createError = '';
-  readonly activeTab = signal<'saved' | 'collections'>('saved');
+  readonly workspaceTabs: SpaceTab[] = [
+    'summary',
+    'notebooks',
+    'saved',
+    'collections',
+    'notes',
+    'graph',
+  ];
+  readonly activeTab = signal<SpaceTab>('summary');
   readonly createPanelOpen = signal(false);
   readonly savedQuery = signal('');
   readonly savedSort = signal<SavedSort>('recent');
   readonly savedType = signal('all');
   readonly savedView = signal<SavedView>('grid');
-  readonly savedExpanded = signal(false);
+
   readonly collectionQuery = signal('');
   readonly collectionSort = signal<CollectionSort>('recent');
   readonly collectionView = signal<CollectionView>('grid');
@@ -65,14 +89,11 @@ export class MySpaceComponent {
     });
   }
 
-  saved$ = combineLatest([this.auth.user$, this.refresh$, this.removedSavedIds$]).pipe(
-    switchMap(([user, _, removedSavedIds]) => {
+  saved$ = combineLatest([this.auth.user$, this.refresh$]).pipe(
+    switchMap(([user]) => {
       if (!user) return of([]);
 
-      return this.savedApi.list().pipe(
-        map((items) => items.filter((item) => !removedSavedIds.has(item.entity.id))),
-        catchError(() => of([])),
-      );
+      return this.savedApi.list().pipe(catchError(() => of([])));
     }),
   );
 
@@ -156,7 +177,7 @@ export class MySpaceComponent {
       });
   }
 
-  setTab(tab: 'saved' | 'collections'): void {
+  setTab(tab: SpaceTab): void {
     this.activeTab.set(tab);
   }
 
@@ -172,17 +193,14 @@ export class MySpaceComponent {
 
   setSavedQuery(value: string): void {
     this.savedQuery.set(value);
-    this.savedExpanded.set(false);
   }
 
   setSavedSort(value: string): void {
     this.savedSort.set(value === 'title' ? 'title' : 'recent');
-    this.savedExpanded.set(false);
   }
 
   setSavedType(value: string): void {
     this.savedType.set(value);
-    this.savedExpanded.set(false);
   }
 
   setSavedView(view: SavedView): void {
@@ -228,7 +246,11 @@ export class MySpaceComponent {
     const filtered = items.filter(
       (item) =>
         (type === 'all' || item.entity.type === type) &&
-        (!query || item.entity.title.toLocaleLowerCase().includes(query)),
+        (!query ||
+          [item.entity.title, this.workspace()?.savedSubtitle(item.entity)]
+            .join(' ')
+            .toLocaleLowerCase()
+            .includes(query)),
     );
 
     return [...filtered].sort((a, b) =>
@@ -236,15 +258,6 @@ export class MySpaceComponent {
         ? a.entity.title.localeCompare(b.entity.title)
         : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
-  }
-
-  recentSaved(items: SavedItem[]): SavedItem[] {
-    const visible = this.visibleSaved(items);
-    return this.savedExpanded() ? visible : visible.slice(0, 6);
-  }
-
-  toggleSavedExpanded(): void {
-    this.savedExpanded.set(!this.savedExpanded());
   }
 
   savedGroups(items: SavedItem[]): Array<{ type: string; items: SavedItem[] }> {
@@ -266,14 +279,8 @@ export class MySpaceComponent {
     }).format(new Date(value));
   }
 
-  removeSaved(entityId: string) {
-    this.markSavedRemoved(entityId);
-    this.savedApi.remove(entityId).subscribe({
-      next: () => this.refresh$.next(),
-      error: () => {
-        this.restoreSavedRemoved(entityId);
-      },
-    });
+  refreshSaved() {
+    this.refresh$.next();
   }
 
   removeFromCollection(collectionId: string, entityId: string) {
@@ -307,22 +314,6 @@ export class MySpaceComponent {
 
   private collectionItemKey(collectionId: string, entityId: string | null | undefined): string {
     return `${collectionId}:${entityId ?? ''}`;
-  }
-
-  private markSavedRemoved(entityId: string): void {
-    const next = new Set(this.removedSavedIds$.value);
-    next.add(entityId);
-    this.removedSavedIds$.next(next);
-  }
-
-  private restoreSavedRemoved(entityId: string): void {
-    if (!this.removedSavedIds$.value.has(entityId)) {
-      return;
-    }
-
-    const next = new Set(this.removedSavedIds$.value);
-    next.delete(entityId);
-    this.removedSavedIds$.next(next);
   }
 
   private markCollectionItemRemoved(key: string): void {

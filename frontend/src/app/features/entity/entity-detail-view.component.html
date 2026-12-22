@@ -1,6 +1,7 @@
 @if (entity; as entity) {
   <div
     class="entity-detail page-shell"
+    [class.entity-detail--embedded]="embeddedSheet"
     [class.entity-detail--article]="isArticle(entity)"
     [class.entity-detail--workspace-focus]="workspaceFocused"
     [class.entity-detail--workspace-transitioning]="workspaceTransitioning"
@@ -9,7 +10,7 @@
     [class.entity-detail--info-focus]="workspaceMode === 'info'"
     [class.entity-detail--artwork-arrival]="artworkArrivalActive(entity)"
   >
-    @if (!isMobileViewport) {
+    @if (!embeddedSheet && !isMobileViewport) {
       <app-entity-scroll-progress />
     }
     <div class="entity-detail__layout">
@@ -59,66 +60,72 @@
           }
         </div>
       </ng-template>
-      <ng-container *ngTemplateOutlet="entityContext"></ng-container>
-      @if (isMobileViewport && !isArticle(entity) && !workspaceFocused) {
-        <figure class="entity-mobile-media">
-          <button
-            type="button"
-            class="entity-mobile-media__open"
-            (click)="openMobileWorkspace('image')"
-            [attr.aria-label]="i18n.t('workspace.fullscreen')"
-          >
-            <app-jano-media
-              [entity]="entity"
+      @if (!embeddedSheet) {
+        <ng-container *ngTemplateOutlet="entityContext"></ng-container>
+        @if (isMobileViewport && !isArticle(entity) && !workspaceFocused) {
+          <figure class="entity-mobile-media">
+            <button
+              type="button"
+              class="entity-mobile-media__open"
+              (click)="openMobileWorkspace('image')"
+              [attr.aria-label]="i18n.t('workspace.fullscreen')"
+            >
+              <app-jano-media
+                [entity]="entity"
+                [media]="detailMedia(entity)"
+                usage="hero"
+                [alt]="visualAlt(entity)"
+                [lazy]="false"
+                priority="high"
+              />
+              <span class="entity-mobile-media__expand" aria-hidden="true"
+                ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
+              ></span>
+            </button>
+            <figcaption>
+              <span>{{ visualAlt(entity) }}</span>
+              @if (renderGraph && (entity.outgoing?.length || entity.incoming?.length)) {
+                <button
+                  type="button"
+                  class="entity-open-map"
+                  (click)="openMobileWorkspace('graph')"
+                >
+                  {{ i18n.t('detail.mobileOpenMap') }}
+                  <span aria-hidden="true">↗</span>
+                </button>
+              }
+            </figcaption>
+            @if (detailMedia(entity); as media) {
+              @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
+                <details class="entity-mobile-media__credits">
+                  <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
+                  <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
+                  @if (externalSourceLink(media.sourcePageUrl); as origin) {
+                    <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
+                      i18n.t('entity.imageSource')
+                    }}</a>
+                  }
+                </details>
+              }
+            }
+          </figure>
+        }
+        @if (isMobileViewport ? workspaceFocused : !isArticle(entity)) {
+          <ng-container *ngTemplateOutlet="entityWorkspace"></ng-container>
+        }
+        @if (isArticle(entity) && !(isMobileViewport && workspaceFocused)) {
+          <section class="entity-section entity-glass entity-section--wide entity-article-intro">
+            <app-article-hero
               [media]="detailMedia(entity)"
-              usage="hero"
-              [alt]="visualAlt(entity)"
-              [lazy]="false"
-              priority="high"
+              [title]="entity.title"
+              [summary]="entity.summary"
+              [author]="articleByline(entity)"
+              [date]="articleDateLabel(entity)"
+              [startYear]="entity.startYear"
+              [endYear]="entity.endYear"
             />
-            <span class="entity-mobile-media__expand" aria-hidden="true"
-              ><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg
-            ></span>
-          </button>
-          <figcaption>
-            <span>{{ visualAlt(entity) }}</span>
-            @if (renderGraph && (entity.outgoing?.length || entity.incoming?.length)) {
-              <button type="button" class="entity-open-map" (click)="openMobileWorkspace('graph')">
-                {{ i18n.t('detail.mobileOpenMap') }}
-                <span aria-hidden="true">↗</span>
-              </button>
-            }
-          </figcaption>
-          @if (detailMedia(entity); as media) {
-            @if (media.photoBy || media.source || media.license || media.sourcePageUrl) {
-              <details class="entity-mobile-media__credits">
-                <summary>{{ i18n.t('detail.mobileCredits') }}</summary>
-                <p>{{ media.photoBy }} {{ media.source }} {{ media.license }}</p>
-                @if (externalSourceLink(media.sourcePageUrl); as origin) {
-                  <a [href]="origin.href" target="_blank" rel="noopener noreferrer">{{
-                    i18n.t('entity.imageSource')
-                  }}</a>
-                }
-              </details>
-            }
-          }
-        </figure>
-      }
-      @if (isMobileViewport ? workspaceFocused : !isArticle(entity)) {
-        <ng-container *ngTemplateOutlet="entityWorkspace"></ng-container>
-      }
-      @if (isArticle(entity) && !(isMobileViewport && workspaceFocused)) {
-        <section class="entity-section entity-glass entity-section--wide entity-article-intro">
-          <app-article-hero
-            [media]="detailMedia(entity)"
-            [title]="entity.title"
-            [summary]="entity.summary"
-            [author]="articleByline(entity)"
-            [date]="articleDateLabel(entity)"
-            [startYear]="entity.startYear"
-            [endYear]="entity.endYear"
-          />
-        </section>
+          </section>
+        }
       }
       <ng-template #entityWorkspace>
         @if (!isMobileViewport || workspaceMode !== 'info') {
@@ -485,6 +492,7 @@
               @if (isMobileViewport) {
                 <ng-container *ngTemplateOutlet="connectionsInvite"></ng-container>
               }
+              <ng-content select="[personalRelations]" />
               @if (relationTypeOptions(entity).length > 0) {
                 <div class="relation-type-filter">
                   <p class="text-muted">{{ i18n.t('entity.filterRelationsByType') }}</p>

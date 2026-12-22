@@ -51,6 +51,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
   let layoutNodes = view.layoutNodes;
   let factors = depthFactors(layoutNodes, view.centerId);
   const prominent = new Set<string>();
+  const privateCamera = view.privateCamera;
   const key = 'jano:spatial:' + view.engine + ':' + view.centerId;
   let width = 0,
     height = 0,
@@ -109,7 +110,45 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     if (!frame && visible && !document.hidden && !abort.signal.aborted)
       frame = requestAnimationFrame(draw);
   }
+  let moved = false;
+  let spread = 1;
+  function place(anchor: Anchor, point: { x: number; y: number }) {
+    const plane = factors.get(anchor.id)?.plane ?? 1;
+    anchor.x = point.x * plane * spread;
+    anchor.y = -point.y * plane;
+    anchor.sprite.position.set(anchor.x, anchor.y, anchor.z);
+  }
   function distance() {
+    if (privateCamera && anchors.size) {
+      let left = Infinity,
+        right = -Infinity,
+        top = -Infinity,
+        bottom = Infinity;
+      for (const a of anchors.values()) {
+        left = Math.min(left, a.x);
+        right = Math.max(right, a.x);
+        top = Math.max(top, a.y);
+        bottom = Math.min(bottom, a.y);
+      }
+      const x = (left + right) / 2,
+        y = (bottom + top) / 2;
+      controls.target.set(x, y, 0);
+      const focal = (height * camera.projectionMatrix.elements[5]) / 2;
+      const inset = Math.min(62, Math.min(width, height) * 0.15);
+      let required = 0;
+      for (const a of anchors.values()) {
+        required = Math.max(
+          required,
+          a.z +
+            focal *
+              Math.max(
+                (Math.abs(a.x - x) + 30) / (width / 2 - inset),
+                (Math.abs(a.y - y) + 30) / (height / 2 - inset),
+              ),
+        );
+      }
+      return required;
+    }
     let radius = 60;
     for (const a of anchors.values()) radius = Math.max(radius, Math.hypot(a.x, a.y, a.z));
     return (radius + 55) * camera.projectionMatrix.elements[5] * Math.max(1, height / width) * 1.13;
@@ -117,11 +156,18 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
   function reset() {
     if (!width || !height) return;
     flight = null;
+    moved = false;
+    controls.target.set(0, 0, 0);
+    if (privateCamera) {
+      // Frame the orbit against the available stage, including wide notebook desks.
+      spread = anchors.size > 2 ? Math.min(2.6, Math.max(1, width / height)) : 1;
+      for (const item of view.renderedNodes) place(anchors.get(item.node.id)!, item.point);
+    }
     fit = distance();
     environmentDistance ||= fit;
-    controls.target.set(0, 0, 0);
+
     camera.up.set(0, 1, 0);
-    camera.position.set(0, 0, fit);
+    camera.position.copy(controls.target).setZ(fit);
     controls.update();
     schedule();
   }
@@ -137,16 +183,20 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (privateCamera && fit && !moved && anchors.size) reset();
     if (!fit && anchors.size) {
       reset();
       try {
-        const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+        const saved = JSON.parse(
+          (privateCamera ? privateCamera.state : sessionStorage.getItem(key)) ?? 'null',
+        );
         if (
           saved &&
           [saved.eye, saved.up, saved.target].every(
             (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite),
           )
         ) {
+          moved = true;
           camera.position.fromArray(saved.eye);
           camera.up.fromArray(saved.up);
           controls.target.fromArray(saved.target);
@@ -200,13 +250,11 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
         anchors.set(id, a);
         changed = true;
       }
-      const plane = factor?.plane ?? 1;
-      a.x = n.point.x * plane;
-      a.y = -n.point.y * plane;
-      a.sprite.position.set(a.x, a.y, a.z);
+      place(a, n.point);
     }
     if (changed) graph.graphData({ nodes: [...anchors.values()], links: [] });
     if (!fit && anchors.size) resize();
+    else if (privateCamera && changed && !moved) reset();
     if (expanding && width && height) {
       // Back up just enough for the new branch, keeping the current orbit and pivot.
       camera.updateMatrixWorld();
@@ -305,6 +353,9 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
         80,
         Math.max(
           dense && !primary ? (prominent.has(a.id) ? 10 : 4) : primary ? 24 : 20 * perspective,
+          privateCamera && anchors.size <= 20
+            ? Math.min(width, height) * Math.min(0.075, 0.68 / anchors.size) * perspective
+            : 0,
           (size * focal) / depth,
         ),
       );
@@ -424,6 +475,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     schedule();
   }
   function start() {
+    moved = true;
     flight = null;
     clear();
     schedule();
@@ -477,7 +529,7 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
             if (t > 0 && t < 10 * fit)
               view.spatialDrag.emit({
                 id: a.id,
-                x: (camera.position.x + t * ray.x) / plane,
+                x: (camera.position.x + t * ray.x) / (plane * spread),
                 y: (-camera.position.y - t * ray.y) / plane,
               });
           }
@@ -641,15 +693,15 @@ export function mount(host: HTMLElement, view: GraphSceneComponent) {
     },
     destroy() {
       try {
-        if (fit)
-          sessionStorage.setItem(
-            key,
-            JSON.stringify({
-              eye: camera.position.toArray(),
-              up: camera.up.toArray(),
-              target: controls.target.toArray(),
-            }),
-          );
+        if (fit) {
+          const state = JSON.stringify({
+            eye: camera.position.toArray(),
+            up: camera.up.toArray(),
+            target: controls.target.toArray(),
+          });
+          if (privateCamera) privateCamera.state = moved ? state : undefined;
+          else sessionStorage.setItem(key, state);
+        }
       } catch {
         /* Storage is optional. */
       }

@@ -42,11 +42,13 @@ export class Projection {
       c.globalAlpha = active ? 1 : item.muted ? 0.19 : item.depthTier === 'far' ? 0.43 : 0.76;
       c.lineWidth = active ? v.width + 1.6 : v.width;
       c.setLineDash(
-        edge.state === 'candidate'
-          ? [3, 5]
-          : item.dasharray
-            ? item.dasharray.split(' ').map(Number)
-            : [],
+        edge.relationType === 'Personal'
+          ? [8, 4]
+          : edge.state === 'candidate'
+            ? [3, 5]
+            : item.dasharray
+              ? item.dasharray.split(' ').map(Number)
+              : [],
       );
       c.stroke(path);
       if (edge.directed && Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r + 10) {

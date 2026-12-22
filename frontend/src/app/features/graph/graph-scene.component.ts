@@ -35,6 +35,7 @@ import {
 })
 export class GraphSceneComponent implements OnDestroy, OnChanges {
   @ViewChild('spatialHost', { static: true }) host!: ElementRef<HTMLElement>;
+  @Input() privateCamera?: { state?: string };
   @Input() engine: GraphEngine = 'SVG';
   @Input() environment = DEFAULT_GRAPH_ENVIRONMENT;
   @Input() showAllLabels = false;

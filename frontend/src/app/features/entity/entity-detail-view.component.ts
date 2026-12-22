@@ -140,6 +140,7 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
   private transitionTimer: ReturnType<typeof setTimeout> | null = null;
 
   @Input() entity: PublicEntity | null = null;
+  @Input() embeddedSheet = false;
   @Input() showActions = false;
   @Input() isSaved = false;
   @Input() saveLoading = false;
@@ -301,7 +302,8 @@ export class EntityDetailViewComponent implements OnDestroy, OnChanges {
     }
     if (!this.informationTabs.some((tab) => tab.id === this.informationTab))
       this.informationTab = 'context';
-    this.restoreNavigationState();
+    if (this.embeddedSheet && changes['entity']) this.informationTab = 'sheet';
+    else if (!this.embeddedSheet) this.restoreNavigationState();
   }
 
   private restoreNavigationState(): void {
