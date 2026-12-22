@@ -113,7 +113,7 @@ function presentNotebook(book: Prisma.NotebookGetPayload<{ select: typeof bookSe
   return {
     ...book,
     items: book.items.map(({ entity }) => {
-      const { mediaLinks, ...fields } = entity;
+      const { mediaLinks: _mediaLinks, ...fields } = entity;
       return {
         entity: {
           ...fields,
@@ -293,7 +293,7 @@ export class NotebooksController {
     };
     const select = { entity: { select: graphSelect } };
     const graphNode = (e: Prisma.EntityGetPayload<{ select: typeof graphSelect }>) => {
-      const { mediaLinks, ...node } = e;
+      const { mediaLinks: _mediaLinks, ...node } = e;
       return { ...node, label: e.title, image: graphImageUrl(e.slug, buildResolvedMedia(e)) };
     };
     const items =

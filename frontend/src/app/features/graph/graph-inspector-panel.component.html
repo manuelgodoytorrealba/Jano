@@ -59,10 +59,14 @@
           </svg>
           {{ selectedNodeMeta?.label }}
           @let dates = selectedNode.metadata;
-          @if (dates && dates.startYear != null) {
+          @if (dates && dates.startYear !== null && dates.startYear !== undefined) {
             · {{ dates.startYear
             }}{{
-              dates.endYear != null && dates.endYear !== dates.startYear ? '–' + dates.endYear : ''
+              dates.endYear !== null &&
+              dates.endYear !== undefined &&
+              dates.endYear !== dates.startYear
+                ? '–' + dates.endYear
+                : ''
             }}
           }
         </span>

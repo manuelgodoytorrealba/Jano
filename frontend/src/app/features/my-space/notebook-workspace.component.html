@@ -104,7 +104,7 @@
           ><small>{{ noteTitle(b, n) }}</small>
         } @else {
           <strong>
-            @if (n.x != null) {
+            @if (n.x !== null && n.x !== undefined) {
               <app-space-icon name="pin" />
             }
             {{ noteTitle(b, n) }}</strong
