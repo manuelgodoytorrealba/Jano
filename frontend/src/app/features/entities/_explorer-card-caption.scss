@@ -1,0 +1,26 @@
+.explorer-card__caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 6px;
+  padding: 52px 62px 22px 20px;
+  background: linear-gradient(transparent, rgba(9, 19, 12, 0.62) 65%, rgba(9, 19, 12, 0.85));
+  color: #fffef4;
+  pointer-events: none;
+}
+
+.explorer-card__type {
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e0e5d8;
+}
+
+.explorer-card__title {
+  font-family: Georgia, serif;
+  font-size: clamp(22px, 6vw, 28px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+}

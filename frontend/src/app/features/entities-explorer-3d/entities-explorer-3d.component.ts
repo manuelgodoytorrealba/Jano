@@ -75,13 +75,11 @@ export class EntitiesExplorer3dComponent implements AfterViewInit, OnChanges, On
   readonly i18n = inject(I18nService);
 
   readonly sceneEntryReady = signal(false);
-  private readonly scene = new Explorer3dScene(
-    () =>
-      this.zone.run(() => {
-        this.sceneEntryReady.set(true);
-        this.syncCanvasInteractionState();
-      }),
-    (type) => this.typeLabel(type),
+  private readonly scene = new Explorer3dScene(() =>
+    this.zone.run(() => {
+      this.sceneEntryReady.set(true);
+      this.syncCanvasInteractionState();
+    }),
   );
   private canvasInteractionsAttached = false;
 

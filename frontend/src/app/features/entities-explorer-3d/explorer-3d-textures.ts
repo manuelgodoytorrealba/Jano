@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PublicEntityListItem } from '../../core/api/entities.models';
 import { MediaPresentation } from '../../shared/media/media.utils';
 
 export function resolveExplorerImagePlacement(options: {
@@ -23,26 +22,6 @@ export function resolveExplorerImagePlacement(options: {
     dx: clampDrawOffset(width / 2 - drawWidth * (presentation.focusX / 100), drawWidth, width),
     dy: clampDrawOffset(height / 2 - drawHeight * (presentation.focusY / 100), drawHeight, height),
   };
-}
-
-export function wrapExplorerText(
-  text: string,
-  measure: (value: string) => number,
-  maxWidth: number,
-  maxLines = 3,
-): string[] {
-  const lines: string[] = [];
-  let current = '';
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    const next = current ? `${current} ${word}` : word;
-    if (measure(next) <= maxWidth || !current) current = next;
-    else {
-      lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.slice(0, maxLines);
 }
 
 export function createRoundedRectTexture(
@@ -129,7 +108,7 @@ export function createRoundedImageTexture(
 }
 
 export function createFallbackImageTexture(
-  item: Pick<PublicEntityListItem, 'title' | 'type'>,
+  title: string,
   width: number,
   height: number,
   radius: number,
@@ -161,22 +140,9 @@ export function createFallbackImageTexture(
   context.strokeRect(28, 28, width - 56, height - 56);
   context.textAlign = 'center';
   context.fillStyle = 'rgba(239, 227, 210, 0.52)';
-  context.font = '600 36px system-ui';
-  context.letterSpacing = '0.12em';
-  context.fillText(String(item.type ?? 'Entity').replaceAll('_', ' '), width / 2, height * 0.24);
-  context.fillStyle = 'rgba(248, 241, 232, 0.94)';
-  context.font = '700 76px system-ui';
-  const lines = wrapExplorerText(
-    item.title ?? 'JANO',
-    (value) => context.measureText(value).width,
-    width * 0.66,
-  );
-  const offset = ((lines.length - 1) * 92) / 2;
-  lines.forEach((line, index) =>
-    context.fillText(line, width / 2, height * 0.48 - offset + index * 92),
-  );
-  context.fillStyle = 'rgba(214, 184, 138, 0.7)';
-  context.fillRect(width * 0.28, height * 0.77, width * 0.44, 2);
+  context.font = '180px Georgia, serif';
+  context.textBaseline = 'middle';
+  context.fillText(Array.from(title.trim())[0] ?? 'J', width / 2, height * 0.43);
   return canvasTexture(canvas);
 }
 

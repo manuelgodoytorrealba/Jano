@@ -62,6 +62,7 @@
 }
 
 .entities-explorer-stage .explorer3d__canvas {
+  --deck-align: center;
   height: 100%;
   min-height: 100%;
 }
@@ -99,10 +100,8 @@
 
 @media (min-width: 721px) and (pointer: coarse) {
   app-entities-list .entities-explorer-stage {
-    // Centre on the space between the toolbar and the bottom navigation.
-    --deck-align: center;
     .explorer3d {
-      padding-top: calc(var(--entities-shell-top-offset) + 24px);
+      padding-top: calc(var(--entities-shell-top-offset) + 84px);
     }
 
     .explorer3d__canvas {

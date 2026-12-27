@@ -317,7 +317,7 @@ export class NotebookWorkspaceComponent implements OnChanges {
   selected = signal('');
   origin = signal('');
   target = signal('');
-  search = '';
+  search = signal('');
   reason = '';
   editingLink = '';
   selectedNode = computed(() => {
@@ -354,7 +354,13 @@ export class NotebookWorkspaceComponent implements OnChanges {
     else el.requestFullscreen?.().catch(() => this.fail());
   }
   destinations = computed(
-    () => this.graph()?.nodes.filter((n) => n.id !== this.origin() && n.layer === 'base') ?? [],
+    () =>
+      this.graph()?.nodes.filter(
+        (n) =>
+          n.id !== this.origin() &&
+          n.layer === 'base' &&
+          n.label.toLowerCase().includes(this.search().trim().toLowerCase()),
+      ) ?? [],
   );
   async mutate(action: () => Promise<unknown>, done: () => void) {
     if (this.busy()) return;
@@ -601,7 +607,8 @@ export class NotebookWorkspaceComponent implements OnChanges {
     const node = this.graph()?.nodes.find((n) => n.slug === slug);
     if (!node) return;
     if (this.origin()) {
-      if (node.layer === 'base' && node.id !== this.origin()) this.target.set(node.id);
+      if (!this.editingLink && node.layer === 'base' && node.id !== this.origin())
+        this.target.set(node.id);
     } else this.selected.set(node.id);
   }
   connect() {
@@ -615,7 +622,7 @@ export class NotebookWorkspaceComponent implements OnChanges {
     this.origin.set('');
     this.target.set('');
     this.reason = '';
-    this.search = '';
+    this.search.set('');
     this.editingLink = '';
   }
   saveLink() {
@@ -665,8 +672,11 @@ export class NotebookWorkspaceComponent implements OnChanges {
         () => this.cancel(),
       );
   }
+  node(id: string) {
+    return this.graph()?.nodes.find((n) => n.id === id);
+  }
   label(id: string) {
-    return this.graph()?.nodes.find((n) => n.id === id)?.label;
+    return this.node(id)?.label;
   }
 
   author = '';

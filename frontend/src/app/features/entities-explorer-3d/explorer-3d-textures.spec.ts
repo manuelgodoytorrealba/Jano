@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MediaPresentation } from '../../shared/media/media.utils';
-import { resolveExplorerImagePlacement, wrapExplorerText } from './explorer-3d-textures';
+import { resolveExplorerImagePlacement } from './explorer-3d-textures';
 
 const presentation: MediaPresentation = {
   src: '/artwork.jpg',
@@ -25,11 +25,5 @@ describe('explorer 3d textures', () => {
         presentation,
       }),
     ).toEqual({ drawWidth: 200, drawHeight: 100, dx: -100, dy: 0 });
-  });
-
-  it('wraps fallback titles to the requested line limit', () => {
-    expect(
-      wrapExplorerText('Museo Nacional de Arte Moderno', (text) => text.length, 12, 2),
-    ).toEqual(['Museo', 'Nacional de']);
   });
 });

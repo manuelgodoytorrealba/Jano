@@ -890,3 +890,46 @@ header h2 {
 .cover-dialog .actions {
   justify-content: flex-end;
 }
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  padding-block: var(--space-3);
+}
+.endpoint img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.endpoint small {
+  display: block;
+  color: var(--color-text-soft);
+  margin-bottom: var(--space-1);
+}
+.endpoint .quiet {
+  margin-left: auto;
+  text-decoration: underline;
+}
+.endpoint :is(span, button),
+.choices {
+  font-size: var(--text-sm);
+}
+.node-tools textarea {
+  margin-top: var(--space-2);
+  min-height: 5rem;
+}
+.choices {
+  max-height: 10rem;
+  overflow: auto;
+  margin-block: var(--space-2);
+}
+.choices button {
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.choices button:is(:hover, :focus-visible) {
+  background: var(--color-surface-solid);
+}

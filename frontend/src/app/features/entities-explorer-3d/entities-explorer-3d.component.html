@@ -28,36 +28,11 @@
       @if (active.locked && !infoOpen) {
         <app-publication-lock />
       }
+      <span class="explorer-card__caption" aria-hidden="true">
+        <span class="explorer-card__type">{{ typeLabel(active.type) }}</span>
+        <span class="explorer-card__title">{{ active.title }}</span>
+      </span>
     </a>
-    @if (!infoOpen) {
-      <nav
-        class="explorer3d__navigation ds-panel"
-        [attr.aria-label]="i18n.t('navigation.entities')"
-      >
-        <button
-          type="button"
-          (click)="prev()"
-          [disabled]="activeIndex === 0 && !hasPreviousPage"
-          [attr.aria-label]="i18n.t('pager.prev')"
-        >
-          ‹
-        </button>
-        <a
-          [attr.aria-haspopup]="active.locked ? 'dialog' : null"
-          [href]="entityHref(active)"
-          (click)="onEntityLinkClick($event)"
-          >{{ active.title }}</a
-        >
-        <button
-          type="button"
-          (click)="next()"
-          [disabled]="activeIndex === items.length - 1 && !hasNextPage"
-          [attr.aria-label]="i18n.t('pager.next')"
-        >
-          ›
-        </button>
-      </nav>
-    }
     @if (infoClosable) {
       <button
         #infoToggle

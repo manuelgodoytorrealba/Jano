@@ -22,18 +22,14 @@
 }
 .archive-page__content {
   --archive-top: var(--app-page-top);
-  --archive-card-height: max(
-    180px,
-    calc((var(--app-viewport-height) - var(--archive-top) - 120px) / 2)
-  );
   width: 100%;
   padding: var(--archive-top) clamp(24px, 3vw, 64px) 24px;
 }
 .archive-page__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
-  grid-auto-rows: var(--archive-card-height);
+  gap: 16px;
+  grid-auto-rows: minmax(clamp(200px, 16vw, 248px), auto);
 }
 .archive-page__category {
   position: relative;
@@ -43,7 +39,7 @@
   min-height: 0;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 24px;
+  border-radius: 18px;
   background: #1c2922;
   color: #f2f1ed;
 }
@@ -52,7 +48,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, transparent 5%, rgba(13, 17, 14, 0.4) 35%, #101210 100%);
+  background: linear-gradient(180deg, transparent, rgba(13, 17, 14, 0.62) 52%, #101210);
   pointer-events: none;
 }
 .archive-page__category img {
@@ -73,25 +69,22 @@
 }
 .archive-page__copy {
   display: grid;
-  gap: 8px;
-  padding: 24px;
+  gap: 6px;
+  padding: 56px 18px 18px;
   width: 100%;
   pointer-events: none;
 }
 .archive-page__copy h2 {
-  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  margin: 0;
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
   line-height: 1.15;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   hyphens: auto;
 }
 .archive-page__copy > span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  color: #d5d9d4;
+  color: #edf0ec;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .archive-page__category:hover {
   border-color: rgba(255, 255, 255, 0.65);
@@ -220,6 +213,11 @@
 .archive-page__state button {
   margin-top: 16px;
 }
+@media (min-width: 861px) and (max-width: 1079px) {
+  .archive-page__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
   :host {
     height: var(--app-viewport-height);
@@ -231,17 +229,17 @@
   .archive-page__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    grid-auto-rows: 190px;
+    grid-auto-rows: minmax(178px, auto);
   }
   .archive-page__copy {
-    padding: 16px 13px;
+    padding: 54px 13px 14px;
     gap: 6px;
   }
   .archive-page__copy h2 {
     font-size: clamp(1rem, 4.8vw, 1.2rem);
   }
   .archive-page__copy > span {
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .archive-page__controls {
     gap: 10px;

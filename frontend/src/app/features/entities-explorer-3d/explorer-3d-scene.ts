@@ -75,11 +75,7 @@ export class Explorer3dScene {
   private resizePending = false;
   private _entryAnimationState: EntryAnimationState = 'idle';
 
-  constructor(
-    private readonly onEntryAnimationComplete?: () => void,
-    private readonly typeLabel: (type: string | null | undefined) => string = (type) =>
-      type ?? 'Entity',
-  ) {}
+  constructor(private readonly onEntryAnimationComplete?: () => void) {}
 
   get domElement(): HTMLCanvasElement | undefined {
     return this.renderer?.domElement;
@@ -176,11 +172,12 @@ export class Explorer3dScene {
     if (!card || !this.renderer) return null;
     card.image.updateWorldMatrix(true, false);
     const rect = this.renderer.domElement.getBoundingClientRect();
+    const { width, height } = card.image.geometry.parameters;
     const projected = [
-      new THREE.Vector3(-1.32, 1.45, 0),
-      new THREE.Vector3(1.32, 1.45, 0),
-      new THREE.Vector3(1.32, -1.45, 0),
-      new THREE.Vector3(-1.32, -1.45, 0),
+      new THREE.Vector3(-width / 2, height / 2, 0),
+      new THREE.Vector3(width / 2, height / 2, 0),
+      new THREE.Vector3(width / 2, -height / 2, 0),
+      new THREE.Vector3(-width / 2, -height / 2, 0),
     ].map((corner) => {
       const point = corner.applyMatrix4(card.image.matrixWorld).project(this.camera);
       return {
@@ -278,12 +275,7 @@ export class Explorer3dScene {
       const data: CardUserData = { index, slug: item.slug, imageRevealOpacity: 1 };
       group.userData = data;
       image.userData = data;
-      imageMaterial.map = createFallbackImageTexture(
-        { ...item, type: this.typeLabel(item.type) },
-        550,
-        600,
-        24,
-      );
+      imageMaterial.map = createFallbackImageTexture(item.title, 550, 600, 24);
       imageMaterial.color.set('#ffffff');
       imageMaterial.needsUpdate = true;
       const selectedMedia = resolveEntityMediaItem(item, 'explorer3d');

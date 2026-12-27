@@ -407,7 +407,7 @@
                   [imageUrl]="e.image ?? null"
                   [markingImage]="slot === 0 && marking"
                   [imageMark]="slot === 0 ? (marks.get(key()) ?? null) : null"
-                  (imageMarked)="marks.set(key(), $event); marking = false"
+                  (imageMarked)="marks.set(key(), $event); marking = false; noteText.focus()"
                   [imageAlt]="e.title"
                   [entityTitle]="e.title"
                 />
@@ -530,6 +530,7 @@
           >
           <label>
             <textarea
+              #noteText
               [attr.aria-label]="i18n.t('nb.write')"
               [placeholder]="i18n.t('space.prompt')"
               [disabled]="busy()"
@@ -538,10 +539,29 @@
             ></textarea>
           </label>
           <div class="note-actions">
-            @if (!general() && first()) {
-              <button class="ds-btn" [attr.aria-pressed]="marking" (click)="marking = !marking">
-                <app-space-icon name="pin" /> {{ i18n.t('notebook.mark') }}
-              </button>
+            @if (!general() && first(); as entity) {
+              @if (entity.image || entity.resolvedMedia?.detail || entity.resolvedMedia?.primary) {
+                <button
+                  class="ds-btn"
+                  [disabled]="busy()"
+                  [attr.aria-pressed]="marking"
+                  (click)="
+                    marking = !marking; marking && viewers.scrollIntoView({ block: 'center' })
+                  "
+                >
+                  <app-space-icon name="pin" />
+                  {{ i18n.t(marking ? 'notebook.pickDetail' : 'notebook.mark') }}
+                </button>
+              }
+              @if (marks.has(key())) {
+                <button
+                  class="ds-btn"
+                  [disabled]="busy()"
+                  (click)="marks.delete(key()); marking = false"
+                >
+                  {{ i18n.t('notebook.removeMark') }}
+                </button>
+              }
             }
             <button
               class="ds-btn ds-btn-primary"
@@ -727,7 +747,9 @@
                   {{ count(relatedSaved(n.id).length + (n.layer === 'base' ? 1 : 0), 'entity') }}
                 </button>
               }
-              <h4>{{ i18n.t('space.connections') }} ({{ neighbours().length }})</h4>
+              <h4>
+                {{ i18n.t('notebook.connectedTo') }} {{ label(n.id) }} ({{ neighbours().length }})
+              </h4>
               @for (r of neighbours(); track r.edge.id) {
                 <button class="quiet adjacent" (click)="selected.set(r.id)">
                   {{ label(r.id)
@@ -742,40 +764,83 @@
                               : 'space.catalogLink'
                         )
                   }}</small>
+                  @if (r.edge.justification) {
+                    <small>{{ r.edge.justification }}</small>
+                  }
                 </button>
               }
             }
           }
           @if (origin()) {
             <form (ngSubmit)="saveLink()">
-              <p>
-                {{ i18n.t('notebook.destination') }} · {{ label(origin()) }}
-                @if (target()) {
-                  ↔ {{ label(target()) }}
+              <h3>
+                {{ i18n.t(editingLink ? 'notebook.editConnection' : 'notebook.newConnection') }}
+              </h3>
+              <div aria-live="polite">
+                @for (id of [origin(), target()]; track $index) {
+                  <div class="endpoint">
+                    @if (node(id)?.image; as image) {
+                      <img [src]="image" alt="" (error)="$any($event.target).hidden = true" />
+                    }
+                    <div>
+                      <small>{{
+                        i18n.t($first ? 'notebook.source' : 'notebook.destination')
+                      }}</small>
+                      @if (id) {
+                        <strong>{{ label(id) }}</strong>
+                      } @else {
+                        <span>{{
+                          i18n.t(
+                            baseCount() < 2
+                              ? tab() === 'graph'
+                                ? 'notebook.needSaved'
+                                : 'notebook.needItems'
+                              : 'notebook.pickNode'
+                          )
+                        }}</span>
+                      }
+                    </div>
+                    @if ($last && id && !editingLink) {
+                      <button type="button" class="quiet" (click)="target.set(''); search.set('')">
+                        {{ i18n.t('notebook.change') }}
+                      </button>
+                    }
+                  </div>
                 }
-              </p>
-              <label
-                >{{ i18n.t('notebook.choose')
-                }}<input name="search" type="search" [(ngModel)]="search" /></label
-              ><select
-                name="target"
-                [disabled]="!!editingLink"
-                [ngModel]="target()"
-                (ngModelChange)="target.set($event)"
-              >
-                <option value="">—</option>
-                @for (n of destinations(); track n.id) {
-                  @if (n.label.toLowerCase().includes(search.toLowerCase())) {
-                    <option [value]="n.id">{{ n.label }}</option>
+              </div>
+              @if (!target() && baseCount() > 1) {
+                <input
+                  type="search"
+                  name="search"
+                  [attr.aria-label]="i18n.t('notebook.choose')"
+                  [placeholder]="i18n.t('notebook.choose')"
+                  [ngModel]="search()"
+                  (ngModelChange)="search.set($event)"
+                />
+                <div class="choices">
+                  @for (n of destinations(); track n.id) {
+                    <button class="quiet" type="button" (click)="target.set(n.id)">
+                      {{ n.label }}
+                    </button>
+                  } @empty {
+                    <small role="status">{{ i18n.t('search.noResults') }}</small>
                   }
-                }
-              </select>
-              <label
-                >{{ i18n.t('notebook.reason')
-                }}<textarea name="reason" [(ngModel)]="reason"></textarea></label
-              ><button class="ds-btn" [disabled]="busy() || !target() || !reason.trim()">
-                {{ i18n.t('button.save') }}</button
-              ><button class="ds-btn" type="button" (click)="cancel()">
+                </div>
+              }
+              @if (target()) {
+                <label
+                  >{{ i18n.t('notebook.reason') }}
+                  <textarea
+                    name="reason"
+                    [(ngModel)]="reason"
+                    [placeholder]="i18n.t('notebook.reasonHint')"
+                  ></textarea>
+                </label>
+                <button class="ds-btn ds-btn-primary" [disabled]="busy() || !reason.trim()">
+                  {{ i18n.t(editingLink ? 'button.save' : 'notebook.saveConnection') }}
+                </button>
+              }
+              <button class="ds-btn" type="button" (click)="cancel()">
                 {{ i18n.t('common.cancel') }}
               </button>
             </form>
@@ -786,8 +851,13 @@
           @if (personal() && !origin()) {
             @for (l of graph()?.links; track l.id) {
               <article>
-                <strong>Personal · {{ label(l.fromId) }} ↔ {{ label(l.toId) }}</strong>
-                <p>{{ l.reason }} · {{ l.notebook?.title }}</p>
+                <strong>{{ label(l.fromId) }} ↔ {{ label(l.toId) }}</strong>
+                <p>
+                  {{ l.reason }}
+                  @if (l.notebook) {
+                    · {{ l.notebook.title }}
+                  }
+                </p>
                 <button class="ds-btn" (click)="editLink(l)">{{ i18n.t('nb.edit') }}</button
                 ><button class="ds-btn" (click)="deleteLink(l)">
                   {{ i18n.t('button.remove') }}

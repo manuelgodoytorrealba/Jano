@@ -27,10 +27,12 @@ async function run(browser) {
     await card.waitFor();
     await page.waitForTimeout(800);
     const top = await page.locator('.entities-hud__controls').boundingBox();
-    const bottom = await page.locator('.explorer3d__navigation').boundingBox();
+    assert.equal(await page.locator('.explorer3d__navigation').count(), 0);
+    const caption = await card.locator('.explorer-card__caption').boundingBox();
     const box = await card.boundingBox();
     const gapAbove = box.y - top.y - top.height;
-    const gapBelow = bottom.y - box.y - box.height;
+    const gapBelow = page.viewportSize().height - box.y - box.height;
+    assert(Math.abs(caption.y + caption.height - box.y - box.height) < 1);
     assert(
       gapAbove > 0 && gapBelow > 0 && Math.abs(gapAbove - gapBelow) < 6,
       JSON.stringify({ gapAbove, gapBelow }),
